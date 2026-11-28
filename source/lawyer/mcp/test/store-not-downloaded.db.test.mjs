@@ -1,4 +1,4 @@
-// A database the file sync has not finished downloading (#323): a OneDrive cloud-only placeholder
+// A database the file sync has not finished downloading (#323): a cloud-only placeholder of Microsoft's file sync
 // carries FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_OFFLINE. Every store refuses it,
 // before it is opened or copied, for a read as for a write. The attributes exist only on Windows,
 // so helpers/cloud-only/sitecustomize.py makes Python's os.stat report them for the files named in
@@ -61,7 +61,7 @@ test("timecamping.db that has not finished downloading refuses a query and a wri
   await timecampingDataMigrate(env);
   const placeholder = { ...cloudOnly("timecamping.db"), APPDATA: appData };
   assert.match((await refusal(() => timecampingDataQuery("SELECT 1 AS one", undefined, placeholder))).message, NOT_DOWNLOADED);
-  assert.match((await refusal(() => timecampingDataExecute("CREATE TABLE IF NOT EXISTS probe (x);", placeholder))).message, NOT_DOWNLOADED);
+  assert.match((await refusal(() => timecampingDataExecute("SELECT 1;", placeholder))).message, NOT_DOWNLOADED);
 });
 
 test("a drafting database that has not finished downloading refuses a write", async (t) => {
@@ -70,7 +70,7 @@ test("a drafting database that has not finished downloading refuses a write", as
   const dbPath = join(caseData, "submission.sqlite");
   await freshSubmissionDb(dbPath);
   const env = cloudOnly("submission.sqlite");
-  assert.match((await refusal(() => submissionDataExecute(dbPath, "CREATE TABLE IF NOT EXISTS probe (x);", env))).message, NOT_DOWNLOADED);
+  assert.match((await refusal(() => submissionDataExecute(dbPath, "SELECT 1;", env))).message, NOT_DOWNLOADED);
 });
 
 test("a matter-data store that has not finished downloading refuses a write before it is staged", async (t) => {
@@ -90,5 +90,5 @@ test("a matter-data store that has not finished downloading refuses a write befo
   mkdirSync(triggers, { recursive: true });
   writeFileSync(join(triggers, "triggers.sql"), "SELECT 1;");
   const env = { ...cloudOnly("main.sqlite"), COCLERK_REPO_ROOT: join(dir, "repo"), COCLERK_CASE_LOCK_ROOT: join(dir, "locks") };
-  assert.match((await refusal(() => caseDataExecute(matterRoot, "CREATE TABLE t (x);", env))).message, NOT_DOWNLOADED);
+  assert.match((await refusal(() => caseDataExecute(matterRoot, "SELECT 1;", env))).message, NOT_DOWNLOADED);
 });

@@ -11,7 +11,7 @@
 //   (its NamingTemplates CopyNameTemplate default, "%s - Copy").
 //   Never a copy: a backup `<stem><ext>.bak-*`, which does not end in <ext>, and a staging sibling
 //   `coclerk_<store>_replace_*` (staged-store.ts), which does not start with <stem>.
-// - A store that has not finished downloading: a OneDrive cloud-only placeholder carries
+// - A store that has not finished downloading: a cloud-only placeholder of Microsoft's file sync carries
 //   FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS (0x400000) or FILE_ATTRIBUTE_OFFLINE (0x1000), the test
 //   resolve_authority_source.py already makes for authority files. Opening or copying one would read
 //   a file still arriving, so it is refused first, for a read as for a write. Python reports the

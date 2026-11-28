@@ -1,4 +1,4 @@
-# Test only: report the files named in COCLERK_TEST_CLOUD_ONLY as OneDrive cloud-only placeholders.
+# Test only: report the files named in COCLERK_TEST_CLOUD_ONLY as cloud-only placeholders of Microsoft's file sync.
 import os
 _names = set(filter(None, os.environ.get("COCLERK_TEST_CLOUD_ONLY", "").split("|")))
 if _names:

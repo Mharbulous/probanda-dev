@@ -82,7 +82,7 @@ for (const suffix of COPY_SUFFIXES) {
     await timecampingDataMigrate(f.env);
     writeFileSync(join(f.practice, `timecamping${suffix}.db`), "a copy");
     const err = await asyncRefusal(Promise.resolve().then(() =>
-      timecampingDataExecute("CREATE TABLE IF NOT EXISTS split_probe (x);", f.env)));
+      timecampingDataExecute("SELECT 1;", f.env)));
     assert.match(err.message, /sync_conflict_copies/);
     assert.ok(err.message.includes(`timecamping${suffix}.db`), err.message);
     await timecampingDataQuery("SELECT 1 AS one", undefined, f.env);
@@ -111,7 +111,7 @@ function caseFixture(t, copyName) {
 for (const copyName of ["main (1).sqlite", "main - Copy.sqlite", "main - Copy (2).sqlite"]) {
   test(`matter-data: a write refuses on "${copyName}"`, async (t) => {
     const f = caseFixture(t, copyName);
-    const err = await asyncRefusal(caseDataExecute(f.matterRoot, "CREATE TABLE t (x);", f.env));
+    const err = await asyncRefusal(caseDataExecute(f.matterRoot, "SELECT 1;", f.env));
     assert.equal(err.code, "sync_conflict_copies");
     assert.ok(err.message.includes(copyName), err.message);
   });
