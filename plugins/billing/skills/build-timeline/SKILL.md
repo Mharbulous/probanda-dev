@@ -1,12 +1,11 @@
 ---
 name: build-timeline
-description: "Sole ingester of raw time evidence into the timeline store, one date at a time, from the registered sources: TimeCamp, Telus Business Connect, Google Calendar, the iCloud calendar (Work and Home calendars, read through the lawyer plugin's calendar tools), sent mail (the iCloud copy of the Microsoft 365 Sent Items, read through the lawyer plugin's mail tools), and SyncoPaid screen-activity blocks, plus a one-time historical bulk import of Chrometa screen-activity logs. Use to build/refresh/re-import raw time-tracking data for a date, or to run the Chrometa historical import. Raw data only -- does not classify time or assign it to matters (that is time-sorting), and does not bill."
-dependencies:
-  - time-pipeline-data  # continuous timeline store under the `timeline` namespace
-  - timecamping-data    # the Telus source's importer and its bulk ingest
-  - google-calendar-mcp # calendar events (optional — degrades gracefully if unavailable)
-  - calendar tools of the lawyer plugin's contacts-calendars-email server # iCloud calendar events (Work and Home calendars only), read-only (an unconfigured calendar records that source `failed`)
-  - mail tools of the lawyer plugin's contacts-calendars-email server # sent mail (Sent Items, Sent Messages and their LEAP subfolders only), metadata only
+description: >-
+  Use to build, refresh, or re-import raw time-tracking evidence for a date, or to
+  run the Chrometa historical import. Raw data only; do not use for classifying time or billing.
+metadata:
+  author: Probanda Legal
+  tags: [billing, time-tracking, timeline, ingestion]
 ---
 
 <!-- billing v0.10.2 -->
@@ -23,13 +22,19 @@ dependencies:
 
 | Section | Read when |
 |---|---|
+| Purpose | Confirming the skill's role before running |
+| Prerequisites | Checking required stores, connectors, and tools |
 | Scope | Deciding whether a request or source falls inside this skill's job |
 | Core primitives | Deciding whether a record is an activity or an event |
 | Data model | Building row ids, keys, indexes or row schemas |
-| Workflow | Every build, refresh or re-import run |
+| Instructions | Every build, refresh or re-import run |
+| Available Scripts | Running the Chrometa historical export converter |
 | Queries | Mapping a practitioner request to the action that answers it |
+| Examples | Reviewing sample requests and report outputs |
 | Timeline display | The practitioner asks to see the raw timeline |
 | Integration with other skills | Working out how downstream skills use these rows |
+| Limitations | Checking source boundaries and scale constraints |
+| Troubleshooting | Handling missing registries, connector failures, or skipped sources |
 | Critical constraints | Always |
 
 This skill deliberately carries no `disable-model-invocation` line: `/timecamping`'s source ingestion opens it
@@ -38,9 +43,19 @@ exception. Do not add the line back.
 
 # Build-Timeline
 
+## Purpose
+
 Fetch raw activities and events from time-stamped sources and store them in a
 continuous, source-attributed chronology. This skill is strictly a data
 assembly layer — it records what sources observed, without interpretation.
+
+## Prerequisites
+
+- `time-pipeline-data` — continuous timeline store under the `timeline` namespace.
+- `timecamping-data` — the Telus source's importer and its bulk ingest.
+- `google-calendar-mcp` — calendar events (optional; degrades gracefully if unavailable).
+- Calendar tools of the lawyer plugin's `contacts-calendars-email` server — iCloud calendar events (`Work` and `Home` calendars only), read-only (an unconfigured calendar records that source `failed`).
+- Mail tools of the lawyer plugin's `contacts-calendars-email` server — sent mail (`Sent Items`, `Sent Messages`, and their LEAP subfolders only), metadata only.
 
 ## Scope
 
@@ -50,43 +65,27 @@ This skill handles:
   records, Google Calendar events, iCloud calendar events, sent mail, and
   SyncoPaid screen-activity blocks for a requested date or date range.
 - Running Chrometa's one-time historical bulk import (2019-01 to 2020-03) on
-  request — a closed data window, outside the per-date source loop. See
-  Queries.
-- Storing each record as either an **activity** (start + end) or an **event**
-  (single timestamp) in the time-pipeline store under the `timeline` namespace.
-- Preserving the raw source payload alongside the normalized row so downstream
-  skills and the practitioner can see exactly what came from where.
-- Replacing previously-fetched data from a given source within the requested
-  range when re-fetched, while preserving row identity so downstream
-  annotations survive.
+  request (a closed data window outside the per-date source loop; see Queries).
+- Storing each record as an **activity** (start + end) or an **event** (single
+  timestamp) in the time-pipeline store under the `timeline` namespace, with
+  its raw source payload preserved verbatim.
+- Replacing previously-fetched data from a source within the requested range
+  while preserving deterministic row IDs so downstream annotations survive.
 
 This skill does NOT handle:
 
-- Choosing an "activity type" when sources overlap — both records are stored
-  as parallel observations; reconciliation is classification's job.
-- Filling quiet periods with "untracked" segments — that requires knowing
-  business hours, which is interpretive.
-- Inferring activities from clusters of events (e.g., ten file saves over
-  forty minutes implying a long screen-work session) — that is classification.
+- Choosing an activity type when sources overlap (both are stored; reconciliation is classification).
+- Filling quiet periods with untracked segments or inferring activities from event clusters.
 - Assigning activities to matters, projects, or categories.
-- Displaying the full day as a unified table — display is limited to 60-minute
-  windows on explicit request.
+- Displaying a full day as a unified table (display is capped at 60-minute windows on request).
 
 ## Core primitives
 
-Two entity types, modelled separately because they behave differently:
-
-- **Activity** — an observation with a start and end time. Examples: a TimeCamp
-  screen session, a Telus phone call, a Google Calendar event. Activities have
-  duration and can overlap with other activities.
-- **Event** — an observation at a single instant. Examples: a file download, an
-  email send, a Git commit. Events have no duration and cannot overlap in a
-  meaningful sense.
-
-Events are kept as a distinct entity rather than as zero-duration activities
-because summing durations across a mixed set of rows produces misleading math,
-and because events are primarily enrichment signals for activity classification
-downstream, not timeline segments in their own right.
+- **Activity** — an observation with a start and end time (e.g., TimeCamp session,
+  Telus call, calendar event). Activities have duration and can overlap.
+- **Event** — an observation at a single instant (e.g., file download, email
+  send, Git commit). Events have no duration and serve as enrichment signals
+  for downstream classification rather than zero-duration activities.
 
 ## Data model
 
@@ -113,27 +112,16 @@ the source's native record identifier:
     normalized UTC start instant
   - `download:{filename}:{mtime}` — file in Downloads folder (future source)
 
-The source is responsible for producing a stable native_id. When a source
-provides no stable identifier, compose one from immutable fields (timestamp +
-phone number, filename + modification time, etc.). Never use a random or
-time-of-fetch component — that would break re-fetch idempotency.
+The source produces a stable `native_id`, or composes one from immutable fields
+(timestamp + phone, filename + mtime) — never random or fetch-time values.
+Where immutable fields are long freeform text or contain `:`, hash the composite
+(e.g. `chrometa:{sha1-16}`) and document the pre-hash string in the source's
+reference file. Fixed-width timestamps containing `:` need no hashing because
+IDs split on the first `:` only. Stable IDs preserve downstream classification
+and correction records across re-fetches.
 
-Where the immutable fields are freeform text that can't be embedded literally
-in an id — long, or containing the `:` separator — hash the composite instead
-(e.g. `chrometa:{sha1-16}`), documenting the exact pre-hash string in the
-source's reference file so it stays reproducible. A fixed-width structured
-field that merely contains `:` — a timestamp — needs no hashing; ids are
-split on the first `:` only, as the Telus and SyncoPaid examples above show.
-The hashing rule targets freeform text of unbounded length, not this case.
-
-Stable IDs matter because downstream skills (classification, corrections,
-time-entry drafting) store their own records keyed to these IDs. If the IDs
-changed on every re-fetch, every downstream annotation would be orphaned.
-
-> **Resolved 2026-08-28 (ticket #420):** a real Telus Business Connect CSV
-> export was inspected — it has no call-id column, so the composite key above
-> is the format. Exact fields, ordering, and normalization are documented in
-> `reference/TelusConnect.md`.
+> **Resolved 2026-08-28 (ticket #420):** Telus CSV exports lack a call-id column
+> and use the composite key above (`reference/TelusConnect.md`).
 
 ### Key layout
 
@@ -143,32 +131,20 @@ changed on every re-fetch, every downstream annotation would be orphaned.
 | `source:{source}:ranges` | JSON array of `[start, end]` UTC timestamps | Ranges of time this source has been fetched for |
 | `activity:{id}` | JSON activity row | A single activity observation |
 | `event:{id}` | JSON event row | A single event observation |
-| `index:activity:by-date:{YYYY-MM-DD}` | JSON array of activity ids | Activities whose interval overlaps this **local** date (local-date indexing matches how the practitioner thinks; mapping to UTC happens at query time) |
+| `index:activity:by-date:{YYYY-MM-DD}` | JSON array of activity ids | Activities whose interval overlaps this **local** date |
 | `index:event:by-date:{YYYY-MM-DD}` | JSON array of event ids | Events whose timestamp falls on this **local** date |
 | `index:activity:by-source:{source}` | JSON array of activity ids | All activities from a given source |
 | `index:event:by-source:{source}` | JSON array of event ids | All events from a given source |
 
-The time-pipeline store is a key-value store, so relational queries (e.g., "all activities
-overlapping this hour") are computed in Python at read time by loading the
-relevant by-date indexes and filtering. At daily granularity the row counts
-are small enough that this is cheap.
+Relational queries over the key-value store load the relevant by-date indexes
+and filter in Python.
 
 ### Reference data is not stored here
 
-TimeCamp also exposes a Projects/Tasks tree — a taxonomy used by classification
-to resolve TimeCamp `task_id` foreign keys on activity records. That tree is
-**reference data**, not timeline data: it has no temporal dimension, is
-refreshed on a different cadence, and exists solely to support interpretation.
-
-Build-timeline stores each activity's `task_id` verbatim inside `raw_payload`
-and never resolves it. The tree itself lives in the `timesort` namespace,
-fetched and maintained by the time-sorting skill. This is a deliberate
-ownership rule: the timeline namespace holds observations in time; reference
-data belongs wherever it is consumed.
-
-The same rule covers any source's foreign key into its own taxonomy:
-SyncoPaid's `matterId` / `matterDisplay` are stored verbatim in `raw_payload`
-and never resolved, matched, or acted on.
+TimeCamp's Projects/Tasks tree is reference data (no temporal dimension) and
+lives in the `timesort` namespace under `time-sorting`. Build-timeline stores
+each source's taxonomy foreign keys (TimeCamp `task_id`, SyncoPaid `matterId` /
+`matterDisplay`) verbatim inside `raw_payload` and never resolves them.
 
 ### Activity row schema
 
@@ -189,26 +165,16 @@ and never resolved, matched, or acted on.
 }
 ```
 
-- `start_ts` / `end_ts` — always ISO 8601 in **UTC** (trailing `Z`). Storage
-  is in UTC so that timestamps are unambiguous and independent of local
-  offset changes (DST, travel). Display and user input use the practitioner's
-  local timezone, read from `probanda.json` → `time_tracking.timezone`
-  (default `"America/Vancouver"` if unset) — converted to UTC before storage
-  and back to local for display.
-- `raw_type` — the source's native classification, kept as-is, or `null` when
-  the source does not provide one. TimeCamp → `"screen_work"`. Telus →
-  `"phone_call"`, `"voicemail"`, `"text"` (Telus exposes a subtype
-  directly). GCal → `null`; Google Calendar has no native type taxonomy for
-  our purposes, so we pass through GCal's raw fields inside `raw_payload` and
-  leave classification to derive a type from them. iCloud → `null`, as for
-  GCal. Sent mail → `"email_sent"`, a fixed constant (`reference/SentMail.md`).
-  Never infer `raw_type`
-  from content that isn't a structured source field (e.g., a title string);
-  that is interpretation and belongs to classification.
-- `raw_payload` — the source's native fields, kept verbatim so downstream
-  skills and humans can see exactly what was observed.
-- `fetched_at` — when this row was most recently written. Overwritten on
-  re-fetch.
+- `start_ts` / `end_ts` — ISO 8601 in **UTC** (trailing `Z`). User input and
+  display use the practitioner's local timezone from `probanda.json` →
+  `time_tracking.timezone` (default `"America/Vancouver"`), converted to UTC
+  for storage and back to local for display.
+- `raw_type` — the source's native classification, or `null` when none exists:
+  TimeCamp → `"screen_work"`; Telus → `"phone_call"`, `"voicemail"`, `"text"`;
+  GCal → `null`; iCloud → `null`; Sent mail → `"email_sent"` (`reference/SentMail.md`).
+  Never infer `raw_type` from unstructured text such as a title string.
+- `raw_payload` — the source's native fields, kept verbatim.
+- `fetched_at` — UTC write timestamp, overwritten on re-fetch.
 
 ### Event row schema
 
@@ -234,6 +200,13 @@ and never resolved, matched, or acted on.
 - `source`, `native_id`, `raw_type`, `raw_payload`, `fetched_at` — same
   semantics as on the activity row schema above.
 
+## Instructions
+
+- Read the machine-level `probanda.json` registry before running any fetch.
+- Convert the requested local date or range to UTC `[start_ts, end_ts]` bounds.
+- Call each enabled source's fetch procedure, normalize rows, and apply one bulk update per date.
+- Update `source:{source}:fetched_at` and `source:{source}:ranges` only for sources that succeed.
+
 ## Workflow
 
 ### Step 0: First-run setup
@@ -246,91 +219,62 @@ registry. On subsequent runs this check passes through immediately.
 
 ### Step 1: Resolve target range
 
-Default target is today in the practitioner's local timezone. Accepted user
-inputs: a single date ("build timeline for 2026-04-15"), a relative date
-("yesterday", "today"), a range ("build timeline for this week"), or a list of
-dates, such as one matter's triage dates, each run once and nothing between them.
-Interpret the input in local time (from `probanda.json` → `time_tracking.timezone`,
-default `"America/Vancouver"` if unset),
-then convert to UTC for the concrete `[start_ts, end_ts]` pair used
-downstream. For example, "2026-04-15 in Vancouver" becomes the UTC range
-`[2026-04-15T07:00:00Z, 2026-04-16T07:00:00Z)` during PDT.
+Default target is today in the practitioner's local timezone. Accepted inputs:
+a single date ("build timeline for 2026-04-15"), a relative date ("yesterday",
+"today"), a range ("build timeline for this week"), or a list of dates (each
+run once). Interpret in local time (`probanda.json` → `time_tracking.timezone`,
+default `"America/Vancouver"`), then convert to UTC `[start_ts, end_ts]`
+(e.g., `2026-04-15` in Vancouver PDT becomes `[2026-04-15T07:00:00Z, 2026-04-16T07:00:00Z)`).
 
 ### Step 2: Iterate over enabled sources
 
-For each source in `probanda.json` → `time_tracking.sources` where `enabled` is
-true, perform the source-specific fetch per `source.reference` — the reference
-file path already recorded on the registry entry (see `time-sorting/protocols/FirstSetup.md`
-for the entry schema). No name→file mapping is maintained here; adding a
-source means adding a registry entry and a reference file, nothing else.
-
-A failed source must never block other sources. Record the failure and
-continue. Surface all failures to the practitioner in the final summary — do
-not silently omit data.
+For each `probanda.json` → `time_tracking.sources` entry with `enabled: true`,
+run the fetch per `source.reference` (`time-sorting/protocols/FirstSetup.md`).
+A failed source never blocks other sources: record the failure, continue, and
+surface all failures in the final summary.
 
 ### Step 3: Normalize each raw record
 
 For each raw record returned by a source:
 
-1. Decide whether it is an **activity** (has meaningful start + end) or an
-   **event** (single timestamp only).
-2. Compute the row ID: `{source}:{native_id}`. Refer to the source's reference
-   file for how `native_id` is derived.
-3. Build the row per the activity/event schemas above.
-4. Do not make classification decisions. Do not collapse overlaps. Do not
-   drop records because they overlap with another source. Each source's
-   records are stored independently.
+1. Classify as **activity** (start + end) or **event** (single instant).
+2. Compute row ID `{source}:{native_id}` per the source's reference file.
+3. Build the row per the schemas above. Store each source's records
+   independently without collapsing overlaps or classifying.
 
 ### Step 4: Replace-by-source within range
 
-A date's replacement is **one `/time-pipeline-data` bulk apply**, covering every
-source fetched for that date. Never delete rows one at a time. For a range, do this
-once per date. For each source fetched:
+A date's replacement is **one `/time-pipeline-data` bulk apply** covering every
+source fetched for that date (once per date for a range). Never delete rows one
+at a time. For each source fetched:
 
 1. Load `index:activity:by-source:{source}` and `index:event:by-source:{source}`.
-2. For each id, load the row and check whether its timestamp (for events) or
-   interval (for activities) falls within the date. Activities that
-   overlap the date — even partially — are considered in-range.
-3. Add to the date's JSONL file, in this order: a `delete` line for every in-range
-   row (`activity:{id}` or `event:{id}`); a `set` line for every freshly-fetched
-   row; a `set` line for each by-source index with its in-range ids removed and
-   the fresh ids added; and for each by-date index the source touches, a `merge`
-   line with `drop_prefix` `{source}:` and `add` the ids that index should hold
-   from this source.
+2. Load each row and check whether its timestamp or interval overlaps the date
+   (even partially).
+3. Append to the date's JSONL file in order: `delete` lines for in-range rows
+   (`activity:{id}` or `event:{id}`); `set` lines for freshly-fetched rows;
+   `set` lines for each by-source index (in-range IDs removed, fresh IDs added);
+   and for each touched by-date index, a `merge` line with `drop_prefix`
+   `{source}:` and `add` set to this source's IDs for that date.
 
-Then apply the file once.
+Then apply the file once. Re-fetching Telus for 2026-04-15 replaces only Telus
+rows on that date; other sources and downstream annotations keyed to stable IDs
+stay intact.
 
-The practical effect: re-fetching Telus for 2026-04-15 wipes only Telus rows
-in that date; TimeCamp and GCal rows for the same day are untouched.
-
-Note on stable IDs: because IDs are derived from source + native_id, a row
-that existed before and still exists now gets the same ID both times. Any
-downstream classification or correction record keyed to that ID continues to
-point to valid data.
-
-**Scaling note:** Step 4.2 scans every id in `index:activity:by-source:{source}`
-to find the in-range rows, which is O(all rows from that source) on each
-fetch. At daily/weekly scale with a single-user practice this is cheap, but
-row counts will grow unbounded over months. When a fetch starts taking more
-than a second or two, add a sharded index like
-`index:activity:by-source-and-date:{source}:{YYYY-MM-DD}` so replace-by-source
-can load only the dates touched by the requested range.
+**Scaling note:** Step 4.2 scans `index:activity:by-source:{source}`, which is
+O(all rows from that source). If fetches exceed a second or two, shard by date
+(`index:activity:by-source-and-date:{source}:{YYYY-MM-DD}`).
 
 ### Step 5: Update source metadata
 
 After a successful fetch:
 
 - Set `source:{source}:fetched_at` to now.
-- Update `source:{source}:ranges` by taking the union of the existing stored
-  ranges with the newly-fetched range, then normalizing. Normalization: sort
-  ranges by start_ts; merge any two ranges where the earlier's end_ts is
-  greater than or equal to the later's start_ts (touching or overlapping
-  intervals collapse into one). The result is a minimal, non-overlapping,
-  sorted list of `[start_ts, end_ts]` pairs expressing exactly which instants
-  this source has been fetched for.
+- Update `source:{source}:ranges` to the normalized union of existing and newly
+  fetched UTC intervals (sorted, with touching or overlapping `[start_ts, end_ts]`
+  pairs merged).
 
-If the fetch failed — or was skipped because a source's own live access gate
-is off — leave both keys untouched.
+If the fetch failed or was skipped, leave both keys untouched.
 
 ### Step 6: Report
 
@@ -351,26 +295,29 @@ If any source failed, list the failures explicitly:
 Telus: failed — call archive folder not found
 ```
 
-If a source was skipped because its own live access gate is off, or because no
-archive covers the date — an expected state, not an error — give it its own
-line, distinct from a failure, and omit it from the counts block above (a
-skipped source has no counts, and appearing there as `0 activities` would read
-as "checked, found nothing" rather than "never checked"):
+If a source was skipped (live access gate off, or no archive covers the date),
+omit it from the counts block and report it on its own line:
 
 ```
 SyncoPaid: skipped — evidence access disabled (lawyer opt-in off)
 Telus: skipped — no archive covers 2026-09-15
 ```
 
-Step 2 iterates only enabled sources, so take the registry's `enabled: false`
-entries from the Step 0 read and give each the same kind of line:
+Give each `enabled: false` registry entry from Step 0 its own skipped line:
 
 ```
 GCal: skipped — disabled in the time-tracking registry
 ```
 
-Do not present the fetched rows as a table unless the practitioner asks. See
-Queries below.
+Do not present fetched rows as a table unless asked (see Queries).
+
+## Available Scripts
+
+| Script | Purpose | Arguments |
+|---|---|---|
+| `scripts/chrometa_to_jsonl.py` | Convert the Chrometa historical `.xlsx` export into a `time_pipeline__bulk_apply` JSONL write-operations file | `--out OUT [--xlsx XLSX] [--sheet SHEET] [--timezone TIMEZONE]` |
+
+Invoke via `run_script("scripts/chrometa_to_jsonl.py", args=["--out", "chrometa.jsonl"])` (or `python scripts/chrometa_to_jsonl.py --out chrometa.jsonl`), then pass the output file to `time-pipeline-data` `bulk apply`.
 
 ## Queries
 
@@ -385,30 +332,31 @@ Queries below.
 | Show me the raw timeline for {window} | Require a window ≤ 60 minutes. Load `index:activity:by-date:{date}` and `index:event:by-date:{date}`, filter to the window, sort by start_ts/ts, present as a table with columns: Time, Duration (activities only), Source, Raw Type, Key Fields. |
 | When was {source} last fetched? | ``time-pipeline-data`` `get` — `namespace: "timeline"`, `key: "source:{source}:fetched_at"` |
 
+## Examples
+
+```
+User: Build the timeline for 2026-04-15
+Assistant:
+TimeCamp:  47 activities fetched for 2026-04-15 (18 new, 29 replaced)
+Telus:     3 activities fetched for 2026-04-15 (3 new, 0 replaced)
+GCal:      skipped — disabled in the time-tracking registry
+Total: 50 activities, 0 events stored in timeline.
+```
+
 ## Timeline display
 
-The practitioner can ask to inspect the raw timeline, but:
+When the practitioner asks to inspect the raw timeline:
 
-- The window must be **≤ 60 minutes**. If a larger window is requested, ask
-  the practitioner to narrow it — full-day dumps are what downstream skills
-  are for, not this one.
-- The Time column is rendered in the practitioner's local timezone (from
-  `probanda.json` → `time_tracking.timezone`, default `"America/Vancouver"` if
-  unset), even though rows are stored in
-  UTC. Conversion happens at render time only.
-- Overlapping activities are shown as separate rows, sorted by start time.
-  When an activity's start falls inside another activity already printed,
-  prefix its row with `↳ ` (U+21B3) to make the overlap visible at a glance.
-  Do not collapse overlapping rows.
-- Events are interleaved with activities by timestamp (events have no
-  Duration value; the column reads `—`).
-- Show `raw_type` and the most useful raw_payload fields (e.g., window title
-  for TimeCamp, phone number for Telus, event title for GCal and iCloud, `processName`
-  for SyncoPaid). Do not show a `task`, `matter`, or `category` column — those
-  are classification concerns and this skill does not produce them. This
-  holds even when a source's payload carries a matter field of its own
-  (SyncoPaid's `matterId` / `matterDisplay`): stored, never displayed as a
-  column.
+- Require a window **≤ 60 minutes** (ask to narrow larger windows).
+- Render the Time column in local time (`probanda.json` → `time_tracking.timezone`,
+  default `"America/Vancouver"`), converting from UTC at render time only.
+- Sort by start time; keep overlapping activities as separate rows and prefix
+  any activity starting inside an already-printed activity with `↳ ` (U+21B3).
+- Interleave events by timestamp with Duration set to `—`.
+- Show `raw_type` and key `raw_payload` fields (window title for TimeCamp,
+  phone number for Telus, event title for GCal/iCloud, `processName` for
+  SyncoPaid). Never show `task`, `matter`, or `category` columns, even when
+  `raw_payload` carries `matterId` / `matterDisplay`.
 
 ## Integration with other skills
 
@@ -417,6 +365,20 @@ The practitioner can ask to inspect the raw timeline, but:
 | **time-sorting** | Consumes `activity:*` and `event:*` rows via the by-date indexes. Handles reconciliation, gap-filling, and task assignment. Writes its results under a separate namespace. |
 | **retainer-tracking** | Independent — build-timeline does not need the matter list. Classification does. |
 | **time-entry-drafting** | Reads the classified day from time-sorting, not from build-timeline directly. |
+
+## Limitations
+
+- Raw observation storage only: does not reconcile overlapping sources, fill untracked gaps, or assign matters.
+- Raw timeline inspection is capped at a 60-minute window per request.
+- Step 4.2 scans the full per-source activity index until date-sharded indexes are added.
+
+## Troubleshooting
+
+| Symptom | Cause | Solution |
+|---|---|---|
+| `time_tracking.sources` missing or empty | First-run setup has not been completed | Stop and run `time-sorting/protocols/FirstSetup.md` |
+| TimeCamp `status` reports `usable: false` | Missing or rejected API token | Record TimeCamp as `failed` with its reason and prompt via `configure_credential` |
+| Windows Python fails `ZoneInfo` during Chrometa import | Host Python lacks IANA tzdata | Install `tzdata` (`pip install tzdata`) and re-run |
 
 ## Critical constraints
 

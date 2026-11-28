@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Calculate BC Court Interest with Special Damages Support
-Computes pre-judgment or post-judgment interest based on BC Court interest rates.
-Handles special damages according to BC rules.
-"""
+"""CLI script for statutory interest with dated special-damages schedules."""
 
 import sys
 import json

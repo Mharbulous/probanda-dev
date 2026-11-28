@@ -27,7 +27,7 @@ working folder, the state file, the "Bill of costs details" form and the Sources
 of Authority that bind this member. If the state file does not exist yet, render
 the details form and create it first.
 
-Practitioner input renders per `source/skills/shared/elicitation-widget.md` —
+Practitioner input renders per `shared/elicitation-widget.md` —
 plain chat text only as that file's fallback rung, never as the primary ask.
 
 ## 1. Ask for the export
@@ -77,15 +77,8 @@ also serves Form 63 bills. A receipt recorded here could belong to a line that n
 reaches the finished bill. Receipts are elicited at binding, by `/assemble` with
 `assemble-boc`, against the lines the bill actually carries.
 
-## Stop or continue
+## Next step
 
-End with two choices and no default:
-
-- **Continue to `itemize-boc`** — open it through its front door
-  (`/calculate itemize-boc`), never by reading its file directly. For a Form 63
-  default-judgment bill there are no tariff items, so the continuation is
-  `/publish publish-boc` instead.
-- **Stop here** — the state file is saved and the chain resumes whenever the
-  practitioner returns.
-
-Never advance without the explicit choice.
+Follow "Handoff between members" in `references/bill-of-costs-workspace.md`.
+The continuation target is `/calculate itemize-boc` for a Form 62 bill, or
+`/publish publish-boc` for a Form 63 default-judgment bill (no tariff items).

@@ -138,13 +138,3 @@ To update this reference with the latest rates:
    - subskills/court-interest-calculator/scripts/calculate_interest.py
    - subskills/court-interest-calculator/scripts/calculate_interest_advanced.py
 5. Test the calculations with a known example to ensure accuracy
-
-## Updating This Reference
-
-To update this reference with the latest rates:
-
-1. Use web_fetch to retrieve: https://www.bccourts.ca/supreme_court/about_the_supreme_court/Court_Order_Interest_Rates.aspx
-2. Extract the current rates from the table
-3. Update this reference file with new rates
-4. Update the INTEREST_RATES constant in subskills/court-interest-calculator/scripts/calculate_interest.py
-5. Test the calculation with a known example to ensure accuracy

@@ -57,37 +57,9 @@ python3 subskills/court-interest-calculator/scripts/calculate_interest_advanced.
 python3 subskills/court-interest-calculator/scripts/calculate_interest_advanced.py --prejudgment 10000 2023-01-01 2023-05-01 '[{"date":"2023-04-01","amount":300}]'
 ```
 
-## Understanding Special Damages
+## Special Damages
 
-### What Are Special Damages?
-
-Special damages are out-of-pocket expenses with specific dates and amounts:
-- Medical bills
-- Prescriptions
-- Physiotherapy
-- Other documented expenses
-
-### How Special Damages Are Treated
-
-BC Courts treat special damages differently depending on when they occur:
-
-#### 1. Regular Periods (Before Final Period)
-
-- Special damages are **added to the principal** as they occur
-- The increased principal earns interest in all subsequent periods
-- Example: $500 physiotherapy on March 1 increases principal by $500 from March 1 onward
-
-#### 2. Final Period Before Judgment
-
-- Each special damage in the final rate period is **calculated individually**
-- Interest runs from the damage date to the day before judgment
-- This ensures each expense earns interest based on when it was actually incurred
-
-#### 3. Postjudgment Interest
-
-- All special damages are simply added to the judgment total
-- They become part of the base principal earning postjudgment interest
-- No separate calculation needed
+See `subskills/court-interest-calculator/references/bc_court_rates.md` ("Special Damages Treatment") for the definition and BC rules covering regular periods, the final period before judgment, and post-judgment inclusion. The advanced script implements all three rules automatically.
 
 ### Example Workflow
 
@@ -193,23 +165,7 @@ JUDGMENT TOTAL: $XX,XXX.XX
 
 ## Common Use Cases
 
-### Post-Judgment Interest on Full Judgment
-
-```bash
-python3 subskills/court-interest-calculator/scripts/calculate_interest.py [judgment_amount] [judgment_date] [current_date] post-judgment
-```
-
-### Pre-Judgment Interest Without Special Damages
-
-```bash
-python3 subskills/court-interest-calculator/scripts/calculate_interest.py [pecuniary_damages] [loss_date] [day_before_judgment] pre-judgment
-```
-
-### Pre-Judgment Interest With Special Damages
-
-```bash
-python3 subskills/court-interest-calculator/scripts/calculate_interest_advanced.py --prejudgment [base_damages] [start_date] [judgment_date] '[{"date":"YYYY-MM-DD","amount":XXX}]'
-```
+For single-command pre-judgment (with or without special damages) and post-judgment invocations, use the commands in **Quick Start** above (pass `day_before_judgment` as `<end_date>` for pre-judgment interest).
 
 ### Calculating Client's Proportional Share
 

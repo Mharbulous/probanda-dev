@@ -228,13 +228,7 @@ def parse_rows(zf, sheet_part, shared, zone):
 
 
 def collapse_duplicates(records):
-    """Group by native_id and keep one row per group. Duration is identical
-    within a group, so not collapsing would double-count the same minutes.
-
-    Keep the annotated row where only one side is annotated. Where two sides
-    carry distinct non-empty annotations, keep the first in sheet order and
-    park the others in `_collapsed_annotations` -- the only synthetic key in
-    raw_payload, its leading underscore marking it as not a source column."""
+    """See build-timeline/reference/Chrometa.md."""
     groups = {}
     for rec in records:
         groups.setdefault(rec["native_id"], []).append(rec)

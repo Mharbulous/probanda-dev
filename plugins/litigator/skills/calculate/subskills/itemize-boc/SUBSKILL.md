@@ -27,7 +27,7 @@ working folder, the state file, the "Bill of costs details" form and the Sources
 of Authority that bind this member. If the state file does not exist yet, render
 the details form and create it first.
 
-Practitioner input renders per `source/skills/shared/elicitation-widget.md` —
+Practitioner input renders per `shared/elicitation-widget.md` —
 plain chat text only as that file's fallback rung, never as the primary ask.
 
 **Form 63 bills do not come here.** A bill of costs for a default judgment under
@@ -143,13 +143,7 @@ range exists; and unit assignment is professional judgment. Suggest a count with
 reasoning, but the lawyer decides, and erring conservative is right, because
 registrars reduce inflated claims.
 
-## Stop or continue
+## Next step
 
-End with two choices and no default:
-
-- **Continue to `calculate-boc`** — open it through its front door
-  (`/calculate calculate-boc`), never by reading its file directly.
-- **Stop here** — the state file is saved and the chain resumes whenever the
-  practitioner returns.
-
-Never advance without the explicit choice.
+Follow "Handoff between members" in `references/bill-of-costs-workspace.md`.
+The continuation target is `/calculate calculate-boc`.

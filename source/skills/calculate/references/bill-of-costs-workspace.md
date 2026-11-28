@@ -86,7 +86,7 @@ never carry `tariffScale`, `unitValue` or `tariffItems[]`.
 ## The "Bill of costs details" form
 
 Whichever member runs first and finds no state file renders one elicitation form
-(`source/skills/shared/elicitation-widget.md`), inferring first and dropping any
+(`shared/elicitation-widget.md`), inferring first and dropping any
 group the conversation already answers:
 
 1. Style of cause — `.elicit-textarea`
@@ -111,3 +111,13 @@ A bill of costs draws on different sources than a part-based form:
 - **Prohibited:** training knowledge used as a substitute for either. If an
   interview answer is missing, ask. If a tariff reference cannot be verified, say so
   and let the practitioner decide.
+
+## Handoff between members
+
+Each member before `calculate-boc` ends with two choices and no default — never
+advance without the practitioner's explicit choice:
+
+- **Continue to the next member** — open it through its front door (`/calculate <member>`
+  or `/publish publish-boc` for Form 63), never by reading its file directly.
+- **Stop here** — the state file is saved and the chain resumes whenever the
+  practitioner returns.

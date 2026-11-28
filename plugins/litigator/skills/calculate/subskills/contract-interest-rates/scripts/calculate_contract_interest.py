@@ -1,43 +1,11 @@
 #!/usr/bin/env python3
-"""
-calculate_contract_interest.py
-
-Contractual interest calculator for a fixed or floating annual rate schedule.
-The four positional arguments retain the original simple-interest behavior.
-Optional flags add monthly compounding and interest-first payments.
+"""calculate_contract_interest.py — Contractual interest calculator.
 
 Usage:
-    python3 calculate_contract_interest.py <principal> <start_date> <end_date> '<rate_schedule_json>' [options]
+    python3 calculate_contract_interest.py <principal> <start_date> <end_date> '<rate_schedule_json>' [--compound none|monthly] [--first-rest-date YYYY-MM-DD] [--payment DATE AMOUNT ...]
 
-Arguments:
-    principal          Amount interest accrues on, in dollars (e.g. 135369.14)
-    start_date          YYYY-MM-DD, first day interest accrues
-    end_date            YYYY-MM-DD, last day interest accrues (inclusive)
-    rate_schedule_json  JSON array of {"effective_date": "YYYY-MM-DD", "rate": <percent per
-                        annum, spread already included>}. A rate in force on or before
-                        start_date is required.
-
-Options:
-    --compound none|monthly
-                        Default: none. With no options, output remains byte-for-byte
-                        compatible with the original simple-interest calculator.
-    --first-rest-date YYYY-MM-DD
-                        Required with --compound monthly and forbidden otherwise. This is
-                        the first date whose opening balance includes interest accrued
-                        through the previous day. Monthly recurrence keeps the anchor
-                        day, clamps in shorter months, then returns to the anchor day.
-    --payment DATE AMOUNT
-                        Repeatable. Payments are aggregated by date and applied at the
-                        start of that day to uncapitalized interest, then capitalized
-                        interest, then original principal.
-
-Notes:
-    - Dates are inclusive and the day-count basis is 365.
-    - Rate changes take effect at the start of their effective date.
-    - On a date carrying multiple events, the order is: rate change, payment, rest,
-      then that day's accrual.
-    - Full Decimal precision carries through the calculation. Currency is rounded
-      half-up to cents only for display and final reported amounts.
+See subskills/contract-interest-rates/SUBSKILL.md ("4. Calculate") for full
+argument definitions, compounding/payment rules, and event ordering.
 """
 
 import calendar

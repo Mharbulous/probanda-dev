@@ -1,8 +1,5 @@
 #!/usr/bin/env python3
-"""
-Calculate BC Court Interest
-Computes pre-judgment or post-judgment interest based on BC Court interest rates.
-"""
+"""CLI script for flat-principal statutory interest (no special damages)."""
 
 import sys
 from datetime import date, datetime
