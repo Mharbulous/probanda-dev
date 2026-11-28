@@ -215,7 +215,12 @@ leaves a usable record:
 {"citation": "...", "status": "downloaded", "source": "westlaw", "filename": "...", "path": "...", "westlaw": "out-of-plan"}
 {"citation": "...", "status": "unavailable", "westlaw": "not-found", "canlii": "not-found"}
 {"citation": "...", "status": "failed", "reason": "..."}
+{"event": "deep-research-submitted", "report_url": "/DeepResearch/<GUID>", "submitted_at": "<ISO time>", "query": 1}
 ```
+
+In deep-research mode, the `deep-research-submitted` record is written as soon
+as each query is submitted, before polling, so a run cut off on one computer
+can be resumed on another (playbook `## Resume from the manifest`).
 
 - `source` (`westlaw` | `canlii`) — required on `downloaded`.
 - `westlaw` / `canlii` — why a source was passed over, present only when that
