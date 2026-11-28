@@ -6,6 +6,7 @@ import { DataServerError } from "../errors.js";
 import { pythonDriverFile } from "../python-driver.js";
 import { runPythonDriver } from "../python-spawn.js";
 import { pythonTimeoutMs, READ_TIMEOUT_MS } from "../python-timeout.js";
+import { SYNC_GUARD_PY } from "../sync-guard.js";
 import CASE_DATA_RESOLVER from "./case-data-resolver.py.js";
 
 /** The prefix of the sidecar folder execute commits through; one left behind is a half-commit (#612). */
@@ -13,7 +14,9 @@ export const HALF_COMMIT_PREFIX = ".coclerk_execute_";
 
 /** Follows CASE_DATA_RESOLVER in any driver, which supplies norm_join, case_data_root and resolve_case_data_dir. */
 export const LOCATE_PY = String.raw`
-import json, os, sys
+import json, os, re, sys
+
+${SYNC_GUARD_PY}
 
 LEGACY_ARTIFACTS_DIR = '9. AI'
 EXPECTED_SCHEMA_VERSION = 5
@@ -53,8 +56,8 @@ def locate_case_data_dir(matter_root):
     return {'case_data_dir': case_data_dir}
 
 
-# A sync conflict's copy is named '<name>-<computer name><ext>' (Microsoft's documented pattern:
-# book1-desktop-computer.xlsx beside book1.xlsx), as submission/backend.ts's split_copies reads it.
+# A copy of a store takes any of the names split_copies matches (../sync-guard.ts), the same names the
+# drafting store refuses on.
 CASE_STORES = ('main.sqlite', 'law.sqlite', 'privileged.sqlite')
 
 
@@ -78,11 +81,8 @@ def case_split_copies(matter_root):
         if os.path.normcase(folder) in seen or not os.path.isdir(folder):
             continue
         seen.add(os.path.normcase(folder))
-        names = os.listdir(folder)
         for store in CASE_STORES:
-            stem, ext = os.path.splitext(store)
-            copies += sorted(norm_join(folder, f) for f in names if f.lower().startswith(stem + '-')
-                             and f.lower().endswith(ext) and len(f) > len(stem) + 1 + len(ext))
+            copies += [norm_join(folder, f) for f in split_copies(norm_join(folder, store))]
     return copies
 
 

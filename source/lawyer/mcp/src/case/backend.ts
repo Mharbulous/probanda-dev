@@ -76,6 +76,7 @@ def read_user_version(sqlite_path):
     tmp = tempfile.mkdtemp(prefix=f'coclerk_guard_{os.environ["COCLERK_STAGING_TAG"]}_')
     probe = os.path.join(tmp, os.path.basename(sqlite_path))
     try:
+        refuse_not_downloaded(sqlite_path)
         shutil.copy2(sqlite_path, probe)
         con = sqlite3.connect(probe)
         try:
@@ -209,6 +210,8 @@ def stage_copies(resolved, tmpdir_):
         native = resolved[f'{db}_sqlite']
         dst = os.path.join(tmpdir_, f'{db}.sqlite')
         if os.path.exists(native):
+            # A store still arriving from the file sync is never staged (sync-guard.ts).
+            refuse_not_downloaded(native)
             shutil.copy2(native, dst)
         copies[db] = dst
     return copies

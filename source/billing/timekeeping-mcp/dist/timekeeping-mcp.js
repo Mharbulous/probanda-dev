@@ -1,4 +1,4 @@
-// build-stamp: e55c312bf221
+// build-stamp: 440ad54d97e3
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -16167,9 +16167,54 @@ function removeKilledStaging(tag, description = "staging copy of the database") 
   return failed.length ? ` Its ${description} could not be removed; delete it by hand: ${failed.join("; ")}.` : "";
 }
 
+// src/sync-guard.ts
+var SYNC_GUARD_PY = String.raw`
+CLOUD_ONLY = 0x400000 | 0x1000
+
+SPLIT_SUFFIX = re.compile(r'-.+| - copy(?: \(\d+\))?| \(.+\)')
+
+
+def split_copies(db_path):
+    """The sync conflict copies beside db_path, by name, sorted (sync-guard.ts)."""
+    folder, name = os.path.split(db_path)
+    stem, ext = os.path.splitext(name.lower())
+    if not os.path.isdir(folder or '.'):
+        return []
+    return sorted(f for f in os.listdir(folder or '.') if f.lower().startswith(stem) and f.lower().endswith(ext)
+                  and len(f) > len(stem) + len(ext) and SPLIT_SUFFIX.fullmatch(f.lower()[len(stem):len(f) - len(ext)]))
+
+
+def refuse_split_copies(db_path, what):
+    """Refuses a write while a sync conflict copy sits beside db_path, naming each copy."""
+    copies = split_copies(db_path)
+    if copies:
+        where = "beside it are" if os.path.exists(db_path) else "it is missing, and in its place are"
+        raise SystemExit(
+            f"sync_conflict_copies: the file sync has split {what} at {db_path}: {where} {', '.join(copies)}. "
+            "Each copy may hold changes the others lack. Nothing was written. Writes stay refused until the "
+            "practitioner has chosen which copy to keep and that folder holds only the one file.")
+
+
+def refuse_not_downloaded(path):
+    """Refuses before path is opened or copied when it is a cloud-only placeholder."""
+    try:
+        attributes = getattr(os.stat(path), 'st_file_attributes', 0)
+    except OSError:
+        return
+    if attributes & CLOUD_ONLY:
+        raise SystemExit(
+            f"not_downloaded: {path} has not finished downloading to this computer. Nothing was read or written. "
+            'Open its folder in File Explorer, right-click the file, choose "Always keep on this device", '
+            "wait until it shows as downloaded, and retry.")
+`.trim();
+
 // src/kv/backend.ts
 var PY_HELPER = String.raw`
-import datetime, hashlib, io, json, os, sqlite3, sys
+import datetime, hashlib, io, json, os, re, sqlite3, sys
+
+${SYNC_GUARD_PY}
+
+READ_OPS = ("get", "list", "export", "dump")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS kv_store (
@@ -16463,6 +16508,11 @@ def apply(con, writes):
 
 def main():
     req = json.load(sys.stdin)
+    # A placeholder still arriving is never opened; a write never lands in one copy of a split
+    # store (sync-guard.ts). A read of a split store still works.
+    refuse_not_downloaded(req["db_path"])
+    if req["op"] not in READ_OPS:
+        refuse_split_copies(req["db_path"], os.path.basename(req["db_path"]))
     # exclusive: the caller keeps nothing but kv_store in this file, so a file
     # holding any other table is refused before it is touched.
     if req.get("exclusive") and other_tables(req["db_path"]):
@@ -17991,7 +18041,7 @@ function pluginManifest(installRoot) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "e55c312bf221";
+var BUILD_STAMP = false ? null : "440ad54d97e3";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync5, readdirSync as readdirSync4, readFileSync as readFileSync5, renameSync, statSync as statSync2, unlinkSync as unlinkSync3, writeFileSync as writeFileSync5 } from "node:fs";

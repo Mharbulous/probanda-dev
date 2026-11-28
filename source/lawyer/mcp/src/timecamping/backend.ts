@@ -32,6 +32,7 @@ import { pythonDriverFile } from "../python-driver.js";
 import { runPythonDriver } from "../python-spawn.js";
 import { EXECUTE_TIMEOUT_MS, pythonTimeoutMs, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from "../python-timeout.js";
 import { stagedStorePython } from "../staged-store.js";
+import { SYNC_GUARD_PY } from "../sync-guard.js";
 import { acquireDataLock } from "./lock.js";
 
 // COCLERK_TIMECAMPING_DB_PATH is a full-path test override, mirroring
@@ -46,6 +47,8 @@ export function resolveTimecampingDbPath(env: NodeJS.ProcessEnv = process.env): 
 
 const PY_HELPER = String.raw`
 import json, os, re, shutil, sqlite3, sys, tempfile
+
+${SYNC_GUARD_PY}
 
 
 def _strip_leading_line_comments(sql):
@@ -69,6 +72,7 @@ def do_query(req):
     if not os.path.exists(db_path):
         raise SystemExit(
             f"No timecamping database found at {db_path}. Run timecamping_data__migrate first.")
+    refuse_not_downloaded(db_path)
     uri = 'file:' + db_path.replace('\\', '/').replace('?', '%3f').replace('#', '%23') + '?mode=ro'
     con = sqlite3.connect(uri, uri=True)
     try:
@@ -175,6 +179,9 @@ def do_bulk_upsert(req):
 def main():
     req = json.load(sys.stdin)
     op = req['op']
+    if op != 'query':
+        # No write lands in one copy of a split store (sync-guard.ts); a query still works.
+        refuse_split_copies(req['db_path'], 'the timecamping records')
     if op == 'query':
         return do_query(req)
     if op == 'execute':
