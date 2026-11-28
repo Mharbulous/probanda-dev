@@ -145,6 +145,7 @@ test("the manifest line carries the caller's fields and the runtime's", async (t
       sha256: sha256(Buffer.from(PAGE)),
       filename: "Fixture Act.md",
       path: filed.path,
+      matter_path: "6. LAW\\Issue\\Fixture Act.md",
       fetched_at: "2026-10-05T12:00:00.000Z",
       currency_marker: "current to September 30, 2026",
     },
@@ -153,6 +154,23 @@ test("the manifest line carries the caller's fields and the runtime's", async (t
 
   const { citation: _citation, ...untitled } = RECORD;
   assert.equal(s.file("https://fixture.test/act", s.law, "Fixture Act.md", untitled).record.citation, null);
+});
+
+test("the manifest line names the file relative to the matter folder beside its absolute path (#324)", async (t) => {
+  const s = setup(t);
+  await s.fetch("https://fixture.test/act");
+  await s.fetch("https://fixture.test/act.pdf");
+  const html = s.file("https://fixture.test/act", s.law, "Fixture Act.md");
+  const sub = join(s.law, "Deeper");
+  mkdirSync(sub);
+  const pdf = s.file("https://fixture.test/act.pdf", sub, "Fixture Act.pdf");
+  assert.equal(html.record.matter_path, "6. LAW\\Issue\\Fixture Act.md");
+  assert.equal(pdf.record.matter_path, "6. LAW\\Issue\\Deeper\\Fixture Act.pdf");
+  // The absolute path stays for older copies, and ends in the relative one; filename is unchanged.
+  for (const filed of [html, pdf]) {
+    assert.ok(filed.record.path.toLowerCase().endsWith("\\" + filed.record.matter_path.toLowerCase()));
+    assert.equal(filed.record.filename, filed.record.matter_path.split("\\").pop());
+  }
 });
 
 test("a secondary page is filed with its date line verbatim and labelled secondary, not official-publisher", async (t) => {

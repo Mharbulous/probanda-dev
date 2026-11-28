@@ -31,6 +31,7 @@ import {
 } from "node:fs";
 import { win32 as pathWin32 } from "node:path";
 
+import { storedForm } from "../case/ingest-run.js";
 import { DataServerError } from "../errors.js";
 import { checkCoverageLine } from "./coverage-line.js";
 import { downloadsDir, IN_PROGRESS_EXTENSIONS } from "./downloads.js";
@@ -777,11 +778,23 @@ export function fileFetched(
     sha256: fetched.sha256,
     filename: saved.filename,
     path: saved.path,
+    matter_path: matterPath(dir, saved.path),
     fetched_at: fetchedAt,
     currency_marker: fields.currency_marker,
   };
   const manifest = appendManifest(dir, manifestRecord);
   return { path: saved.path, filename: saved.filename, bytes: body.length, record: manifestRecord, manifest };
+}
+
+/**
+ * `path` relative to the matter folder, the folder above the first `6. LAW` segment of `dir`, so
+ * a manifest line written on one computer names the file on another that reaches the synced
+ * library by a different root (#324). The absolute `path` stays beside it for older copies.
+ */
+function matterPath(dir: string, path: string): string {
+  const parts = dir.split(/[\\/]+/);
+  const law = parts.findIndex((s) => s.toLowerCase() === LAW_SEGMENT);
+  return storedForm(path, parts.slice(0, law).join("\\"));
 }
 
 function fetchedRecordFields(record: unknown): {

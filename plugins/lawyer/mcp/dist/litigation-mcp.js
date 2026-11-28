@@ -1,4 +1,4 @@
-// build-stamp: c470ec3a4086
+// build-stamp: 4b029ada4200
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "c470ec3a4086";
+var BUILD_STAMP = false ? null : "4b029ada4200";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -79286,7 +79286,7 @@ function fileToolDefinitions() {
     },
     {
       name: "research_filing__file_fetched",
-      description: 'File the text `sources__fetch` already fetched into an existing matter `6. LAW` subfolder, and append its manifest line in the same call. `url` is the exact string you passed to `sources__fetch`: the bytes come from that call\'s memo in this server process, nothing is requested again, and no memo (or one over 24 hours old) is refused `not_fetched`. An HTML page is written as a `.md` file: a front matter header {url, final_url, sha256, fetched_at, currency_marker}, then the whole page text one block per line (never cut at 200 KB). A PDF is written as its own bytes. `filename` is a bare name ending in `.md` for an HTML page or `.pdf` for a PDF (otherwise `invalid_filename`). It never overwrites: a taken name becomes `<stem> vN<ext>`. `record` carries only {citation?, title, kind, jurisdiction, official, currency_marker}; the runtime adds status "downloaded", source "official-publisher" ("secondary" for kind "secondary"), publisher_host, url, final_url, sha256 (of the fetched bytes), filename, path and fetched_at (the time of this call) to the line it appends to `case-download-manifest.json`. `destination_dir` must already exist inside a `6. LAW` tree (`not_found`, `not_law_folder`, `protected`). Returns {path, filename, bytes, record, manifest: {path, records}}.' + JOB_ACTIVITY,
+      description: 'File the text `sources__fetch` already fetched into an existing matter `6. LAW` subfolder, and append its manifest line in the same call. `url` is the exact string you passed to `sources__fetch`: the bytes come from that call\'s memo in this server process, nothing is requested again, and no memo (or one over 24 hours old) is refused `not_fetched`. An HTML page is written as a `.md` file: a front matter header {url, final_url, sha256, fetched_at, currency_marker}, then the whole page text one block per line (never cut at 200 KB). A PDF is written as its own bytes. `filename` is a bare name ending in `.md` for an HTML page or `.pdf` for a PDF (otherwise `invalid_filename`). It never overwrites: a taken name becomes `<stem> vN<ext>`. `record` carries only {citation?, title, kind, jurisdiction, official, currency_marker}; the runtime adds status "downloaded", source "official-publisher" ("secondary" for kind "secondary"), publisher_host, url, final_url, sha256 (of the fetched bytes), filename, path (the absolute host path), matter_path (the same file relative to the matter folder, the folder above `6. LAW`) and fetched_at (the time of this call) to the line it appends to `case-download-manifest.json`. `destination_dir` must already exist inside a `6. LAW` tree (`not_found`, `not_law_folder`, `protected`). Returns {path, filename, bytes, record, manifest: {path, records}}.' + JOB_ACTIVITY,
       inputSchema: {
         type: "object",
         properties: {
@@ -108041,6 +108041,22 @@ def read_user_version(sqlite_path):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def pointer_unchanged(path, normalized):
+    """True when the pointer file at path already holds normalized, but perhaps another
+    computer's matter_root. A library synced between two computers reaches the matter by two
+    absolute paths, and rewriting the pointer for that field alone would make both keep
+    rewriting one synced file (#324). Readers never use the stored matter_root."""
+    try:
+        with open(path, 'rb') as fh:
+            stored = json.loads(fh.read().replace(b'\x00', b'').decode('utf-8'))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(stored, dict):
+        return False
+    strip = lambda d: {k: v for k, v in d.items() if k != 'matter_root'}
+    return strip(stored) == strip(normalized)
+
+
 def resolve_pointer(matter_root):
     matter_root = os.path.normpath(matter_root)
     root_ptrs, from_legacy, pointer_path, pointer = read_pointer(matter_root)
@@ -108086,6 +108102,8 @@ def resolve_pointer(matter_root):
     # Migrate-on-write: probanda.json, and coclerk.json with the same content so an older
     # copy of the plugin still finds the matter.
     for root_ptr in root_ptrs:
+        if pointer_unchanged(root_ptr, normalized):
+            continue
         with open(root_ptr, 'w', encoding='utf-8') as fh:
             json.dump(normalized, fh, indent=2)
 
@@ -129420,11 +129438,17 @@ function fileFetched(url, destinationDir, filename, record2, seams = {}, now = /
     sha256: fetched.sha256,
     filename: saved.filename,
     path: saved.path,
+    matter_path: matterPath(dir, saved.path),
     fetched_at: fetchedAt,
     currency_marker: fields2.currency_marker
   };
   const manifest = appendManifest(dir, manifestRecord);
   return { path: saved.path, filename: saved.filename, bytes: body2.length, record: manifestRecord, manifest };
+}
+function matterPath(dir, path) {
+  const parts = dir.split(/[\\/]+/);
+  const law = parts.findIndex((s3) => s3.toLowerCase() === LAW_SEGMENT);
+  return storedForm(path, parts.slice(0, law).join("\\"));
 }
 function fetchedRecordFields(record2) {
   if (record2 === null || typeof record2 !== "object" || Array.isArray(record2)) {

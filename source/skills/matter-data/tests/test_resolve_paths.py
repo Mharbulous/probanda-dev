@@ -205,6 +205,24 @@ class ResolvePathsTests(unittest.TestCase):
             durable,
         )
 
+    def test_a_pointer_differing_only_in_matter_root_is_not_rewritten(self):
+        # #324: a library synced between two computers reaches the matter by two absolute paths.
+        own = self.matter_root / "0. CASE DATA"
+        self.write_db(own)
+        text = json.dumps({
+            "schema_version": 5,
+            "matter_root": r"D:\Other Computer\Litigation - Documents\T9999 Scratch Matter",
+            "case_data_dir": "0. CASE DATA",
+            "evidence_sql_path": os.path.join("0. CASE DATA", "evidence.sql"),
+        }, indent=2)
+        for name in ("probanda.json", "coclerk.json"):
+            (self.matter_root / name).write_text(text, encoding="utf-8")
+
+        resolve_paths.resolve_pointer(str(self.matter_root))
+
+        for name in ("probanda.json", "coclerk.json"):
+            self.assertEqual((self.matter_root / name).read_text(encoding="utf-8"), text, name)
+
 
 class StagingTagTests(unittest.TestCase):
     """#1060: the probe and guard temp copies carry the data runtime's per-call tag."""
