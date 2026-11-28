@@ -137,6 +137,11 @@ The rest of this file applies to the Chrome modes only.
       refused as unknown or unavailable), return the same status with
       `detail: chrome-tools-absent`.
 
+   Any call on the computer that fails because the computer cannot be reached
+   ("not connected to the bridge") stops the run: return
+   `status: blocked (device-unreachable)` with the call it was making, and the
+   caller applies `shared/device-unreachable.md`. Never retry it in a loop.
+
    Then, before any Westlaw work (deep-research mode, or citation mode under
    `westlaw-first`), run the Westlaw access check: Navigate a tab to
    `https://nextcanada.westlaw.com`. If a sign-in or session-expired page

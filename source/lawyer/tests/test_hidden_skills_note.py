@@ -63,5 +63,20 @@ class ScrivenerRuleTests(unittest.TestCase):
         self.assertEqual(len(entries), 1)
 
 
+class DeviceUnreachableTests(unittest.TestCase):
+    """The note names the bridge failure, sends the session to its doctrine, and keeps approvals."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.note = note()
+
+    def test_names_the_bridge_error_and_its_doctrine(self):
+        self.assertIn("not connected to the bridge", self.note)
+        self.assertIn("skills/shared/device-unreachable.md", self.note)
+
+    def test_never_re_asks_an_approval(self):
+        self.assertIn("never ask again for an approval already given", self.note)
+
+
 if __name__ == "__main__":
     unittest.main()

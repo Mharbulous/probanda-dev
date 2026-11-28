@@ -10,7 +10,8 @@ one. The note also carries the core
 sentence of shared/internals-confidentiality.md, and the rule that a request to
 move a file is never met with a copy (GLOSSARY.md, Move (file)), the email
 route of shared/email.md, and the scrivener rule of
-shared/correspondence-isolation.md, because this is
+shared/correspondence-isolation.md, and the unreachable-computer rule of
+shared/device-unreachable.md, because this is
 the one hook that speaks in every session, whether or not a skill loads. Never
 blocks: always exits 0.
 """
@@ -62,7 +63,13 @@ NOTE = (
     "An email the practitioner drafts, from any skill or none, is an unsent .eml written by the route in "
     "skills/shared/email.md in any Probanda plugin. Read that file before writing one, and never build one "
     "any other way. 'Publish' said of an email means that .eml, presented for review, never a hosted page. "
-    "Include the practitioner's email signature. Probanda never sends email: the practitioner sends it."
+    "Include the practitioner's email signature. Probanda never sends email: the practitioner sends it.\n"
+    "When a tool that runs on the computer fails with 'not connected to the bridge', the computer this "
+    "session works on cannot be reached (doctrine: skills/shared/device-unreachable.md in any Probanda "
+    "plugin; read it before your reply). Tell the practitioner in plain words that Claude cannot reach "
+    "their computer, and wait for them to say continue. Then retry the same call with the inputs they "
+    "already approved: never ask again for an approval already given, and never say anything was saved "
+    "before the retry succeeds."
 )
 
 if __name__ == "__main__":

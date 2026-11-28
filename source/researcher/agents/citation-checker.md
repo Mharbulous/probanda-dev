@@ -100,6 +100,11 @@ persists, run /lawyer:suggestion".
       result. If no Chrome tool could be called at all, return the same status with
       `detail: chrome-tools-absent`.
 
+   Any call on the computer that fails because the computer cannot be reached
+   ("not connected to the bridge") stops the run: return
+   `status: blocked (device-unreachable)` with the call it was making, and the
+   caller applies `shared/device-unreachable.md`. Never retry it in a loop.
+
    Then Navigate a tab to `https://nextcanada.westlaw.com`. If a sign-in or
    session-expired page appears, leave the tab on that page so the practitioner only
    has to sign in, and return `status: blocked (westlaw-not-signed-in)`. A sign-in
