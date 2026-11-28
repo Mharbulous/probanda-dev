@@ -19,7 +19,9 @@ const workingExtract = (paths) => paths.map((path) => ({ path, file_name: "probe
 
 test("every row ok: no issues, chrome not checked", (t) => {
   const f = knowledgeFixture(t);
-  const result = researchPreflight({ ...f.seams, extract: workingExtract });
+  const { device_id, device_name, ...result } = researchPreflight({ ...f.seams, extract: workingExtract });
+  assert.ok(device_id === null || typeof device_id === "string", "device_id is reported (device-identity.unit.test.mjs covers it)");
+  assert.ok(device_name === null || typeof device_name === "string");
   assert.deepEqual(result, {
     extractor: { pdf: "ok", docx: "ok" },
     knowledge_tree: "ok",

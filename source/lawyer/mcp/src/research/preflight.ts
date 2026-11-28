@@ -11,6 +11,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { deviceIdentity } from "../device-identity.js";
 import { knowledgeList } from "../knowledge/tools.js";
 import type { KnowledgeSeams } from "../knowledge/tree.js";
 import { extractDocuments, type ExtractedDocument } from "../submission/pre-filing/extract.js";
@@ -32,6 +33,10 @@ export interface PreflightResult {
   /** Westlaw reachability is law-getter's own hard stop, never probed here. */
   chrome: "not_checked";
   issues: PreflightIssue[];
+  /** This computer's id and name from its settings file (device-identity.ts), so the session knows
+   * which computer it is on; null when there is no readable settings file. Never fails the preflight. */
+  device_id: string | null;
+  device_name: string | null;
 }
 
 export interface PreflightSeams extends KnowledgeSeams {
@@ -92,5 +97,6 @@ export function researchPreflight(seams: PreflightSeams = {}): PreflightResult {
     knowledge_tree: tree === null ? "ok" : "error",
     chrome: "not_checked",
     issues,
+    ...deviceIdentity(seams.env ?? process.env),
   };
 }

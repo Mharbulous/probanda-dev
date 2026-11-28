@@ -103,7 +103,8 @@ test("config_status reports a file without case_data_root and which keys are mis
   writeConfig(f, { version: 1, person: "pe" });
   const status = await config_status({}, f.env);
   assert.equal(status.exists, true);
-  assert.deepEqual(status.keys_present, ["version", "person"]);
+  assert.deepEqual(status.keys_present, ["version", "person", "device_id", "device_name"], "the server stamps the device keys");
+  assert.ok(!status.keys_missing.includes("device_id"), "a server-owned key is never reported missing");
   assert.ok(status.keys_missing.includes("case_data_root"));
   assert.ok(!status.keys_missing.includes("person"));
   assert.equal(status.case_data_root, null);
@@ -179,12 +180,15 @@ test("config_set_root refuses a root without _practice\\practice.db and writes n
   assert.equal(existsSync(join(empty, "_practice")), false, "never creates _practice");
 });
 
-test("config_set_root creates a missing file with only version and case_data_root", async (t) => {
+test("config_set_root creates a missing file with only version, case_data_root and the device keys", async (t) => {
   const f = fixture(t);
   const result = await config_set_root({ case_data_root: f.root }, f.env);
   assert.equal(result.created, true);
   assert.equal(result.previous_case_data_root, null);
-  assert.deepEqual(JSON.parse(readFileSync(f.configPath, "utf-8")), { version: 1, case_data_root: f.root });
+  const { device_id, device_name, ...written } = JSON.parse(readFileSync(f.configPath, "utf-8"));
+  assert.deepEqual(written, { version: 1, case_data_root: f.root });
+  assert.equal(typeof device_id, "string");
+  assert.equal(typeof device_name, "string");
   assert.ok(result.keys_missing.includes("person"));
   assert.ok(!result.keys_missing.includes("case_data_root"));
   assert.equal(resolveCaseDataRoot(f.env), f.root, "the practice database now resolves");
@@ -200,9 +204,11 @@ test("config_set_root changes only case_data_root in a full file whose root is b
   assert.deepEqual(result.keys_missing, []);
   const after = JSON.parse(readFileSync(f.configPath, "utf-8"));
   assert.equal(after.case_data_root, f.root);
-  const { case_data_root: _, ...others } = after;
+  const { case_data_root: _, device_id, device_name, ...others } = after;
   assert.deepEqual(others, FULL);
-  assert.deepEqual(Object.keys(after), [...Object.keys(FULL), "case_data_root"], "key order kept");
+  assert.equal(typeof device_id, "string", "the device keys are added when missing");
+  assert.equal(typeof device_name, "string");
+  assert.deepEqual(Object.keys(after), [...Object.keys(FULL), "case_data_root", "device_id", "device_name"], "key order kept");
 });
 
 test("config_set_root never repoints a working root", async (t) => {
