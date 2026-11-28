@@ -110,6 +110,22 @@ def _read_user_version(sqlite_path):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def pointer_unchanged(path, normalized):
+    """True when the pointer file at path already holds normalized, but perhaps another
+    computer's matter_root. A library synced between two computers reaches the matter by two
+    absolute paths, and rewriting the pointer for that field alone would make both keep
+    rewriting one synced file (#324). Readers never use the stored matter_root."""
+    try:
+        with open(path, 'rb') as fh:
+            stored = json.loads(fh.read().replace(b'\x00', b'').decode('utf-8'))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(stored, dict):
+        return False
+    strip = lambda d: {k: v for k, v in d.items() if k != 'matter_root'}
+    return strip(stored) == strip(normalized)
+
+
 def resolve_pointer(matter_root, running_in_sandbox=False, migrate_only=False,
                     warn=None):
     """Resolve the matter pointer (probanda.json, else coclerk.json) to concrete database paths.
@@ -182,6 +198,8 @@ def resolve_pointer(matter_root, running_in_sandbox=False, migrate_only=False,
             'evidence_sql_path', default_evidence_sql(matter_root, case_data_dir)),
     }
     for root_ptr in root_ptrs:
+        if pointer_unchanged(root_ptr, normalized):
+            continue
         with open(root_ptr, 'w', encoding='utf-8') as fh:
             json.dump(normalized, fh, indent=2)
 

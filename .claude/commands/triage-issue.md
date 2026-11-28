@@ -119,6 +119,9 @@ For an issue other than a suggestion:
 ### Plan
 Numbered steps, by behaviour and interface, not by line number.
 
+### Files
+Each repo path the work may change, one `- path` per line: a file, a folder ending in `/`, or a glob. Leave out built files (anything under `plugins/` or a `dist/` folder, and `source/<plugin>/plugin.json`), which every run rebuilds. Name as narrowly as the Plan allows: `scripts/choose_issue.py` keeps parallel implementer runs off each other's files by this list, so a broad folder makes the issue wait for any run touching that folder.
+
 ### Scope
 What may change, and what is out of bounds.
 
@@ -132,7 +135,7 @@ Each check only CI can run, such as a whole suite or the next nightly run. These
 For each red test: its path (inside Scope), the file verbatim in a fenced block, the command, and the one failing assertion line from `main`. For a failing test the hook refuses to run unchanged, the assertion quoted from the nightly run counts as red. For each check not run: why.
 ```
 
-For `ready-for-human`, add `### Open decisions`, each a concrete question with its options, which Brahm answers through `/hitl-triage`, and after each question a line `Needs a person: <reason>`, by its key on the closed list. For `needs-info`, write the established facts and the questions in place of the brief. For `wontfix`, write why, quoting any green test command, then close the issue.
+For `ready-for-human`, add `### Open decisions`, each a concrete question with its options, which Brahm answers through `/hitl-triage` or in an attended `/implement-queue` thread, and after each question a line `Needs a person: <reason>`, by its key on the closed list. For `needs-info`, write the established facts and the questions in place of the brief. For `wontfix`, write why, quoting any green test command, then close the issue.
 
 For a suggestion issue, the brief is grouped by item, so that the maintainer decides each item and `/hitl-triage` can keep only the approved items' sections for the build:
 
@@ -154,6 +157,9 @@ Suggestion <suggestion_id>
 
 ### Item 2
 …
+
+### Files
+Each repo path the items recommended for approval may change, one `- path` per line, as for any other issue.
 
 ### Scope
 What may change for the items recommended for approval, and what is out of bounds.

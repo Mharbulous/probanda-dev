@@ -76,6 +76,7 @@ def read_user_version(sqlite_path):
     tmp = tempfile.mkdtemp(prefix=f'coclerk_guard_{os.environ["COCLERK_STAGING_TAG"]}_')
     probe = os.path.join(tmp, os.path.basename(sqlite_path))
     try:
+        refuse_not_downloaded(sqlite_path)
         shutil.copy2(sqlite_path, probe)
         con = sqlite3.connect(probe)
         try:
@@ -84,6 +85,22 @@ def read_user_version(sqlite_path):
             con.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def pointer_unchanged(path, normalized):
+    """True when the pointer file at path already holds normalized, but perhaps another
+    computer's matter_root. A library synced between two computers reaches the matter by two
+    absolute paths, and rewriting the pointer for that field alone would make both keep
+    rewriting one synced file (#324). Readers never use the stored matter_root."""
+    try:
+        with open(path, 'rb') as fh:
+            stored = json.loads(fh.read().replace(b'\x00', b'').decode('utf-8'))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(stored, dict):
+        return False
+    strip = lambda d: {k: v for k, v in d.items() if k != 'matter_root'}
+    return strip(stored) == strip(normalized)
 
 
 def resolve_pointer(matter_root):
@@ -131,6 +148,8 @@ def resolve_pointer(matter_root):
     # Migrate-on-write: probanda.json, and coclerk.json with the same content so an older
     # copy of the plugin still finds the matter.
     for root_ptr in root_ptrs:
+        if pointer_unchanged(root_ptr, normalized):
+            continue
         with open(root_ptr, 'w', encoding='utf-8') as fh:
             json.dump(normalized, fh, indent=2)
 
@@ -191,6 +210,8 @@ def stage_copies(resolved, tmpdir_):
         native = resolved[f'{db}_sqlite']
         dst = os.path.join(tmpdir_, f'{db}.sqlite')
         if os.path.exists(native):
+            # A store still arriving from the file sync is never staged (sync-guard.ts).
+            refuse_not_downloaded(native)
             shutil.copy2(native, dst)
         copies[db] = dst
     return copies

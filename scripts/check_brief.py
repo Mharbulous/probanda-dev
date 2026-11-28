@@ -14,6 +14,10 @@ A brief fails when:
   Those checks go under `### After landing`.
 - `### Done when` names a test file that no `### Plan`, `### Scope` or `### Item <n>`
   section names: the hook refuses a test file nothing changes.
+- A brief with a `### Plan` or an `### Item <n>` section has no `### Files` section, or
+  one that lists no path. `scripts/choose_issue.py pick` reads it to keep parallel
+  implementer runs off each other's files, and treats a brief without one as touching
+  everything.
 - `### Open decisions` holds a decision with no `Needs a person: <reason>` line after
   it, or a brief whose State is ready-for-human has no such line at all. The reason is
   on the closed list (choose_issue.NEEDS_PERSON; docs/agents/issue-tracker.md,
@@ -84,9 +88,23 @@ def person_problems(text, parts):
     return problems
 
 
+FILE_LINE = re.compile(r"^\s*[-*]\s+`?[^`\s]+`?")
+
+
+def files_problems(parts):
+    if not ("Plan" in parts or any(name.startswith("Item ") for name in parts)):
+        return []
+    if "Files" not in parts:
+        return ["no ### Files section: list each repo path the work may change, one `- path` per line "
+                "(a folder ends in /), so parallel implementer runs keep apart"]
+    if not any(FILE_LINE.match(line) for line in parts["Files"].splitlines()):
+        return ["### Files lists no path: give one `- path` per line"]
+    return []
+
+
 def problems(text):
     parts = sections(text)
-    return done_when_problems(parts) + person_problems(text, parts)
+    return done_when_problems(parts) + files_problems(parts) + person_problems(text, parts)
 
 
 def main(argv):

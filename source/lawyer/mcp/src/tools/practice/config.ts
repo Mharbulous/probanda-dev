@@ -8,19 +8,22 @@
 // because repointing redirects every running session (planning/CLAUDE.md).
 // COCLERK_CONFIG_PATH keeps its rule: set but missing is an error, never a fall back.
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 
 import { loadCloudKey } from "../../cloud-key.js";
-import { CONFIG_FILE, CONFIG_FOLDER, configPath, configWritePaths, LEGACY_CONFIG_FILE, LEGACY_CONFIG_FOLDER } from "../../config-path.js";
+import { CONFIG_FILE, CONFIG_FOLDER, configPath, LEGACY_CONFIG_FILE, LEGACY_CONFIG_FOLDER } from "../../config-path.js";
+import { deviceIdentity, stampDevice, writeConfigFile } from "../../device-identity.js";
 import { DataServerError, ValidationError } from "../../errors.js";
 import { caseDataRootFromMatterRoot } from "../../files/matter-root.js";
 import { resolvePracticeDbPath } from "../../practice/backend.js";
 import { renderQuirksNote } from "../../quirks/tools.js";
 import { PracticeStore } from "../../practice/store.js";
 
-// The top-level keys practice-data/operations/configuration.md documents.
+// The top-level keys practice-data/operations/configuration.md documents and the practitioner or a
+// skill fills. device_id and device_name are not listed: the server writes them (device-identity.ts),
+// so keys_missing never asks for them.
 export const DOCUMENTED_KEYS = [
   "version",
   "case_data_root",
@@ -101,6 +104,10 @@ export interface ConfigStatus {
   cloud_credential: "present" | "missing";
   /** Writes the cloud saved that practice.db has not applied yet; null when practice.db cannot be read. */
   pending_writes: number | null;
+  /** This computer's random id, stamped into the settings file on first use; null when there is no readable settings file. */
+  device_id: string | null;
+  /** This computer's name as the settings file holds it (editable by hand); null when there is no readable settings file. */
+  device_name: string | null;
 }
 
 const SCAN_DEPTH = 4;
@@ -164,6 +171,8 @@ export async function config_status(
     redirected_copies: redirectedCopies(env),
     cloud_credential: (await loadCloudKey(env)).configured ? "present" : "missing",
     pending_writes: pendingWrites(env),
+    device_id: null,
+    device_name: null,
   };
   try {
     status.path = configPath(env);
@@ -173,6 +182,7 @@ export async function config_status(
     status.error = (err as Error).message;
   }
   if (status.exists && status.path) {
+    Object.assign(status, deviceIdentity(env));
     try {
       const config = JSON.parse(readFileSync(status.path, "utf-8")) as Record<string, unknown>;
       status.keys_present = Object.keys(config);
@@ -261,14 +271,9 @@ export async function config_set_root(
 
   const previous = typeof config.case_data_root === "string" ? config.case_data_root : null;
   config.case_data_root = root;
+  stampDevice(config);
   if (initialize) mkdirSync(join(root, "_practice"), { recursive: true });
-  const written = configWritePaths(env);
-  for (const target of written) {
-    mkdirSync(dirname(target), { recursive: true });
-    const temp = `${target}.${process.pid}.tmp`;
-    writeFileSync(temp, JSON.stringify(config, null, 2) + "\n", "utf-8");
-    renameSync(temp, target);
-  }
+  const written = writeConfigFile(env, config);
   const result: ConfigSetRootResult = { path: written[0], created, previous_case_data_root: previous, case_data_root: root, keys_missing: keysMissing(config) };
   if (initialize) {
     // Opening the store creates practice.db and its schema at the root just written.
