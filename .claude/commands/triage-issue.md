@@ -119,6 +119,9 @@ For an issue other than a suggestion:
 ### Plan
 Numbered steps, by behaviour and interface, not by line number.
 
+### Files
+Each repo path the work may change, one `- path` per line: a file, a folder ending in `/`, or a glob. Leave out built files (anything under `plugins/` or a `dist/` folder, and `source/<plugin>/plugin.json`), which every run rebuilds. Name as narrowly as the Plan allows: `scripts/choose_issue.py` keeps parallel implementer runs off each other's files by this list, so a broad folder makes the issue wait for any run touching that folder.
+
 ### Scope
 What may change, and what is out of bounds.
 
@@ -154,6 +157,9 @@ Suggestion <suggestion_id>
 
 ### Item 2
 …
+
+### Files
+Each repo path the items recommended for approval may change, one `- path` per line, as for any other issue.
 
 ### Scope
 What may change for the items recommended for approval, and what is out of bounds.

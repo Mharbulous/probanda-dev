@@ -132,11 +132,11 @@ function Invoke-ChooseIssue([string[]]$Arguments) {
 }
 
 # The gate: what /implement-queue local would pick now, by the same rule, so an issue with a
-# live claim does not count as work.
+# live claim, an open blocker, or files a claimed issue in either lane holds does not count as work.
 function Get-Takeable {
-    $issues = Save-GitHubList "$RepoApi/issues?labels=ready-for-agent,local&state=open&per_page=100" 'gate-issues.json'
+    $issues = Save-GitHubList "$RepoApi/issues?labels=ready-for-agent&state=open&per_page=100" 'gate-issues.json'
     $pickArgs = @('pick', '--lane', 'local', '--issues', $issues)
-    foreach ($n in @((Invoke-ChooseIssue @('queue', '--lane', 'local', '--issues', $issues)).queue)) {
+    foreach ($n in @((Invoke-ChooseIssue @('open', '--issues', $issues)).issues)) {
         $comments = Save-GitHubList "$RepoApi/issues/$n/comments?per_page=100" "gate-comments-$n.json"
         $pickArgs += @('--comments', "$n=$comments")
     }
