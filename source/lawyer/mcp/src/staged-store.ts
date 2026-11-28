@@ -11,7 +11,8 @@ export interface StagedStore {
   migrateTool: string;
 }
 
-/** Defines copy_fsync, replace_live and staged_write. Needs os, shutil, sqlite3 and tempfile imported. */
+/** Defines copy_fsync, replace_live and staged_write. Needs os, shutil, sqlite3 and tempfile imported, and
+ * SYNC_GUARD_PY (sync-guard.ts) interpolated before it. */
 export function stagedStorePython({ store, ext, migrateTool }: StagedStore): string {
   return String.raw`
 def copy_fsync(src, dst):
@@ -43,6 +44,7 @@ def staged_write(req, op_name, mutate, isolation_level=''):
     if not os.path.exists(db_path):
         raise SystemExit(
             f"No ${store} database found at {db_path}. Run ${migrateTool} first.")
+    refuse_not_downloaded(db_path)
     tmp = tempfile.mkdtemp(prefix=f'coclerk_${store}_{op_name}_{os.environ["COCLERK_STAGING_TAG"]}_')
     try:
         staged = os.path.join(tmp, os.path.basename(db_path))

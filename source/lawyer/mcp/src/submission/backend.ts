@@ -34,8 +34,8 @@
 // call (issue #517; see sidecarQuery). case/ and practice/ backends still
 // spawn per call. `execute` stays one spawn per call, under the data lock.
 
-import { existsSync, readdirSync } from "node:fs";
-import { basename, dirname, extname, join } from "node:path";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { MessageChannel, type MessagePort, receiveMessageOnPort, Worker } from "node:worker_threads";
 
 import { forgetPerCall, oncePerCall } from "../call-memo.js";
@@ -44,12 +44,13 @@ import { pythonDriverFile } from "../python-driver.js";
 import { pythonStarts, runPythonDriver } from "../python-spawn.js";
 import { pythonTimeoutMs as namespaceTimeoutMs, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from "../python-timeout.js";
 import { stagedStorePython } from "../staged-store.js";
+import { SYNC_GUARD_PY, syncSplitCopies } from "../sync-guard.js";
 import { RESEARCH_JOB_PREFIX } from "./forms/research-job.js";
 import { acquireDataLock } from "./lock.js";
 import { lostWritesMessage, readWriteRecord, saveWriteRecord, type WriteRecord, writerFor, writesKey } from "./write-record.js";
 
-// The names a copy of submission.sqlite takes beside it, matched here and by split_copies below, which
-// must stay identical (spec 2026-11-17 drafting-records sync safety, section 3.3), case-insensitively:
+// The names a copy of submission.sqlite takes beside it, matched by syncSplitCopies and split_copies
+// (both in ../sync-guard.ts), which must stay identical (spec 2026-11-17 drafting-records sync safety, section 3.3), case-insensitively:
 // - `submission-<computer name>.sqlite`: Microsoft's sync conflict copy, the computer name added to the file
 //   name (Microsoft support article fd47ce5e-8dd0-465e-9e3a-461e1a3cf613, "Duplicate files in" Microsoft's
 //   cloud storage: book1-desktop-computer.xlsx beside book1.xlsx).
@@ -69,20 +70,7 @@ const SPLIT_REMEDY =
   "/drafting-data references/sync-split.md: drafting_data__split_merge compares two copies, and the practitioner decides each difference. " +
   "Writes stay refused until that folder holds only the one file.";
 
-/** The sync conflict copies beside dbPath, by name. */
-export function syncSplitCopies(dbPath: string): string[] {
-  const dir = dirname(dbPath);
-  const ext = extname(dbPath).toLowerCase();
-  const stem = basename(dbPath).slice(0, -ext.length || undefined).toLowerCase();
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir)
-    .filter((f) => {
-      const name = f.toLowerCase();
-      if (!name.startsWith(stem) || !name.endsWith(ext)) return false;
-      return /^(?:-.+| - copy(?: \(\d+\))?| \(.+\))$/.test(name.slice(stem.length, name.length - ext.length));
-    })
-    .sort();
-}
+export { syncSplitCopies };
 
 /** Refuses, code sync_conflict_copies, while sync conflict copies sit beside dbPath, naming them. */
 export function refuseSyncSplit(dbPath: string): void {
@@ -103,13 +91,7 @@ import json, os, re, shutil, sqlite3, sys, tempfile, traceback
 SPLIT_REMEDY = ${JSON.stringify(SPLIT_REMEDY)}
 
 
-def split_copies(db_path):
-    folder, name = os.path.split(db_path)
-    stem, ext = os.path.splitext(name.lower())
-    if not os.path.isdir(folder):
-        return []
-    return sorted(f for f in os.listdir(folder) if f.lower().startswith(stem) and f.lower().endswith(ext)
-                  and re.fullmatch(r'-.+| - copy(?: \(\d+\))?| \(.+\)', f.lower()[len(stem):len(f) - len(ext)]))
+${SYNC_GUARD_PY}
 
 
 # refuseSyncSplit above, for the helper's own calls: no write lands in one copy of a split database.
@@ -157,6 +139,7 @@ def do_query(req):
         refuse_split(db_path)
         raise SystemExit(
             f"No submission database found at {db_path}. Run drafting_data__migrate first.")
+    refuse_not_downloaded(db_path)
     uri ='file:' + db_path.replace('\\', '/').replace('?', '%3f').replace('#', '%23') + '?mode=ro'
     con = sqlite3.connect(uri, uri=True)
     try:
@@ -470,6 +453,7 @@ def main():
     if too_old:
         return too_old
     refuse_split(req['db_path'])
+    refuse_not_downloaded(req['db_path'])
     missing = writes_missing(req) if op in ('execute', 'write', 'write_all') else 0
     if missing:
         return {"writes_missing": missing}

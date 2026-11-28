@@ -6,9 +6,14 @@
 
 import { pythonDriverFile } from "../python-driver.js";
 import { runPythonDriver } from "../python-spawn.js";
+import { SYNC_GUARD_PY } from "../sync-guard.js";
 
 const PY_HELPER = String.raw`
-import datetime, hashlib, io, json, os, sqlite3, sys
+import datetime, hashlib, io, json, os, re, sqlite3, sys
+
+${SYNC_GUARD_PY}
+
+READ_OPS = ("get", "list", "export", "dump")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS kv_store (
@@ -302,6 +307,11 @@ def apply(con, writes):
 
 def main():
     req = json.load(sys.stdin)
+    # A placeholder still arriving is never opened; a write never lands in one copy of a split
+    # store (sync-guard.ts). A read of a split store still works.
+    refuse_not_downloaded(req["db_path"])
+    if req["op"] not in READ_OPS:
+        refuse_split_copies(req["db_path"], os.path.basename(req["db_path"]))
     # exclusive: the caller keeps nothing but kv_store in this file, so a file
     # holding any other table is refused before it is touched.
     if req.get("exclusive") and other_tables(req["db_path"]):
@@ -429,6 +439,7 @@ export interface KvCallOptions {
 }
 
 /** export writes a file but never the store, so it counts as a read. */
+// READ_OPS in the helper above is the same list.
 export function isKvRead(op: KvOp): boolean {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }

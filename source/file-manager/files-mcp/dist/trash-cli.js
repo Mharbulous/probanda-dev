@@ -1,4 +1,4 @@
-// build-stamp: fdef7a6a7551
+// build-stamp: 1d127f57acca
 
 // src/trash-cli.ts
 import { pathToFileURL } from "node:url";
@@ -135,6 +135,47 @@ function pythonTimeoutMs(env, defaultMs, variable) {
   if (!(ms > 0)) throw new ValidationError(`${variable} must be a positive number of milliseconds: ${override}`);
   return ms;
 }
+
+// src/sync-guard.ts
+var SYNC_GUARD_PY = String.raw`
+CLOUD_ONLY = 0x400000 | 0x1000
+
+SPLIT_SUFFIX = re.compile(r'-.+| - copy(?: \(\d+\))?| \(.+\)')
+
+
+def split_copies(db_path):
+    """The sync conflict copies beside db_path, by name, sorted (sync-guard.ts)."""
+    folder, name = os.path.split(db_path)
+    stem, ext = os.path.splitext(name.lower())
+    if not os.path.isdir(folder or '.'):
+        return []
+    return sorted(f for f in os.listdir(folder or '.') if f.lower().startswith(stem) and f.lower().endswith(ext)
+                  and len(f) > len(stem) + len(ext) and SPLIT_SUFFIX.fullmatch(f.lower()[len(stem):len(f) - len(ext)]))
+
+
+def refuse_split_copies(db_path, what):
+    """Refuses a write while a sync conflict copy sits beside db_path, naming each copy."""
+    copies = split_copies(db_path)
+    if copies:
+        where = "beside it are" if os.path.exists(db_path) else "it is missing, and in its place are"
+        raise SystemExit(
+            f"sync_conflict_copies: the file sync has split {what} at {db_path}: {where} {', '.join(copies)}. "
+            "Each copy may hold changes the others lack. Nothing was written. Writes stay refused until the "
+            "practitioner has chosen which copy to keep and that folder holds only the one file.")
+
+
+def refuse_not_downloaded(path):
+    """Refuses before path is opened or copied when it is a cloud-only placeholder."""
+    try:
+        attributes = getattr(os.stat(path), 'st_file_attributes', 0)
+    except OSError:
+        return
+    if attributes & CLOUD_ONLY:
+        raise SystemExit(
+            f"not_downloaded: {path} has not finished downloading to this computer. Nothing was read or written. "
+            'Open its folder in File Explorer, right-click the file, choose "Always keep on this device", '
+            "wait until it shows as downloaded, and retry.")
+`.trim();
 
 // src/case/case-data-resolver.py.ts
 var case_data_resolver_py_default = `"""case_data_resolver.py \u2014 where a matter's case data lives (MODULE).
@@ -322,7 +363,9 @@ def resolve_case_data_dir(matter_root, stored, root, legacy_dir):
 
 // src/case/locate.ts
 var LOCATE_PY = String.raw`
-import json, os, sys
+import json, os, re, sys
+
+${SYNC_GUARD_PY}
 
 LEGACY_ARTIFACTS_DIR = '9. AI'
 EXPECTED_SCHEMA_VERSION = 5
@@ -362,8 +405,8 @@ def locate_case_data_dir(matter_root):
     return {'case_data_dir': case_data_dir}
 
 
-# A sync conflict's copy is named '<name>-<computer name><ext>' (Microsoft's documented pattern:
-# book1-desktop-computer.xlsx beside book1.xlsx), as submission/backend.ts's split_copies reads it.
+# A copy of a store takes any of the names split_copies matches (../sync-guard.ts), the same names the
+# drafting store refuses on.
 CASE_STORES = ('main.sqlite', 'law.sqlite', 'privileged.sqlite')
 
 
@@ -387,11 +430,8 @@ def case_split_copies(matter_root):
         if os.path.normcase(folder) in seen or not os.path.isdir(folder):
             continue
         seen.add(os.path.normcase(folder))
-        names = os.listdir(folder)
         for store in CASE_STORES:
-            stem, ext = os.path.splitext(store)
-            copies += sorted(norm_join(folder, f) for f in names if f.lower().startswith(stem + '-')
-                             and f.lower().endswith(ext) and len(f) > len(stem) + 1 + len(ext))
+            copies += [norm_join(folder, f) for f in split_copies(norm_join(folder, store))]
     return copies
 
 
