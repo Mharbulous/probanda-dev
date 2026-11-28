@@ -21,7 +21,7 @@ Run `SyncoPaid.Diagnostics evidence status` before every fetch. There are exactl
 {
   "enabled": true,
   "settingKey": "assistantEvidence.enabled",
-  "dataDirectory": "C:\\Users\\Brahm\\AppData\\Local\\SyncoPaid"
+  "dataDirectory": "C:\\Users\\<user>\\AppData\\Local\\SyncoPaid"
 }
 ```
 

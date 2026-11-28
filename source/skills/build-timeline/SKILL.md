@@ -6,6 +6,7 @@ description: >-
 metadata:
   author: Probanda Legal
   tags: [billing, time-tracking, timeline, ingestion]
+allowed-tools: Read Skill Write Bash(python:*) Bash(SyncoPaid.Diagnostics:*)
 ---
 
 ## Contents
