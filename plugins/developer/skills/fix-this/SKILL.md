@@ -1,7 +1,10 @@
 ---
 name: "fix-this"
-description: "Turn plugin, skill or tool defects seen in this session into paste-ready Claude Code prompts without interrupting the current task: one defect gives one prompt; two or more give a saved spec each plus one prompt for a VS Code Claude Code session that runs one subagent per spec on main. Invoke as /developer:fix-this followed by the symptom(s)."
+description: "Use when invoked as /developer:fix-this to turn session plugin, skill or tool defects into paste-ready Claude Code prompts or fan-out specs."
 disable-model-invocation: true
+metadata:
+  author: Probanda Legal
+  tags: [developer, debugging, bug-report, prompts]
 ---
 
 <!-- developer v0.16.2 -->
@@ -16,7 +19,9 @@ disable-model-invocation: true
 
 # /fix-this
 
-Purpose: the practitioner has hit one or more specific defects or inefficiencies in a plugin, skill, tool or MCP server while doing real work. There are two modes. Single-block mode produces fenced code blocks that can be copied straight into Claude Code, where the fix will be made. Fan-out mode saves one spec file per defect and produces one block for a VS Code Claude Code session that runs one subagent per spec on `main`. Then go back to the interrupted work. This is not a retrospective and it never fixes anything itself.
+## Purpose
+
+The practitioner has hit one or more specific defects or inefficiencies in a plugin, skill, tool or MCP server while doing real work. There are two modes. Single-block mode produces fenced code blocks that can be copied straight into Claude Code, where the fix will be made. Fan-out mode saves one spec file per defect and produces one block for a VS Code Claude Code session that runs one subagent per spec on `main`. Then go back to the interrupted work. This is not a retrospective and it never fixes anything itself.
 
 ## Invocation
 
@@ -38,7 +43,7 @@ User-invoked only. Run when the practitioner types `/fix-this` (with or without 
 8. **Where the fix runs.** Every block is written for a Claude Code session in VS Code, where fixes are made. In fan-out mode that session launches one subagent per spec with the Agent tool, with no isolation, all on `main` in the shared checkout, each committing by pathspec and pushing `main` as its spec finishes. Never ask it to spawn Desktop chip sessions, because the CLI cannot.
 9. **A rule with a node is fixed on its node.** When the defect is in a `/draft` working rule that already sits on a node of the rules map (a node file under `draft/rules/nodes/`), the block's fix edits that node file, not the pilot atom. A pilot atom lives in its skill's folder: `draft/` for `/draft`'s working rules, `work/` for `/work`'s.
 
-## Steps
+## Instructions
 
 Steps 1 to 3 run once per defect in every mode. Steps 4 and 5 are for single-block and separate modes.
 
