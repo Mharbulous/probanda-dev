@@ -1,27 +1,28 @@
 ---
 name: bcsc-legal-basis
-description: >
-  Draft Part 3 (Legal Basis) for a BC Supreme Court form. Use when the
-  practitioner asks to draft the legal basis, legal argument, or authorities
-  for an NOA/Petition/NOCC/RTC, or invokes /bcsc-legal-basis directly. Requires
-  Part 1 (Orders Sought) to exist -- if missing, direct the practitioner to
-  run /solver first.
-  For orders sought (Part 1), use /solver. For relevant facts (Part 2),
-  use /narrator. For holistic review, use /polish-substance.
-  For blank form generation or final assembly, use /publish with publish-bcsc-form.
+description: >-
+  Use when drafting Part 3 (Legal Basis) for a BCSC form (NOA/Petition/NOCC/RTC)
+  after Part 1 exists; do not use for /solver, /narrator, /polish-substance, or /publish.
+metadata:
+  author: Probanda Legal
+  tags: [litigation, bcsc, legal-basis, drafting]
 ---
 
 **Internals stay confidential** (`shared/internals-confidentiality.md`): nothing the practitioner sees names a Probanda tool, table, field, internal type or code, or explains how Probanda works inside. It hides mechanism, never an outcome or an error.
 
 # bcsc-legal-basis -- Legal Basis (Part 3)
 
-Interactive agent that drafts the legal basis for a BC Supreme Court form. Reads the orders sought (Part 1), identifies the legal test for each order, cites authorities, loops with the practitioner until approved, and writes to the substance folder.
+## Purpose
 
-## Form Generality
+Interactively draft Part 3 (Legal Basis) for any BC Supreme Court form that uses an Orders/Facts/Law structure (Notice of Application Form 32, Petition Form 66, Notice of Civil Claim Form 1, or Response to Counterclaim Form 4). Reads the orders sought from Part 1, states the legal test and analogous authorities for each order from gathered sources, iterates with the practitioner until approved, and saves plain text to the substance folder. Form type does not change how the legal basis is drafted.
 
-bcsc-legal-basis is not NOA-specific. It works for any BCSC form with an Orders/Facts/Law structure (Form 32, Form 66, Form 1, Form 4). The form type does not affect how the legal basis is drafted.
+## Prerequisites
 
-## Workflow
+- A matter workspace with an initialized matter-data folder named by `{workspace}\probanda.json`'s `case_data_dir`.
+- `part-1-orders-sought.md` in `<matter-data folder>\bcsc-form-substance\` (drafted via `/solver`).
+- Legal research available via `/matter-data` or in the matter's `6. LAW/` folder.
+
+## Instructions
 
 ### 1. Locate the substance folder
 
@@ -59,7 +60,7 @@ If `part-3-legal-basis.md` exists in the substance folder (and is not a placehol
 
 ### 5. Draft legal basis
 
-Structure: one section per order from Part 1.
+Structure: one section per order from Part 1 (see `## Examples` for the target format).
 
 For each order:
 
@@ -69,26 +70,9 @@ For each order:
 
 **C. Analogous cases** -- Discuss cases from the gathered authorities that applied the test in factually similar circumstances. Draw explicit analogies to the facts of this matter.
 
-```
-ORDER 1: Injunction restraining the Defendant from entering the premises
-
-The Court's jurisdiction to grant an interlocutory injunction is found in
-Supreme Court Civil Rules, Rule 10-4 and the Law and Equity Act, RSBC
-1996, c 253, s 39.
-
-The test for granting an interlocutory injunction was stated in RJR-MacDonald
-Inc v Canada (Attorney General), [1994] 1 SCR 311 at 334: the applicant must
-establish (a) a serious question to be tried, (b) irreparable harm if the
-injunction is not granted, and (c) the balance of convenience favours
-granting the injunction.
-
-In Smith v Jones, 2023 BCSC 456 at paras 23-27, the Court granted an
-injunction in factually analogous circumstances where the defendant...
-```
-
 **Rules:**
-- Every legal proposition must have a pinpoint citation to an authority from Step 3
-- Do not cite cases from training knowledge -- all authorities must come from the gathered sources
+- Every legal proposition must have a pinpoint citation to an authority from Step 3.
+- Cite only authorities from the gathered sources, never training knowledge.
 - If the gathered sources do not support a particular order, flag it: "No authority found for Order N in the available sources. The practitioner may need to add research to 6. LAW/."
 
 ### 6. Interactive loop
@@ -108,11 +92,39 @@ On approval, write to `{substance_folder}\part-3-legal-basis.md`.
 
 After writing: "Legal basis saved to `part-3-legal-basis.md`. Start a new session and run `/narrator` to draft the relevant facts."
 
-## Constraints
+## Examples
 
-- **Read peers:** `part-1-orders-sought.md` (required)
-- **Write:** only `part-3-legal-basis.md` in the substance folder
-- **Case data:** via `/matter-data` for legal authorities; filesystem fallback to `6. LAW/` only when `/matter-data` has no authorities
-- **No training knowledge as authority:** every citation must trace to a gathered source document
-- **No .docx:** never touch templates or Word files
-- **Plain text only:** no markdown syntax, no JSON in the file body
+### Draft order section (`part-3-legal-basis.md`)
+
+```text
+ORDER 1: Injunction restraining the Defendant from entering the premises
+
+The Court's jurisdiction to grant an interlocutory injunction is found in
+Supreme Court Civil Rules, Rule 10-4 and the Law and Equity Act, RSBC
+1996, c 253, s 39.
+
+The test for granting an interlocutory injunction was stated in RJR-MacDonald
+Inc v Canada (Attorney General), [1994] 1 SCR 311 at 334: the applicant must
+establish (a) a serious question to be tried, (b) irreparable harm if the
+injunction is not granted, and (c) the balance of convenience favours
+granting the injunction.
+
+In Smith v Jones, 2023 BCSC 456 at paras 23-27, the Court granted an
+injunction in factually analogous circumstances where the defendant...
+```
+
+## Limitations
+
+- **Source-bound citations:** Does not draft legal argument or supply case citations from model training knowledge.
+- **Single output artifact:** Writes only `{substance_folder}\part-3-legal-basis.md` as plain UTF-8 text; never touches `.docx` templates or Word files.
+- **Out of scope:** Use `/solver` for Part 1 (Orders Sought), `/narrator` for Part 2 (Relevant Facts), `/polish-substance` for holistic review, and `/publish` with `publish-bcsc-form` for blank form generation or final assembly.
+
+## Troubleshooting
+
+| Symptom / Error | Cause | Solution |
+| --- | --- | --- |
+| Matter-data folder missing | Matter has not been initialized | Halt with the step 1 message and direct the practitioner to run `/matter-data` initialize; never create or substitute a folder. |
+| Cowork cannot see the matter-data folder | Only the matter folder is mounted | Request access to the matter-data folder itself (never a parent or firm root) and use the session-visible path. |
+| `part-1-orders-sought.md` missing | Part 1 has not been drafted yet | Halt with the step 2 message and direct the practitioner to run `/solver` first. |
+| No authorities in `/matter-data` or `6. LAW/` | Legal research has not been added or ingested | Write the step 3 placeholder to `part-3-legal-basis.md`, inform the practitioner, and halt. |
+| No authority supports a specific order | Gathered research lacks coverage for that relief | Flag the gap using the step 5 wording so the practitioner can add research to `6. LAW/`. |
