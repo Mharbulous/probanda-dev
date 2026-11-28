@@ -222,6 +222,8 @@ other question runs the duties in their numbered order.
    `path`, `sha256`, `currency_marker` and `official` come from the instrument's
    `downloaded` record in the issue folder's `case-download-manifest.json`, or from the
    matter-data copy used in its place, and are `none` for an instrument with neither.
+   A record that carries `matter_path` gives the `path`: that value joined to the live
+   matter root. Its own absolute `path` may name another computer's copy of the library.
    An instrument law-getter filed in parts (its return lists `parts`) has one
    `downloaded` record per part under the same citation and `kind`, and still gets one
    legislation record: its `path`, `sha256` and `currency_marker` each list the parts'
