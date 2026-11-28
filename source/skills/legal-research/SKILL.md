@@ -61,7 +61,9 @@ permitted to make statements of law.
    `cloud_key__configure_credential` (with no key, `key_request__submit`). An install
    command such as `pip install pypdf` is the practitioner's to run, never yours. Then
    go straight on: nothing waits on a fix, and Westlaw is not delayed. A preflight call
-   that itself fails goes in that line as its row's error, never a stop. Carry the rows
+   that itself fails goes in that line as its row's error, never a stop, except one that
+   fails because the computer is unreachable ("not connected to the bridge"): that is a
+   stop under `shared/device-unreachable.md`, asked before any approval. Carry the rows
    into the spawn template's `Preflight:` field.
 1. Read `shared/legal-research.md` and follow it. It is the binding doctrine:
    what counts as a statement of law, the exceptions you may answer normally, the

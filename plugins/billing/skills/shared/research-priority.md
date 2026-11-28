@@ -29,7 +29,9 @@ Judicial consideration of legislation is answering (`statute-currency.md`).
 
 **Westlaw unreachable is a hard stop, never a descent to CanLII.** When Chrome is
 not connected or Westlaw is not signed in, research stops and the practitioner is
-told (`shared/legal-research.md`). Nothing continues on CanLII in its place.
+told (`shared/legal-research.md`). Nothing continues on CanLII in its place. A
+computer that cannot be reached at all ("not connected to the bridge") is a different
+stop: follow `shared/device-unreachable.md`, which keeps every approval already given.
 
 ## Escalation rule
 
