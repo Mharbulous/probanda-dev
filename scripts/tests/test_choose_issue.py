@@ -30,6 +30,14 @@ def issue(n, *names, pr=False):
     return out
 
 
+def human(n, *names, pr=False):
+    """An issue waiting on a person's decision: `ready-for-human` in place of `ready-for-agent`."""
+    out = {"number": n, "state": "open", "labels": [{"name": x} for x in ("ready-for-human",) + names]}
+    if pr:
+        out["pull_request"] = {"url": "x"}
+    return out
+
+
 def comment(cid, body, at):
     return {"id": cid, "body": body, "created_at": at}
 
@@ -282,6 +290,153 @@ class Cli(unittest.TestCase):
             self.assertEqual(self.run_main("pick", "--lane", "local", "--issues", page)[0], 2)
             bad = self.write(tmp, "bad.json", "{}")
             self.assertEqual(self.run_main("queue", "--lane", "local", "--issues", bad)[0], 2)
+
+
+class Attended(unittest.TestCase):
+    """The attended lane: /implement-queue run in a project, where Brahm answers."""
+
+    def test_agent_tier_first_then_lane_then_number(self):
+        issues = [human(5, "cloud"), issue(40, "cloud", "lane:ai"), issue(41, "cloud"), human(6, "cloud", "lane:user")]
+        self.assertEqual(ci.queue(issues, "attended"), [41, 40, 5, 6])
+        self.assertEqual(ci.tiers(issues, ci.queue(issues, "attended")),
+                         {"41": "agent", "40": "agent", "5": "human", "6": "human"})
+        closed = human(9, "cloud")
+        closed["state"] = "closed"
+        self.assertEqual(ci.queue(issues + [closed], "attended"), [41, 40, 5, 6])
+
+    def test_what_the_attended_lane_leaves_out(self):
+        closed = issue(18, "cloud")
+        closed["state"] = "closed"
+        out = [issue(10, "local"), human(11, "local"), issue(12, "cloud", "suggestion"), human(13, "cloud", "suggestion"),
+               issue(14, "cloud", "withdrawn"), human(15, "cloud", "wayfinder:task"), human(16, "cloud", "needs-info"),
+               issue(17, "cloud", "needs-triage"), closed, human(19, "cloud", pr=True), human(20, "cloud", "local"),
+               {"number": 21, "state": "open", "labels": [{"name": "cloud"}]}]
+        self.assertEqual(ci.queue(out + [human(30, "cloud")], "attended"), [30])
+
+    def test_both_state_labels_is_human(self):
+        both = issue(8, "cloud", "ready-for-human")
+        self.assertEqual(ci.tier(both), "human")
+        self.assertEqual(ci.tiers([both], [8]), {"8": "human"})
+        self.assertEqual(ci.queue([both], "attended"), [8])
+        self.assertEqual(ci.queue([both], "cloud"), [8])
+
+    def test_unattended_lanes_never_take_a_human_issue(self):
+        issues = [human(1, "cloud"), human(2, "local"), human(3, "cloud", "local")]
+        claims = {n: [] for n in (1, 2, 3)}
+        for lane in ("cloud", "local"):
+            self.assertEqual(ci.queue(issues, lane), [])
+            self.assertIsNone(ci.pick(issues, lane, claims, now=NOW)["issue"])
+
+    def test_human_candidate_needs_no_file_list(self):
+        issues = [issue(1, "cloud"), human(2, "cloud"), human(3, "cloud")]
+        claims = {1: [brief(10, "a.py"), comment(100, CLAIM, LIVE)],
+                  2: [comment(20, "## Agent Brief\n\n### Plan\n1. x\n", "2026-10-25T10:00:00Z")], 3: []}
+        result = ci.pick(issues, "attended", claims, now=NOW, count=2)
+        self.assertEqual((result["issue"], result["files"]), (2, None))
+        self.assertEqual(result["issues"], [{"issue": 2, "tier": "human", "files": None},
+                                            {"issue": 3, "tier": "human", "files": None}])
+        self.assertEqual(result["skipped"], [{"issue": 1, "why": "claimed"}])
+
+    def test_a_deciding_claim_holds_no_files(self):
+        issues = [human(7, "cloud"), issue(8, "cloud")]
+        claims = {7: [comment(70, "## Agent Brief\n\n### Plan\n1. x\n", "2026-10-25T10:00:00Z"),
+                      comment(100, CLAIM, LIVE)], 8: [brief(80, "a.py")]}
+        attended = ci.pick(issues, "attended", claims, now=NOW, count=2)
+        self.assertEqual((attended["issue"], attended["skipped"]), (8, [{"issue": 7, "why": "claimed"}]))
+        self.assertEqual([e["issue"] for e in attended["issues"]], [8])
+        self.assertEqual(ci.pick(issues, "cloud", claims, now=NOW)["issue"], 8)
+
+    def test_a_relabelled_issue_holds_its_files(self):
+        issues = [issue(7, "cloud"), issue(8, "cloud")]
+        claims = {7: [brief(70, "a.py"), comment(100, CLAIM, LIVE)], 8: [brief(80, "a.py")]}
+        result = ci.pick(issues, "attended", claims, now=NOW)
+        self.assertEqual((result["issue"], result["skipped"]),
+                         (None, [{"issue": 7, "why": "claimed"}, {"issue": 8, "why": "overlaps #7"}]))
+
+    def test_blocked_human_issues_skipped(self):
+        by_github = dict(human(1, "cloud"), issue_dependencies_summary={"blocked_by": 1, "total_blocked_by": 1})
+        by_line = dict(human(2, "cloud"), body="Blocked by: #9\n")
+        blocker = issue(9, "local")
+        result = ci.pick([by_github, by_line, blocker, human(3, "cloud")], "attended", {1: [], 2: [], 3: []}, now=NOW)
+        self.assertEqual((result["issue"], result["skipped"]),
+                         (3, [{"issue": 1, "why": "blocked"}, {"issue": 2, "why": "blocked"}]))
+
+    def test_count(self):
+        three = [issue(1, "cloud"), issue(2, "cloud"), human(3, "cloud")]
+        result = ci.pick(three, "attended", {1: [brief(10, "a.py")], 2: [brief(20, "b.py")], 3: []}, now=NOW, count=2)
+        self.assertEqual([e["issue"] for e in result["issues"]], [1, 2])
+        self.assertEqual(result["issue"], result["issues"][0]["issue"])
+        self.assertEqual(result["files"], ["a.py"])
+        same = [issue(1, "cloud"), issue(2, "cloud"), issue(4, "cloud")]
+        result = ci.pick(same, "attended", {1: [brief(10, "a.py")], 2: [brief(20, "a.py")], 4: [brief(40, "c.py")]},
+                         now=NOW, count=2)
+        self.assertEqual([e["issue"] for e in result["issues"]], [1, 4])
+        self.assertEqual(result["skipped"], [{"issue": 2, "why": "overlaps #1"}])
+        humans = [human(5, "cloud"), human(6, "cloud")]
+        result = ci.pick(humans, "attended", {5: [], 6: []}, now=NOW, count=3)
+        self.assertEqual([e["issue"] for e in result["issues"]], [5, 6])
+        none = ci.pick([], "attended", {}, now=NOW, count=2)
+        self.assertEqual((none["issue"], none["issues"]), (None, []))
+
+    def test_count_in_the_cloud_lane_keeps_the_old_shape(self):
+        issues = [issue(1, "cloud"), issue(2, "cloud")]
+        claims = {1: [brief(10, "a.py")], 2: [brief(20, "b.py")]}
+        one = ci.pick(issues, "cloud", claims, now=NOW)
+        two = ci.pick(issues, "cloud", claims, now=NOW, count=2)
+        self.assertEqual((one["issue"], one["files"]), (1, ["a.py"]))
+        self.assertEqual((two["issue"], two["files"]), (1, ["a.py"]))
+        self.assertEqual(one["issues"], [{"issue": 1, "tier": "agent", "files": ["a.py"]}])
+        self.assertEqual([e["issue"] for e in two["issues"]], [1, 2])
+
+    def test_holding(self):
+        mine = [brief(90, "a.py"), comment(900, CLAIM, LIVE)]
+        self.assertEqual(ci.pick([issue(9, "cloud")], "attended", {9: mine}, now=NOW, holding=9)["issue"], 9)
+        # Still labelled ready-for-human: the caller is about to build, so it is checked as agent.
+        held = ci.pick([human(9, "cloud")], "attended", {9: mine}, now=NOW, holding=9)
+        self.assertEqual((held["issue"], held["files"]), (9, ["a.py"]))
+        building = [issue(3, "cloud"), issue(9, "cloud")]
+        claims = {3: [brief(30, "a.py"), comment(300, CLAIM, LIVE)], 9: mine}
+        result = ci.pick(building, "attended", claims, now=NOW, holding=9)
+        self.assertEqual((result["issue"], result["skipped"]), (None, [{"issue": 9, "why": "overlaps #3"}]))
+        bare = ci.pick(building, "attended", {3: claims[3], 9: [comment(900, CLAIM, LIVE)]}, now=NOW, holding=9)
+        self.assertEqual(bare["skipped"], [{"issue": 9, "why": "no file list"}])
+        stuck = dict(issue(9, "cloud"), body="Blocked by: #4\n")
+        result = ci.pick([stuck, issue(4, "local")], "attended", {9: mine}, now=NOW, holding=9)
+        self.assertEqual(result["skipped"], [{"issue": 9, "why": "blocked"}])
+        with self.assertRaises(ci.Unsettled):
+            ci.pick([issue(9, "local")], "attended", {9: mine}, now=NOW, holding=9)
+        with self.assertRaises(ci.Unsettled):
+            ci.pick([issue(9, "cloud")], "attended", {9: mine}, now=NOW, holding=9, count=2)
+        with self.assertRaises(ci.Unsettled):
+            ci.pick([issue(9, "cloud")], "cloud", {9: mine}, now=NOW, holding=9)
+
+    def test_cli(self):
+        run = Cli.run_main
+        with tempfile.TemporaryDirectory() as tmp:
+            agent_file = Cli.write(None, tmp, "agent.json", json.dumps([issue(4, "cloud")]))
+            human_file = Cli.write(None, tmp, "human.json", json.dumps([human(2, "cloud")]))
+            c4 = Cli.write(None, tmp, "c4.json", json.dumps([brief(40, "a.py")]))
+            c2 = Cli.write(None, tmp, "c2.json", "[]")
+            lock_file = Cli.write(None, tmp, "lock.json", "[]")
+            code, _, err = run(None, "lock", "--lane", "attended", "--comments", lock_file)
+            self.assertEqual(code, 2)
+            self.assertIn("the attended lane has no lock", err)
+            code, out, _ = run(None, "pick", "--lane", "attended", "--issues", agent_file, "--issues", human_file,
+                               "--comments", f"4={c4}", "--comments", f"2={c2}", "--count", "3",
+                               "--now", "2026-10-26T15:00:00Z")
+            reply = json.loads(out)
+            self.assertEqual(code, 0)
+            self.assertEqual(reply["issues"], [{"issue": 4, "tier": "agent", "files": ["a.py"]},
+                                               {"issue": 2, "tier": "human", "files": None}])
+            self.assertEqual(reply["tier"], "agent")
+            code, out, _ = run(None, "queue", "--lane", "attended", "--issues", agent_file, "--issues", human_file)
+            self.assertEqual(json.loads(out), {"lane": "attended", "queue": [4, 2], "tiers": {"4": "agent", "2": "human"}})
+            code, _, _ = run(None, "pick", "--lane", "attended", "--issues", agent_file, "--comments", f"4={c4}",
+                             "--holding", "4", "--count", "2")
+            self.assertEqual(code, 2)
+            code, out, _ = run(None, "pick", "--lane", "attended", "--issues", agent_file, "--comments", f"4={c4}",
+                               "--holding", "4", "--now", "2026-10-26T15:00:00Z")
+            self.assertEqual((code, json.loads(out)["issue"]), (0, 4))
 
 
 class Handback(unittest.TestCase):

@@ -2,10 +2,10 @@
 """
 choose_issue: which issue an implementer lane takes next, and whether its lock is free.
 
-  python scripts/choose_issue.py queue --lane cloud|local --issues <file> [--issues <file> ...]
+  python scripts/choose_issue.py queue --lane cloud|local|attended --issues <file> [--issues <file> ...]
       [--handled <n> ...]
-  python scripts/choose_issue.py pick --lane cloud|local --issues <file> [--issues <file> ...]
-      [--comments <n>=<file> ...] [--handled <n> ...] [--now <ISO time>]
+  python scripts/choose_issue.py pick --lane cloud|local|attended --issues <file> [--issues <file> ...]
+      [--comments <n>=<file> ...] [--handled <n> ...] [--count <k>] [--holding <n>] [--now <ISO time>]
   python scripts/choose_issue.py lock --lane cloud|local --comments <file> [--comments <file> ...]
       [--own <comment id>] [--slots <n>] [--now <ISO time>]
   python scripts/choose_issue.py open --issues <file> [--issues <file> ...]
@@ -33,6 +33,12 @@ local implementer (Brahm's daily scheduled task, in its own clone) takes only
 `local` ones. They use the same per-issue claim comments, and each lane has its
 own lock, so a run in one lane never blocks the other.
 
+The attended lane is the cloud lane as a project works it: /implement-queue run in a
+project chat or thread, where Brahm answers. It takes `ready-for-human` issues too,
+after every `ready-for-agent` one, and has no lock (`lock --lane attended` exits 2):
+its runs land by pull request and never bump a version. Give it the `ready-for-agent`
+list and the `ready-for-human` list as two `--issues` files.
+
 Files: `--issues` is GitHub's REST issue list (`GET /issues?labels=ready-for-agent&...`),
 `--comments` a REST comment list (`GET /issues/<n>/comments`). Each file holds one
 JSON array, or several back to back as `gh api --paginate` prints them.
@@ -44,6 +50,11 @@ The rule:
   and has not been handled by this run. The cloud lane takes
   an issue labelled `cloud` and not `local`; the local lane takes an issue
   labelled `local`, with or without `cloud`.
+- The attended lane takes an issue that is open, is not a pull request, carries
+  `ready-for-agent` or `ready-for-human` (its tier: `human` when it carries
+  `ready-for-human`, else `agent`), carries `cloud` and not `local`, and carries none of
+  `withdrawn`, `suggestion`, `needs-info`, `needs-triage` or a `wayfinder:` label.
+  Its queue puts every `agent` issue before every `human` one, then the order below.
 - Queue order: the maintainer lane (no `lane:user` or `lane:ai` label) first,
   then `lane:user`, then `lane:ai`; lowest issue number (oldest) first within each.
 - pick walks the queue in order and takes the first issue that is
@@ -61,6 +72,13 @@ The rule:
   can hold files an earlier one needs; when any were not given, it stops (exit 2), so a
   claim is never assumed absent. Claims are read from every comment list given, so
   passing the other lane's issues too (`open`) holds their files as well. Each issue passed over is listed in `skipped` with why.
+- A live claim on an issue whose tier in `--issues` is `human` is deciding: that issue is
+  skipped as claimed, but its files are held against no other issue, in any lane. A
+  `human` candidate is taken without the file check, with `"files": null`.
+- `--count <k>` takes up to k issues, each counted as claimed for the rest of the call,
+  and lists them in `issues`; `issue` and `files` are the first choice's, as before.
+- `--holding <n>` (attended lane only) is the build-start check of an issue this session
+  has claimed: only n is considered, as tier `agent`, its own claim left out.
 - The lock of each lane is a set of slots: the earliest live comments, by id, on lock
   issue #189 that start with that lane's stamp, `Claim stamp.` for the cloud lane,
   `Local lock stamp.` for the local lane, live for 90 minutes. The cloud lane has 3
@@ -97,6 +115,8 @@ LANE_RANK = {"lane:user": 1, "lane:ai": 2}
 BRIEF_HEADING = "## Agent Brief"
 BLOCKED_BY = re.compile(r"(?im)^blocked by:[ ]*(?P<refs>.*)$")
 BUILT = re.compile(r"(^|/)dist/|^plugins/|^source/[^/]+/plugin\.json$")
+ATTENDED = "attended"
+ATTENDED_EXCLUDED = {"withdrawn", "suggestion", "needs-info", "needs-triage"}
 STATE_LABELS = {"ready-for-agent", "ready-for-human", "needs-info", "wontfix"}
 NEEDS_PERSON = {"suggestion", "authorization", "wrong-rule", "behaviour-unknown", "new-dependency",
                 "costly-evidence", "person-only-check"}
@@ -130,10 +150,23 @@ def labels(issue):
     return {(lab.get("name") if isinstance(lab, dict) else str(lab)) for lab in issue.get("labels") or []}
 
 
+def tier(issue):
+    """`human` when a person may still be needed, `agent` when only an agent is, else None."""
+    names = labels(issue)
+    if "ready-for-human" in names:
+        return "human"
+    if "ready-for-agent" in names:
+        return "agent"
+    return None
+
+
 def in_lane(issue, lane):
     names = labels(issue)
     if issue.get("pull_request") is not None or issue.get("state", "open") != "open":
         return False
+    if lane == ATTENDED:
+        return (tier(issue) is not None and "cloud" in names and "local" not in names
+                and not names & ATTENDED_EXCLUDED and not any(n.startswith("wayfinder:") for n in names))
     if "ready-for-agent" not in names or "withdrawn" in names:
         return False
     if any(n.startswith("wayfinder:") for n in names):
@@ -157,7 +190,17 @@ def queue(issues, lane, handled=()):
             continue
         seen.add(n)
         out.append(issue)
-    return [int(i["number"]) for i in sorted(out, key=lambda i: (rank(i), int(i["number"])))]
+    if lane == ATTENDED:
+        key = lambda i: (0 if tier(i) == "agent" else 1, rank(i), int(i["number"]))
+    else:
+        key = lambda i: (rank(i), int(i["number"]))
+    return [int(i["number"]) for i in sorted(out, key=key)]
+
+
+def tiers(issues, numbers):
+    """The tier of each queued issue, keyed by its number as text."""
+    by_number = {int(i["number"]): i for i in issues}
+    return {str(n): tier(by_number[n]) for n in numbers}
 
 
 def untriaged(issues):
@@ -242,33 +285,67 @@ def blocked(issue, open_numbers):
     return False
 
 
-def pick(issues, lane, comments, handled=(), now=None):
+def pick(issues, lane, comments, handled=(), now=None, count=1, holding=None):
     now = now or datetime.now(timezone.utc)
+    count = int(count)
+    if count < 1:
+        raise Unsettled("--count is 1 or more")
+    if holding is not None and lane != ATTENDED:
+        raise Unsettled("--holding is for the attended lane only")
+    if holding is not None and count > 1:
+        raise Unsettled("--holding takes one issue; give no --count above 1")
     order, skipped = queue(issues, lane, handled), []
+    if holding is not None:
+        if holding not in queue(issues, lane):
+            raise Unsettled(f"#{holding} is not in the attended lane")
+        candidates = [holding]
+    else:
+        candidates = order
     by_number = {int(i["number"]): i for i in issues}
     open_numbers = {n for n, i in by_number.items()
                     if i.get("state", "open") == "open" and i.get("pull_request") is None}
-    missing = [n for n in order if n not in comments]
+    missing = [n for n in order + candidates if n not in comments]
     if missing:
         raise Unsettled(f"the claim comments of #{missing[0]} were not given (--comments {missing[0]}=<file>); "
                         "pick needs every queued issue's comments")
-    claimed = {n: brief_files(comments[n]) for n in comments
-               if live(comments[n], CLAIM_PREFIX, CLAIM_WINDOW, now)}
-    for n in order:
+
+    def tier_of(n):
+        if n == holding or lane != ATTENDED:
+            return "agent"
+        return tier(by_number[n])
+
+    claimed = {n for n in comments if n != holding and live(comments[n], CLAIM_PREFIX, CLAIM_WINDOW, now)}
+    # A claim on an issue still deciding (tier human) holds no files.
+    holds = {n: brief_files(comments[n]) for n in claimed
+             if not (n in by_number and tier(by_number[n]) == "human")}
+    chosen = []
+    for n in candidates:
+        if len(chosen) >= count:
+            break
         if n in claimed:
             skipped.append({"issue": n, "why": "claimed"})
             continue
         if blocked(by_number[n], open_numbers):
             skipped.append({"issue": n, "why": "blocked"})
             continue
+        kind = tier_of(n)
+        if kind == "human":
+            chosen.append({"issue": n, "tier": kind, "files": None})
+            claimed.add(n)
+            continue
         mine = brief_files(comments[n])
-        clash = sorted(m for m, theirs in claimed.items() if files_overlap(mine, theirs))
+        clash = sorted(m for m, theirs in holds.items() if files_overlap(mine, theirs))
         if clash:
             why = "no file list" if mine is None else "overlaps " + ", ".join(f"#{m}" for m in clash)
             skipped.append({"issue": n, "why": why})
             continue
-        return {"lane": lane, "issue": n, "files": mine, "queue": order, "skipped": skipped}
-    return {"lane": lane, "issue": None, "queue": order, "skipped": skipped}
+        chosen.append({"issue": n, "tier": kind, "files": mine})
+        claimed.add(n)
+        holds[n] = mine
+    result = {"lane": lane, "issue": None, "queue": order, "skipped": skipped, "issues": chosen}
+    if chosen:
+        result.update(issue=chosen[0]["issue"], files=chosen[0]["files"], tier=chosen[0]["tier"])
+    return result
 
 
 def lock(comments, lane, own=None, now=None, slots=None):
@@ -301,7 +378,7 @@ def main(argv):
         if not argv or argv[0] not in ("queue", "pick", "lock", "open", "untriaged", "handback"):
             raise Unsettled("give queue, pick, lock, open, untriaged or handback first")
         command, lane, issues, comments, lock_comments, handled, own, now = argv[0], None, [], {}, [], set(), None, None
-        slots = None
+        slots, count, holding = None, 1, None
         reason, comments_given, issue_labels = None, False, set()
         i = 1
         while i < len(argv):
@@ -310,8 +387,10 @@ def main(argv):
                 raise Unsettled(f"option {flag} needs a value")
             value = argv[i + 1]
             if flag == "--lane":
-                if value not in LANES:
-                    raise Unsettled("--lane is cloud or local")
+                if value == ATTENDED and command == "lock":
+                    raise Unsettled("the attended lane has no lock")
+                if value not in LANES and not (value == ATTENDED and command in ("queue", "pick")):
+                    raise Unsettled("--lane is cloud or local, or attended for queue and pick")
                 lane = value
             elif flag == "--issues" and command not in ("lock", "handback"):
                 issues.extend(load_arrays(value))
@@ -329,6 +408,10 @@ def main(argv):
                 issue_labels = labels(json.loads(Path(value).read_text(encoding="utf-8")))
             elif flag == "--handled" and command in ("queue", "pick"):
                 handled.add(int(value.lstrip("#")))
+            elif flag == "--count" and command == "pick":
+                count = int(value)
+            elif flag == "--holding" and command == "pick":
+                holding = int(value.lstrip("#"))
             elif flag == "--own" and command == "lock":
                 own = int(value)
             elif flag == "--slots" and command == "lock":
@@ -351,8 +434,10 @@ def main(argv):
             result = handback(reason, lock_comments, issue_labels)
         elif command == "queue":
             result = {"lane": lane, "queue": queue(issues, lane, handled)}
+            if lane == ATTENDED:
+                result["tiers"] = tiers(issues, result["queue"])
         elif command == "pick":
-            result = pick(issues, lane, comments, handled, now)
+            result = pick(issues, lane, comments, handled, now, count, holding)
         else:
             result = lock(lock_comments, lane, own, now, slots)
     except (OSError, ValueError, KeyError, TypeError, Unsettled) as err:
