@@ -126,6 +126,13 @@ returned one narration line and was nearly read as a report).
 3. If the follow-up cannot run or the agent is gone,
    `<destination>/case-download-manifest.json` is the ground truth of what
    landed; report the run as `truncated` alongside what the manifest shows.
+4. A deep-research run reported `truncated`, or one that returned
+   `status: blocked (device-unreachable)`, is resumed by one new law-getter
+   dispatch on whichever computer is connected, told to resume. It reads the
+   manifest's `deep-research-submitted` record for each query, reopens each
+   report from Westlaw's History by its address, and continues from polling or
+   download. It never submits the query again, so it costs no new Deep Research
+   job. This is still one Chrome-mode dispatch at a time.
 
 ## Per-tier coverage reporting
 

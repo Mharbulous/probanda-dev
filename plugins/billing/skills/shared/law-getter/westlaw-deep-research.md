@@ -163,6 +163,19 @@ Typing enables the submit arrow. Clicking it opens the report in a **NEW
 browser tab** while the home tab resets for the next query. Apply the throttle
 rule above before each submission.
 
+**Record the report's identity at once.** As soon as the new report tab's
+address (`/DeepResearch/<GUID>`) is known, and before polling begins, call
+`append_manifest` on `law_subfolder` with one submission record:
+
+```json
+{"event": "deep-research-submitted", "report_url": "/DeepResearch/<GUID>", "submitted_at": "<ISO time>", "query": <n>}
+```
+
+`query` is the query's number in the input order. Add `ticket_id` when the
+caller named a held job. Westlaw's History is account-wide, so this record is
+what lets a later run, on either computer, reopen the report if this run is
+cut off (`## Resume from the manifest`).
+
 ### Stage 5 — poll
 
 Report tabs live at `https://nextcanada.westlaw.com/DeepResearch/<GUID>?...`.
@@ -208,7 +221,9 @@ control to export the memo as Word (.docx) — the format the practice's memo
 tooling expects. Fall back to PDF only if the Word export fails. Fetch
 `shared/law-getter/citation-download.md` and feed the memo
 file-identification through it (source policy: westlaw-first), then file it
-per Stage 10.
+per Stage 10. The filed memo gets its own manifest line, appended with
+`append_manifest` when it is filed, beside the query's
+`deep-research-submitted` record.
 
 ### Stage 8 — parse the Sources tab
 
@@ -255,6 +270,19 @@ invocations, not to this internal list.
 Move the memo and each decision into `law_subfolder` with
 `research_filing__file_download` per the citation-download mechanics, then
 return the research output contract.
+
+## Resume from the manifest
+
+A run whose caller says to resume an earlier run (after a `truncated` return,
+or a `status: blocked (device-unreachable)` from another computer) submits
+nothing new. It runs Stage 1 and Stage 2 as usual, then reads
+`<law_subfolder>/case-download-manifest.json` and takes each
+`deep-research-submitted` record whose query has no filed memo line. For each,
+it opens the report from Westlaw's History by its `report_url` (History is
+account-wide, so either computer can open it) and continues by the report's
+state: still running, from Stage 5; finished, from Stage 6. It never submits
+the query again. A report it cannot open from History is recorded as
+`not_downloaded` with reason `error`, and the run goes on with the rest.
 
 ## Output contract — research mode
 
