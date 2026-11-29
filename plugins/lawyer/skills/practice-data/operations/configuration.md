@@ -66,7 +66,7 @@ The firm roster lives in `<case_data_root>\_practice\firm\firm.json`, with the f
 
 The `briefing` block serves `executive-assistant`'s morning-briefing delivery, which reads it itself. It runs unattended, so it never asks: a missing block or value stops the send and is reported as a data gap.
 
-The `csv_mapping` key is populated on first CSV import. If missing, the importing skill examines the CSV headers and asks the user to confirm column mappings, then saves the confirmed mapping here for future imports. (invoice-tracking stores its own `accounting.invoice_mapping` alongside `csv_mapping`.)
+The `csv_mapping` key is populated on first CSV import. If missing, the importing skill examines the CSV headers and asks the user to confirm column mappings, then saves the confirmed mapping for future imports. (invoice-tracking stores its own `accounting.invoice_mapping` alongside `csv_mapping`.) The `accounting` block is read from the `accounting` field `practice_data__config_status` returns and written only with `practice_data__config_set_accounting`, which writes every copy the server reads; never read or edit it in this file by hand, because a packaged app can redirect the file and a hand edit can land in a copy the server does not read.
 
 ## Operation notes
 
