@@ -63,6 +63,10 @@ function rootWorks(root: unknown): root is string {
   return typeof root === "string" && root !== "" && isDir(root) && isFile(practiceDb(root));
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 function keysMissing(config: Record<string, unknown>): string[] {
   return DOCUMENTED_KEYS.filter((key) => config[key] === undefined || config[key] === null || config[key] === "");
 }
@@ -108,6 +112,8 @@ export interface ConfigStatus {
   device_id: string | null;
   /** This computer's name as the settings file holds it (editable by hand); null when there is no readable settings file. */
   device_name: string | null;
+  /** The file's accounting block, as config_set_accounting writes it; null when the file is absent or sets none. */
+  accounting: Record<string, unknown> | null;
 }
 
 const SCAN_DEPTH = 4;
@@ -173,6 +179,7 @@ export async function config_status(
     pending_writes: pendingWrites(env),
     device_id: null,
     device_name: null,
+    accounting: null,
   };
   try {
     status.path = configPath(env);
@@ -192,6 +199,7 @@ export async function config_status(
       }
       // Once the practice has quirk entries they are the notes; the old single note is the fallback.
       status.practice_quirks = renderQuirksNote(env) ?? status.practice_quirks;
+      if (isPlainObject(config.accounting)) status.accounting = config.accounting;
       if (typeof config.case_data_root === "string" && config.case_data_root !== "") {
         status.case_data_root = config.case_data_root;
         status.root_exists = isDir(config.case_data_root);
@@ -281,4 +289,63 @@ export async function config_set_root(
     result.initialized = true;
   }
   return result;
+}
+
+// The accounting keys the import skills save (retainer-tracking, invoice-tracking), each with its type.
+const ACCOUNTING_KEYS: Record<string, "string" | "boolean" | "object"> = {
+  system: "string",
+  exclude_client_names: "boolean",
+  csv_mapping: "object",
+  invoice_mapping: "object",
+};
+
+export interface ConfigSetAccountingResult {
+  path: string;
+  written: string[];
+  created: boolean;
+  changed: string[];
+  accounting: Record<string, unknown>;
+}
+
+/** Sets the given accounting.* keys in this machine's settings file through the server's own write
+ * path (writeConfigFile: every configWritePaths target), keeping every other key, so the copy a
+ * skill saves is the copy config_status and the next import read. Never typed into probanda.json by hand. */
+export async function config_set_accounting(
+  args: Record<string, unknown>,
+  env: NodeJS.ProcessEnv = process.env
+): Promise<ConfigSetAccountingResult> {
+  const given = Object.keys(ACCOUNTING_KEYS).filter((key) => args[key] !== undefined && args[key] !== null);
+  if (given.length === 0) {
+    throw new ValidationError(`Give at least one of ${Object.keys(ACCOUNTING_KEYS).join(", ")}. Nothing was written.`);
+  }
+  for (const key of given) {
+    const want = ACCOUNTING_KEYS[key];
+    const value = args[key];
+    const ok = want === "object" ? isPlainObject(value) : typeof value === want && !(want === "string" && value === "");
+    if (!ok) throw new ValidationError(`${key} must be ${want === "object" ? "an object" : `a ${want}`}${want === "string" ? " that is not empty" : ""}. Nothing was written.`);
+  }
+
+  const path = configPath(env);
+  const created = !existsSync(path);
+  let config: Record<string, unknown> = { version: 1 };
+  if (!created) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(path, "utf-8"));
+    } catch (err) {
+      throw new ValidationError(`${path} is not valid JSON (${(err as Error).message}); repair it by hand. Nothing was written.`);
+    }
+    if (!isPlainObject(parsed)) {
+      throw new ValidationError(`${path} does not hold a JSON object; repair it by hand. Nothing was written.`);
+    }
+    config = parsed;
+  }
+  if (config.accounting !== undefined && config.accounting !== null && !isPlainObject(config.accounting)) {
+    throw new ValidationError(`accounting in ${path} is not an object; repair it by hand. Nothing was written.`);
+  }
+  const accounting: Record<string, unknown> = isPlainObject(config.accounting) ? { ...config.accounting } : {};
+  for (const key of given) accounting[key] = args[key];
+  config.accounting = accounting;
+  const written = writeConfigFile(env, config);
+  return { path: written[0], written, created, changed: given, accounting };
 }
