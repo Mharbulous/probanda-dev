@@ -4,7 +4,7 @@ disable-model-invocation: true
 description: Import trust balance CSV exports, store retainer balances in the practice database, and answer funded/depleted retainer queries. Use when a trust listing CSV is uploaded or mentioned, to check a matter's trust balance, or to ask which files have a depleted or funded retainer.
 ---
 
-<!-- lawyer v0.34.5 -->
+<!-- lawyer v0.34.6 -->
 > **Installed copy.** Relative paths below cite this skill's shipped tree.
 > Resolve in order: current file's dir, `${CLAUDE_SKILL_DIR}/<path>`, then `${CLAUDE_SKILL_DIR}/../<path>` (so `shared/x.md` is `${CLAUDE_SKILL_DIR}/../shared/x.md`).
 > `${CLAUDE_SKILL_DIR}` is this SKILL.md's directory even if unsubstituted: never search or guess.
@@ -43,13 +43,13 @@ This skill caches retainer data in the practice database for quick access. The s
 Mandatory data fields for this skill:
 | clientID | matterID | responsibleLawyer | TrustBalance | LastTrustDate |
 
-Optional additional fields are determined by the user's accounting system. CSV column mappings and system-specific details are stored in `probanda.json` under `accounting.csv_mapping` (see `practice-data/SKILL.md` for the full schema).
+Optional additional fields are determined by the user's accounting system. CSV column mappings and system-specific details are stored in this machine's settings file under `accounting.csv_mapping` (see `practice-data/operations/configuration.md` for the full schema). Read `accounting.*` from the `accounting` block that `practice_data__config_status` returns, and save it with `practice_data__config_set_accounting`; never read or edit `probanda.json` by hand.
 
 For UNITY® Accounting (by Dye & Durham, formerly esilaw) — the most common accounting system for this skill — read `reference/UnityAccounting.md` for column names, sign convention, date format, and export instructions before mapping or importing.
 
 ### Privacy
 
-The `exclude_client_names` flag in `probanda.json` controls whether client names are stored. When `true`, no client name is stored for any record and the import skips the name column entirely. This is set during the First Import Protocol and can be changed by the user at any time.
+The `accounting.exclude_client_names` setting controls whether client names are stored. When `true`, no client name is stored for any record and the import skips the name column entirely. This is set during the First Import Protocol and can be changed by the user at any time.
 
 
 ## Database
@@ -60,10 +60,10 @@ All practice-database access — reads, writes, and configuration — is owned b
 
 When the user provides a trust listing CSV:
 
-1. Check `probanda.json` for `accounting.system` and `accounting.csv_mapping` (path resolution and config live in ``practice-data``).
+1. Call `practice_data__config_status` and check its `accounting` block for `system` and `csv_mapping` (path resolution and config live in ``practice-data``).
 2. **If either is missing:** run the First Import Protocol at `protocols/FirstImport.md` — this handles accounting system identification, privacy briefing, column mapping, and optional export research. After the protocol completes, continue from step 3 below.
-3. Load system-specific CSV mapping from `accounting.csv_mapping` in `probanda.json` — this defines column names, date format, sign convention, and any quirks for that accounting system.
-4. If `accounting.exclude_client_names` is `true` in `probanda.json`, skip the client name column and store no client name.
+3. Load system-specific CSV mapping from `accounting.csv_mapping` as `practice_data__config_status` returns it — this defines column names, date format, sign convention, and any quirks for that accounting system.
+4. If `accounting.exclude_client_names` is `true`, skip the client name column and store no client name.
 5. Parse the CSV with Python's `csv` module. Build one normalized row per line:
    - client number and matter number — the mapped client and matter values
    - client name and responsible lawyer — mapped values (omit the client name when `exclude_client_names` is set)

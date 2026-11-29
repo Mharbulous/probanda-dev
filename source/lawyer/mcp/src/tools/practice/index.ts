@@ -39,7 +39,7 @@ import {
 } from "./billing.js";
 import { firm_profile, upsert_firm_profile } from "./firm-profile.js";
 import { folder_map, set_folder_map } from "./folder-map.js";
-import { config_set_root, config_status } from "./config.js";
+import { config_set_accounting, config_set_root, config_status } from "./config.js";
 import { rule_overlay, upsert_rule_overlay } from "./rule-overlay.js";
 import { render_practice_board } from "./practice-board.js";
 import { render_cast_of_characters } from "../../cast/cast-write.js";
@@ -85,6 +85,7 @@ export const practiceTools = [
   practiceTool("practice_data__set_folder_map", (args, store) => set_folder_map(args, store.env), { file: true }),
   practiceTool("practice_data__config_status", (args, store) => config_status(args, store.env), { file: true }),
   practiceTool("practice_data__config_set_root", (args) => config_set_root(args), { file: true }),
+  practiceTool("practice_data__config_set_accounting", (args, store) => config_set_accounting(args, store.env), { file: true }),
   practiceTool("practice_data__complete_task", (args, store) => complete_task(store, args)),
   practiceTool("practice_data__record_retainer_notice", (args, store) => record_retainer_notice(store, args)),
   practiceTool("practice_data__upsert_anchor", (args, store) => upsert_anchor(store, args)),
