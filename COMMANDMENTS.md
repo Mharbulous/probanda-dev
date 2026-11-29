@@ -21,7 +21,7 @@ Probanda handles four kinds of information:
 
 2. Account Information is held only by Probanda's Cloud, the services that process it for Probanda, and the user it is about.
 
-3. Client Information stays on the User's Machine. It may reach the inference provider during a task. Probanda's Cloud holds none of it, except a hash keyed with a secret that never leaves the User's Machine.
+3. Client Information stays on the User's Machine, or where the user tells Probanda to save it. It may reach the inference provider during a task. Probanda's Cloud holds none of it, except a hash keyed with a secret that never leaves the User's Machine.
 
 4. Trade Secrets stay in Probanda's Cloud. Probanda's Cloud may send one to an inference provider that works for Probanda, never through a user's session. A User's Machine may hold a link to one in memory for the task at hand, and never stores it.
 
