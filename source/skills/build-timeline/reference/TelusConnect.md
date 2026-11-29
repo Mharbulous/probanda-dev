@@ -39,7 +39,7 @@ Read the outcome from the printed summary:
 | Summary | Outcome for the date |
 |---|---|
 | `timeline.covered` is true | Succeeded, with `timeline.rows` calls |
-| `timeline.covered` is false, `files_failed` is empty | `skipped`: no archive covers this date. Any `timeline.rows` are stored, and the day is still incomplete |
+| `timeline.covered` is false, `files_failed` is empty | Not covered: no archive covers this date. Any `timeline.rows` are stored, and the day is still incomplete. Inside the entry's `service`, ask for a newer archive as "A date no file covers" in `CallLogs.md` says |
 | `timeline.covered` is false, `files_failed` is not empty | `failed`, naming each file and its error |
 | The script exits with an error, such as a missing folder | `failed`, with its message |
 

@@ -23,6 +23,7 @@ EXPECTED = (
     "timecamp_computer_activities",
     "syncopaid_captures",
     "telus_calls",
+    "telus_calls:iphone",
     "gcal_events",
     "icloud_events",
     "sent_mail",

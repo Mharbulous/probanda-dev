@@ -99,7 +99,8 @@ The import needs `phone_calls` and `phone_services` from the any-provider design
 - **Coverage:** a date inside the iPhone's service dates with no backup reports in `missing_dates`. A test covers this.
 - **Tests:** unit tests on a synthetic encrypted backup built in the test, never a real one (Commandment 3).
 
-## Open
+## Settled
 
-- **The day forwarding to the iPhone began.** Needed for the iPhone's `phone_services` row. Only the developer knows it.
-- **Two requirements on the any-provider design.** Each provider's coverage rows carry a per-provider `source_name`, and a merged multi-leg call keeps the inbound leg's caller number and direction. That design is the source for both and must state them before this one is built.
+- **The day forwarding to the iPhone began:** no earlier than 2026-10-01, the developer's earliest possible day (2026-11-29). The iPhone entry's `service` is `[{"from": "2026-10-01", "to": null}]`.
+
+The two requirements on the any-provider design are stated there (decisions 3 and 7, 2026-11-29). The matching rule is built in `timecamping_data__calls` (`source/lawyer/mcp/src/timecamping/calls.ts`) and in `splice.sql`, and `/build-timeline` takes the day's calls from the calls read, so `/time-sorting` sees them paired.

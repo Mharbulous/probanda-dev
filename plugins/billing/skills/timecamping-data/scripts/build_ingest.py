@@ -39,11 +39,14 @@ UTC = datetime.timezone.utc
 
 # source_fetch_log.source_name is the source's table name: the assembly gate
 # joins on it, so an informal name ("gcal") would leave the day blocked.
+# telus_calls:iphone is the one name that is not a table: the iPhone's own
+# coverage of telus_calls (docs/Plans/2026-11-28_iphone-call-history-import.md).
 SOURCE_TABLES = (
     "timecamp_time_entries",
     "timecamp_computer_activities",
     "syncopaid_captures",
     "telus_calls",
+    "telus_calls:iphone",
     "gcal_events",
     "icloud_events",
     "sent_mail",

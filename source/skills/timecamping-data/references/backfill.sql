@@ -52,6 +52,7 @@ expected_sources(source_name, alias) AS (
     ('timecamp_computer_activities', 'tca'),
     ('syncopaid_captures', 'sc'),
     ('telus_calls', 'tc'),
+    ('telus_calls:iphone', 'ip'),
     ('gcal_events', 'gc'),
     ('icloud_events', 'ic'),
     ('sent_mail', 'sm')

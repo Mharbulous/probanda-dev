@@ -412,6 +412,7 @@ test("splice.sql returns only the gate-violation line, and no evidence, for a pa
     "sent_mail",
     "syncopaid_captures",
     "telus_calls",
+    "telus_calls:iphone",
     "timecamp_computer_activities",
     "timecamp_time_entries",
   ]);
@@ -435,6 +436,7 @@ test("splice.sql returns only the gate-violation line, and no evidence, for a pa
     "icloud_events",
     "sent_mail",
     "syncopaid_captures",
+    "telus_calls:iphone",
     "timecamp_computer_activities",
   ]);
 });
@@ -450,6 +452,7 @@ test("splice.sql returns evidence rows, time-ordered with boundary continuity fl
        ('timecamp_computer_activities', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('syncopaid_captures', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('telus_calls', '2026-08-27', 'fetched', 1, '2026-08-28T00:00:00Z'),
+       ('telus_calls:iphone', '2026-08-27', 'skipped', 0, '2026-08-28T00:00:00Z'),
        ('gcal_events', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('icloud_events', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('sent_mail', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z');
@@ -495,6 +498,7 @@ test("TimeCamp lines carry tracked time and attribution, never the clock span as
        ('timecamp_computer_activities', '2026-08-27', 'fetched', 4, '2026-08-28T00:00:00Z'),
        ('syncopaid_captures', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('telus_calls', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
+       ('telus_calls:iphone', '2026-08-27', 'skipped', 0, '2026-08-28T00:00:00Z'),
        ('gcal_events', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('icloud_events', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('sent_mail', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z');
@@ -546,6 +550,7 @@ test("boundary continuity survives an interleaved capture from another source si
        ('timecamp_computer_activities', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('syncopaid_captures', '2026-08-27', 'fetched', 1, '2026-08-28T00:00:00Z'),
        ('telus_calls', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
+       ('telus_calls:iphone', '2026-08-27', 'skipped', 0, '2026-08-28T00:00:00Z'),
        ('gcal_events', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('icloud_events', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z'),
        ('sent_mail', '2026-08-27', 'empty', 0, '2026-08-28T00:00:00Z');
@@ -602,6 +607,7 @@ test("splice.sql exposes the Telus contact directory as standing facts, dateless
        ('timecamp_computer_activities', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('syncopaid_captures', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('telus_calls', '2026-08-31', 'skipped', 0, '2026-09-01T00:00:00Z'),
+       ('telus_calls:iphone', '2026-08-31', 'skipped', 0, '2026-09-01T00:00:00Z'),
        ('gcal_events', '2026-08-31', 'fetched', 1, '2026-09-01T00:00:00Z'),
        ('icloud_events', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('sent_mail', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z');
@@ -663,6 +669,7 @@ test("a number carrying two different contact names yields both directory rows r
        ('timecamp_computer_activities', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('syncopaid_captures', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('telus_calls', '2026-08-31', 'skipped', 0, '2026-09-01T00:00:00Z'),
+       ('telus_calls:iphone', '2026-08-31', 'skipped', 0, '2026-09-01T00:00:00Z'),
        ('gcal_events', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('icloud_events', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z'),
        ('sent_mail', '2026-08-31', 'empty', 0, '2026-09-01T00:00:00Z');
@@ -700,6 +707,7 @@ const OTHERS_TERMINAL = (day) =>
      ('timecamp_computer_activities', '${day}', 'empty', 0, '2026-09-02T00:00:00Z'),
      ('syncopaid_captures', '${day}', 'skipped', 0, '2026-09-02T00:00:00Z'),
      ('telus_calls', '${day}', 'skipped', 0, '2026-09-02T00:00:00Z'),
+     ('telus_calls:iphone', '${day}', 'skipped', 0, '2026-09-02T00:00:00Z'),
      ('gcal_events', '${day}', 'empty', 0, '2026-09-02T00:00:00Z'),
      ('sent_mail', '${day}', 'empty', 0, '2026-09-02T00:00:00Z');`;
 
@@ -776,7 +784,7 @@ test("iCloud rows read under the ic alias with their calendar, all-day and free 
   const result = readDay(timecampingDataQuery(await readSplice(), [day], f.env));
   assert.equal(
     result.lines[0],
-    "SOURCES gc=gcal_events ic=icloud_events sc=syncopaid_captures sm=sent_mail tc=telus_calls tca=timecamp_computer_activities tte=timecamp_time_entries"
+    "SOURCES gc=gcal_events ic=icloud_events ip=telus_calls:iphone sc=syncopaid_captures sm=sent_mail tc=telus_calls tca=timecamp_computer_activities tte=timecamp_time_entries"
   );
   // Neither the all-day extent nor the free event is dropped or reinterpreted:
   // classification is /timecamping Step 5's.
@@ -801,6 +809,7 @@ const ALL_BUT_SENT_MAIL_TERMINAL = (day) =>
      ('timecamp_computer_activities', '${day}', 'empty', 0, '2026-09-02T00:00:00Z'),
      ('syncopaid_captures', '${day}', 'skipped', 0, '2026-09-02T00:00:00Z'),
      ('telus_calls', '${day}', 'skipped', 0, '2026-09-02T00:00:00Z'),
+     ('telus_calls:iphone', '${day}', 'skipped', 0, '2026-09-02T00:00:00Z'),
      ('gcal_events', '${day}', 'empty', 0, '2026-09-02T00:00:00Z'),
      ('icloud_events', '${day}', 'empty', 0, '2026-09-02T00:00:00Z');`;
 
@@ -899,6 +908,7 @@ const ALL_TERMINAL = (day) =>
      ('timecamp_computer_activities', '${day}', 'fetched', 1, '2026-09-30T00:00:00Z'),
      ('syncopaid_captures', '${day}', 'fetched', 1, '2026-09-30T00:00:00Z'),
      ('telus_calls', '${day}', 'fetched', 1, '2026-09-30T00:00:00Z'),
+     ('telus_calls:iphone', '${day}', 'skipped', 0, '2026-09-30T00:00:00Z'),
      ('gcal_events', '${day}', 'fetched', 1, '2026-09-30T00:00:00Z'),
      ('icloud_events', '${day}', 'empty', 0, '2026-09-30T00:00:00Z'),
      ('sent_mail', '${day}', 'empty', 0, '2026-09-30T00:00:00Z');`;
@@ -1309,7 +1319,7 @@ test("backfill.sql's expected_sources list is splice.sql's, so their gates canno
     return [...block[1].matchAll(/\('([^']+)', '([^']+)'\)/g)].map((m) => [m[1], m[2]]).sort();
   };
   const splice = expected(await readSplice());
-  assert.equal(splice.length, 7);
+  assert.equal(splice.length, 8);
   assert.deepEqual(expected(await readBackfill()), splice);
 });
 

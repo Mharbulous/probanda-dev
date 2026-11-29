@@ -1,4 +1,4 @@
-// build-stamp: 69c4613c8f53
+// build-stamp: a58a7698442b
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "69c4613c8f53";
+var BUILD_STAMP = false ? null : "a58a7698442b";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -77419,7 +77419,7 @@ var PracticeStore = class {
 };
 
 // src/dispatch.ts
-import { dirname as dirname44 } from "node:path";
+import { dirname as dirname45 } from "node:path";
 
 // src/tools/practice/rule-overlay.ts
 import { randomUUID as randomUUID3 } from "node:crypto";
@@ -78607,19 +78607,20 @@ function timecampingToolDefinitions() {
     },
     {
       name: timecampingPrefixed("calls"),
-      description: "The phone calls in a local date range, every outcome and duration, matched to contacts on the last 10 digits of their numbers. `from` and `to` are YYYY-MM-DD. `matter` (a matter number, file number or matter id) returns only the calls with that matter's role-holding contacts and with `numbers`, numbers in any format; without `matter` every call in the range returns, or only those with `numbers` when given. Returns { calls: [{ date, time, direction, duration_seconds, action_result, number, contact_name, provider, source_file, contacts: [{ contact_id, name, role, matt_num }] }], contacts_without_phone, numbers_searched, uncovered_dates, no_provider_dates }. `direction` is null on a call from the older files, which do not record it. `contact_name` is the carrier's. `provider` is the registry id of the call log it came from, and `source_file` the file it was read from, null on a call not yet re-imported. `contacts_without_phone` are the matter's contacts with no number to search. `uncovered_dates` are the dates in the range that a provider served and no imported file covers, so no call found there proves nothing. `no_provider_dates` are the dates no provider served, by the service dates in the source registry, so there were no calls to log. Reads only what `import_calls.py` or `import_call_file.py` has loaded. Only the /timecamping-data skill may call this tool -- you satisfy that by invoking it (Skill: billing:timecamping-data) and following the operation it routes you to, which directs you to call this tool yourself, whatever skill you started in.",
+      description: "The phone calls in a local date range, every outcome and duration, matched to contacts on the last 10 digits of their numbers. `from` and `to` are YYYY-MM-DD. `matter` (a matter number, file number or matter id) returns only the calls with that matter's role-holding contacts and with `numbers`, numbers in any format; without `matter` every call in the range returns, or only those with `numbers` when given. Returns { calls: [{ date, time, direction, duration_seconds, action_result, number, contact_name, provider, source_file, also_on_iphone, pair_flag, contacts: [{ contact_id, name, role, matt_num }] }], contacts_without_phone, numbers_searched, uncovered_dates, uncovered_by_provider, no_provider_dates, unserved_dates }. `direction` is null on a call from the older files, which do not record it. `contact_name` is the carrier's. `provider` is the registry id of the call log it came from, and `source_file` the file it was read from, null on a call not yet re-imported. `contacts_without_phone` are the matter's contacts with no number to search. A call forwarded to the iPhone and also in a carrier's log returns once, as the carrier's call with `also_on_iphone` true; `pair_flag` is `withheld` when neither call has a number and `ambiguous` when two carrier calls were equally near, and either one is for the practitioner to check. `uncovered_dates` are the dates in the range that a provider served and no imported file or iPhone backup covers, so no call found there proves nothing; `uncovered_by_provider` maps each provider's registry id to the dates it is short (carriers share one coverage, the iPhone has its own). `no_provider_dates` are the dates no provider served, by the service dates in the source registry, so there were no calls to log. `unserved_dates` maps each of the assembly gate's two call sources, `telus_calls` (the carriers) and `telus_calls:iphone`, to the dates no provider of that kind served. With `timeline_file` (an absolute path of a file that does not exist yet, and no `matter` or `numbers`), also writes every call in the range, paired as above, as /build-timeline bulk-apply set lines, and returns `timeline_file` and `timeline_rows`. Reads only what `import_calls.py`, `import_call_file.py` or `import_iphone_calls.py` has loaded. Only the /timecamping-data skill may call this tool -- you satisfy that by invoking it (Skill: billing:timecamping-data) and following the operation it routes you to, which directs you to call this tool yourself, whatever skill you started in.",
       inputSchema: {
         type: "object",
         properties: {
           from: { type: "string" },
           to: { type: "string" },
           matter: { type: "string" },
-          numbers: { type: "array", items: { type: "string" } }
+          numbers: { type: "array", items: { type: "string" } },
+          timeline_file: { type: "string" }
         },
         required: ["from", "to"],
         additionalProperties: false
       },
-      annotations: { readOnlyHint: true, openWorldHint: false }
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
     },
     {
       name: timecampingPrefixed("migrate"),
@@ -93983,8 +93984,8 @@ function currencyWithheldClauses(dbPath, filingId, parts) {
   if (!parts.some((part) => part.source === "terms")) return [];
   return fetchClauses(dbPath, filingId).flatMap((c3) => {
     const printed = c3.wording_override ?? c3.wording;
-    const withheld2 = currencyWithheld(c3, printed);
-    return withheld2 === null ? [] : [{ ...withheld2, wording: printed }];
+    const withheld3 = currencyWithheld(c3, printed);
+    return withheld3 === null ? [] : [{ ...withheld3, wording: printed }];
   });
 }
 var terms = (ctx, part, state) => {
@@ -94001,9 +94002,9 @@ var terms = (ctx, part, state) => {
     const lineMarkers = printMarkerSets([dedupeLineMarkers([workMarkers, review])]);
     const killed = c3.authority_killed_on !== null ? ` (killed ${c3.authority_killed_on})` : "";
     const printed = c3.wording_override ?? c3.wording;
-    const withheld2 = currencyWithheld(c3, printed);
-    if (withheld2 !== null) state.currency_withheld.push(withheld2);
-    const currency = withheld2 !== null ? ` [currency: ${currencyLabel(withheld2)}]` : "";
+    const withheld3 = currencyWithheld(c3, printed);
+    if (withheld3 !== null) state.currency_withheld.push(withheld3);
+    const currency = withheld3 !== null ? ` [currency: ${currencyLabel(withheld3)}]` : "";
     const failed = scrutinyFailedTag([c3]);
     return `${++n3}. ${printed}${killed}${currency}${failed}${lineMarkers ? ` ${lineMarkers}` : ""} <!-- clause_id ${c3.id} -->`;
   });
@@ -98187,14 +98188,14 @@ function unmetHeldCriteria(dbPath, filing, inventory) {
   return declaredCriteria(filing).filter((c3) => HELD_CRITERIA.includes(c3.id)).map((c3) => inventoryCriterion(c3, forum, shelved, current)).filter((c3) => c3.state === "unmet");
 }
 function unmetCurrencyCriterion(dbPath, filing) {
-  const withheld2 = currencyWithheldClauses(dbPath, filing.id, storedLayout(filing).layout.parts);
-  if (withheld2.length === 0) return null;
+  const withheld3 = currencyWithheldClauses(dbPath, filing.id, storedLayout(filing).layout.parts);
+  if (withheld3.length === 0) return null;
   return {
     id: "currency",
     text: "No implied clause names an enactment whose statute-currency result is not current",
     state: "unmet",
-    outstanding: withheld2.length,
-    items: withheld2.map((c3) => `clause_id ${c3.clause_id} [currency: ${currencyLabel(c3)}]`),
+    outstanding: withheld3.length,
+    items: withheld3.map((c3) => `clause_id ${c3.clause_id} [currency: ${currencyLabel(c3)}]`),
     source: "sqlite"
   };
 }
@@ -109133,11 +109134,11 @@ var createPdfium = (() => {
     var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIRONMENT_IS_WORKER;
     if (ENVIRONMENT_IS_NODE) {
       const { createRequire } = await import("module");
-      let dirname45 = import.meta.url;
-      if (dirname45.startsWith("data:")) {
-        dirname45 = "/";
+      let dirname46 = import.meta.url;
+      if (dirname46.startsWith("data:")) {
+        dirname46 = "/";
       }
-      var require2 = createRequire(dirname45);
+      var require2 = createRequire(dirname46);
     }
     var moduleOverrides = Object.assign({}, Module);
     var thisProgram = "./this.program";
@@ -109787,15 +109788,15 @@ var createPdfium = (() => {
         return parts;
       },
       normalize: (path) => {
-        var isAbsolute13 = PATH.isAbs(path), trailingSlash = path.substr(-1) === "/";
-        path = PATH.normalizeArray(path.split("/").filter((p3) => !!p3), !isAbsolute13).join("/");
-        if (!path && !isAbsolute13) {
+        var isAbsolute14 = PATH.isAbs(path), trailingSlash = path.substr(-1) === "/";
+        path = PATH.normalizeArray(path.split("/").filter((p3) => !!p3), !isAbsolute14).join("/");
+        if (!path && !isAbsolute14) {
           path = ".";
         }
         if (path && trailingSlash) {
           path += "/";
         }
-        return (isAbsolute13 ? "/" : "") + path;
+        return (isAbsolute14 ? "/" : "") + path;
       },
       dirname: (path) => {
         var result = PATH.splitPath(path), root = result[0], dir = result[1];
@@ -117384,22 +117385,31 @@ async function timecampingDataBulkUpsert(path, env = process.env) {
 }
 
 // src/timecamping/calls.ts
+import { mkdir as mkdir2, writeFile as writeFile2 } from "node:fs/promises";
 import { readFileSync as readFileSync45 } from "node:fs";
+import { dirname as dirname36, isAbsolute as isAbsolute10 } from "node:path";
 var DATE = /^\d{4}-\d{2}-\d{2}$/;
 var MIN_MATCH_DIGITS = 7;
+var IPHONE = "iphone";
+var COVERAGE = { carrier: "telus_calls", iphone: "telus_calls:iphone" };
+var PAIR_START_SECONDS = 120;
+var PAIR_DURATION_SECONDS = 60;
 var CALLS_SQL = `
   SELECT local_date AS date, substr(native_id, 13, 5) AS time,
          json_extract(raw_payload, '$.direction') AS direction,
          duration_seconds, action_result, phone_number AS number, contact_name,
          coalesce(json_extract(raw_payload, '$.provider'), 'telus') AS provider,
-         json_extract(raw_payload, '$.source_file') AS source_file
+         json_extract(raw_payload, '$.source_file') AS source_file,
+         id, native_id, start_ts, end_ts, raw_type, raw_payload, fetched_at
     FROM telus_calls
    WHERE local_date BETWEEN ? AND ?
    ORDER BY local_date, time, id`;
 var COVERED_SQL = `
-  SELECT local_date FROM source_fetch_log
-   WHERE source_name = 'telus_calls' AND status IN ('fetched', 'empty') AND local_date BETWEEN ? AND ?`;
-function serviceStretches(env) {
+  SELECT source_name, local_date FROM source_fetch_log
+   WHERE source_name IN ('${COVERAGE.carrier}', '${COVERAGE.iphone}')
+     AND status IN ('fetched', 'empty') AND local_date BETWEEN ? AND ?`;
+var TIMELINE_ONLY = ["id", "native_id", "start_ts", "end_ts", "raw_type", "raw_payload", "fetched_at"];
+function telephonyProviders(env) {
   let config3;
   try {
     config3 = JSON.parse(readFileSync45(configPath(env), "utf-8"));
@@ -117407,22 +117417,97 @@ function serviceStretches(env) {
     return null;
   }
   const sources = config3?.time_tracking?.sources;
-  const stretches = [];
+  const providers = [];
   for (const source of Array.isArray(sources) ? sources : []) {
-    if (source?.type !== "telephony" || !Array.isArray(source.service)) continue;
-    for (const stretch of source.service) {
+    if (source?.type !== "telephony" || typeof source.id !== "string") continue;
+    const service = [];
+    for (const stretch of Array.isArray(source.service) ? source.service : []) {
       if (typeof stretch?.from !== "string" || !DATE.test(stretch.from)) continue;
-      stretches.push({ from: stretch.from, to: typeof stretch.to === "string" && DATE.test(stretch.to) ? stretch.to : null });
+      service.push({ from: stretch.from, to: typeof stretch.to === "string" && DATE.test(stretch.to) ? stretch.to : null });
     }
+    providers.push({ id: source.id, service });
   }
-  return stretches.length ? stretches : null;
+  return providers.some((p3) => p3.service.length) ? providers : null;
 }
+var serves = (provider, day) => provider.service.some((s3) => s3.from <= day && (s3.to === null || day <= s3.to));
 function phonesOf(contact) {
   return Array.isArray(contact.phones) ? contact.phones.filter((phone) => typeof phone === "string") : [];
+}
+var seconds = (ts2) => Date.parse(String(ts2)) / 1e3;
+var withheld = (number3) => number3 == null || number3 === "" || number3 === "anonymous";
+var sameCaller = (a3, b3) => withheld(a3) ? withheld(b3) : !withheld(b3) && phoneDigits(String(a3)) !== "" && phoneDigits(String(a3)) === phoneDigits(String(b3));
+function pairCalls(calls) {
+  const out = calls.map((call) => ({ ...call }));
+  const carriers = out.filter((c3) => c3.provider !== IPHONE && (c3.direction === "Incoming" || c3.direction == null));
+  const choices = [];
+  for (const phone of out) {
+    if (phone.provider !== IPHONE || phone.direction !== "Incoming") continue;
+    let best = { gap: Infinity, twins: [] };
+    for (const carrier of carriers) {
+      if (!sameCaller(phone.number, carrier.number)) continue;
+      const gap2 = Math.abs(seconds(carrier.start_ts) - seconds(phone.start_ts));
+      if (gap2 > PAIR_START_SECONDS) continue;
+      if (Math.abs(Number(carrier.duration_seconds) - Number(phone.duration_seconds)) > PAIR_DURATION_SECONDS) continue;
+      if (gap2 < best.gap) best = { gap: gap2, twins: [carrier] };
+      else if (gap2 === best.gap) best.twins.push(carrier);
+    }
+    if (best.twins.length) choices.push({ phone, ...best });
+  }
+  const winner = /* @__PURE__ */ new Map();
+  for (const choice of choices) {
+    for (const twin of choice.twins) {
+      const held2 = winner.get(twin);
+      if (!held2 || choice.gap < held2.gap || choice.gap === held2.gap && Number(choice.phone.id) < Number(held2.phone.id)) {
+        winner.set(twin, choice);
+      }
+    }
+  }
+  const paired = /* @__PURE__ */ new Set();
+  for (const [twin, choice] of winner) {
+    paired.add(choice.phone);
+    twin.also_on_iphone = true;
+    const flag2 = choice.twins.length > 1 ? "ambiguous" : withheld(choice.phone.number) ? "withheld" : void 0;
+    if (flag2 && twin.pair_flag !== "ambiguous") twin.pair_flag = flag2;
+  }
+  return out.filter((call) => !paired.has(call));
+}
+function timelineLine(call) {
+  const source = String(call.provider);
+  const payload = { ...JSON.parse(String(call.raw_payload || "{}")) };
+  if (call.also_on_iphone) payload.also_on_iphone = true;
+  if (call.pair_flag) payload.pair_flag = call.pair_flag;
+  const value2 = {
+    id: `${source}:${call.native_id}`,
+    source,
+    native_id: call.native_id,
+    start_ts: call.start_ts,
+    end_ts: call.end_ts,
+    raw_type: call.raw_type,
+    raw_payload: payload,
+    fetched_at: call.fetched_at
+  };
+  return JSON.stringify({ op: "set", key: `activity:${value2.id}`, value: JSON.stringify(value2) });
+}
+async function writeTimeline(path, calls) {
+  await mkdir2(dirname36(path), { recursive: true });
+  try {
+    await writeFile2(path, calls.map((call) => timelineLine(call) + "\n").join(""), { flag: "wx" });
+  } catch (err) {
+    if (err.code === "EEXIST") {
+      throw new ValidationError(`timeline_file ${path} already exists; name a new file`);
+    }
+    throw err;
+  }
 }
 async function timecampingCalls(args, store, env = process.env) {
   if (!DATE.test(args.from) || !DATE.test(args.to) || args.from > args.to) {
     throw new ValidationError("from and to must be YYYY-MM-DD dates, from no later than to");
+  }
+  if (args.timeline_file !== void 0) {
+    if (!isAbsolute10(args.timeline_file)) throw new ValidationError("timeline_file must be an absolute path");
+    if (args.matter !== void 0 || args.numbers !== void 0) {
+      throw new ValidationError("timeline_file takes every call in the range: leave out matter and numbers");
+    }
   }
   const items2 = store.items();
   const matterId = args.matter === void 0 ? null : (resolveMatter(items2, { matt_num: args.matter }) ?? resolveMatter(items2, { file_number: args.matter }) ?? requireMatter(items2, { matter_id: args.matter })).id;
@@ -117448,22 +117533,40 @@ async function timecampingCalls(args, store, env = process.env) {
   const given = new Set((args.numbers ?? []).map(phoneDigits).filter((value2) => value2.length >= MIN_MATCH_DIGITS));
   const wanted2 = matterId !== null ? (value2) => directory.has(value2) || given.has(value2) : (value2) => given.size === 0 || given.has(value2);
   const range = [args.from, args.to];
-  const calls = timecampingDataQuery(CALLS_SQL, range, env).rows.filter((call) => wanted2(phoneDigits(String(call.number)))).map((call) => ({ ...call, contacts: directory.get(phoneDigits(String(call.number))) ?? [] }));
-  const covered = new Set(timecampingDataQuery(COVERED_SQL, range, env).rows.map((row2) => row2.local_date));
-  const stretches = serviceStretches(env);
-  const served = (day) => stretches === null || stretches.some((s3) => s3.from <= day && (s3.to === null || day <= s3.to));
+  const paired = pairCalls(timecampingDataQuery(CALLS_SQL, range, env).rows);
+  if (args.timeline_file !== void 0) await writeTimeline(args.timeline_file, paired);
+  const calls = paired.filter((call) => wanted2(phoneDigits(String(call.number)))).map((call) => {
+    const shown = { ...call, contacts: directory.get(phoneDigits(String(call.number))) ?? [] };
+    for (const key of TIMELINE_ONLY) delete shown[key];
+    return shown;
+  });
+  const covered = { carrier: /* @__PURE__ */ new Set(), iphone: /* @__PURE__ */ new Set() };
+  for (const row2 of timecampingDataQuery(COVERED_SQL, range, env).rows) {
+    covered[row2.source_name === COVERAGE.iphone ? "iphone" : "carrier"].add(row2.local_date);
+  }
+  const providers = telephonyProviders(env);
   const uncoveredDates = [];
   const noProviderDates = [];
+  const uncoveredByProvider = {};
+  const unserved = { [COVERAGE.carrier]: [], [COVERAGE.iphone]: [] };
   for (let day = args.from; day <= args.to; day = addDaysIso(day, 1)) {
-    if (covered.has(day)) continue;
-    (served(day) ? uncoveredDates : noProviderDates).push(day);
+    const serving = providers === null ? [{ id: "carrier", service: [] }] : providers.filter((p3) => serves(p3, day));
+    const short = serving.filter((p3) => !covered[p3.id === IPHONE ? "iphone" : "carrier"].has(day));
+    if (serving.length === 0) noProviderDates.push(day);
+    if (!serving.some((p3) => p3.id !== IPHONE)) unserved[COVERAGE.carrier].push(day);
+    if (!serving.some((p3) => p3.id === IPHONE)) unserved[COVERAGE.iphone].push(day);
+    if (short.length) uncoveredDates.push(day);
+    for (const p3 of short) if (providers !== null) (uncoveredByProvider[p3.id] ??= []).push(day);
   }
   return {
     calls,
     contacts_without_phone: contactsWithoutPhone,
     numbers_searched: matterId !== null ? [.../* @__PURE__ */ new Set([...directory.keys(), ...given])] : [...given],
     uncovered_dates: uncoveredDates,
-    no_provider_dates: noProviderDates
+    uncovered_by_provider: uncoveredByProvider,
+    no_provider_dates: noProviderDates,
+    unserved_dates: unserved,
+    ...args.timeline_file !== void 0 ? { timeline_file: args.timeline_file, timeline_rows: paired.length } : {}
   };
 }
 
@@ -117859,13 +117962,13 @@ async function submissionDataMergeMilestones(args, env = process.env) {
 }
 
 // src/submission/forms/parties-snapshot.ts
-import { dirname as dirname36 } from "node:path";
+import { dirname as dirname37 } from "node:path";
 var INSERT = "INSERT INTO parties_snapshot (filing_id, party_id, name, role, ordinal, is_client, is_applicant, to_be_served, address_for_service, address_for_service_filed, counsel_name, counsel_firm, counsel_phone, counsel_email, lower_court_role) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM parties_snapshot WHERE filing_id = ? AND party_id = ?)";
 function partiesSnapshotStatements(dbPath, filing, tool, env = process.env) {
   const [held2] = submissionDataQuery(dbPath, "SELECT COUNT(*) AS n FROM parties_snapshot WHERE filing_id = ?", [filing.id]).rows;
   if (held2.n > 0) return [];
   const proceeding2 = fetchProceeding(dbPath, filing.proceeding_id);
-  const { parties: parties2, drift } = draftingParties(dirname36(dbPath), proceeding2, fetchParties(dbPath, proceeding2.id), env);
+  const { parties: parties2, drift } = draftingParties(dirname37(dbPath), proceeding2, fetchParties(dbPath, proceeding2.id), env);
   if (drift.rows.length > 0) {
     throw new DataServerError(
       `${tool}: counsel of record and the address for service, which case data owns, could not be read for party row(s): ` + drift.rows.map((r3) => `${r3.name} (${r3.kind})`).join(", ") + (drift.unchecked ? ` (${drift.unchecked.note})` : "") + `. Nothing was written. Confirm each with the practitioner and link it to its matter-data party, or correct case data through /matter-data first (references/filing-checklists.md \xA70), then call ${tool} again`,
@@ -118970,7 +119073,7 @@ async function submissionDataRewriteJob(args, env = process.env) {
 
 // src/submission/forms/complete-job.ts
 import { readFileSync as readFileSync46 } from "node:fs";
-import { dirname as dirname37, join as join59 } from "node:path";
+import { dirname as dirname38, join as join59 } from "node:path";
 var TOOL16 = "drafting_data__complete_job";
 function rewritePages(args, read3, client, todos, dates) {
   try {
@@ -119025,7 +119128,7 @@ function openSteps(dbPath, id, token) {
 var INCOMPLETE_MEMO = /^(?:More research is needed on the following issues:|Confidence:\s*"?INCOMPLETE)/m;
 function memoIncomplete(draftDir, filePath) {
   try {
-    return INCOMPLETE_MEMO.test(readFileSync46(join59(dirname37(draftDir), ...filePath.split(/[\\/]+/)), "utf8"));
+    return INCOMPLETE_MEMO.test(readFileSync46(join59(dirname38(draftDir), ...filePath.split(/[\\/]+/)), "utf8"));
   } catch (err) {
     if (UNREADABLE.has(err.code ?? "")) return false;
     throw err;
@@ -119122,7 +119225,7 @@ async function submissionDataCompleteJob(args, client = {}, todos, dates, env = 
 
 // src/submission/forms/attach-to-board.ts
 import { existsSync as existsSync55 } from "node:fs";
-import { basename as basename14, dirname as dirname38, isAbsolute as isAbsolute10, relative as relative4, resolve as resolve9 } from "node:path";
+import { basename as basename14, dirname as dirname39, isAbsolute as isAbsolute11, relative as relative4, resolve as resolve9 } from "node:path";
 var TOOL17 = "drafting_data__attach_to_board";
 var KINDS3 = ["client_letter", "reply", "opposing_filing"];
 function boardsOf(dbPath) {
@@ -119163,8 +119266,8 @@ async function submissionDataAttachToBoard(args, client = {}, todos, dates, env 
   if (!boardAttachmentsHeld(args.db_path)) {
     throw new ValidationError("This matter's drafting records predate board attachments, so nothing was written. Call drafting_forms__open_session to bring them up to date, then attach.", "schema_below_v67");
   }
-  const matterRoot = dirname38(draft);
-  const file = isAbsolute10(args.path) ? resolve9(args.path) : resolve9(matterRoot, ...String(args.path).split(/[\\/]+/).filter((s3) => s3 !== ""));
+  const matterRoot = dirname39(draft);
+  const file = isAbsolute11(args.path) ? resolve9(args.path) : resolve9(matterRoot, ...String(args.path).split(/[\\/]+/).filter((s3) => s3 !== ""));
   if (leavesDraftFolder(relative4(args.kind === "opposing_filing" ? matterRoot : draft, file))) {
     throw new ValidationError(`${TOOL17}.path ${args.path} is outside the folder this kind is read from; nothing was written`, "path_outside");
   }
@@ -119429,7 +119532,7 @@ async function submissionDataMergeJobs(args, env = process.env) {
 // src/submission/forms/quick-edit.ts
 import { randomBytes as randomBytes8 } from "node:crypto";
 import { appendFileSync as appendFileSync4, existsSync as existsSync56, mkdirSync as mkdirSync27, readdirSync as readdirSync28, readFileSync as readFileSync47, renameSync as renameSync11, rmSync as rmSync3, statSync as statSync21, unlinkSync as unlinkSync16, writeFileSync as writeFileSync17 } from "node:fs";
-import { basename as basename15, dirname as dirname39, join as join60 } from "node:path";
+import { basename as basename15, dirname as dirname40, join as join60 } from "node:path";
 var PREVIEW = "drafting_forms__preview_edit";
 var APPLY = "drafting_forms__apply_edit";
 var TOKEN_TTL_MS = 30 * 60 * 1e3;
@@ -120040,7 +120143,7 @@ function saveToken(stored) {
 }
 function pruneTokens(db) {
   const sample = tokenFile(db, "x");
-  const dir = dirname39(sample);
+  const dir = dirname40(sample);
   const prefix = basename15(sample).slice(0, -"x.json".length);
   const cutoff = Date.now() - TOKEN_PRUNE_MS;
   for (const name of readdirSync28(dir)) {
@@ -120296,7 +120399,7 @@ function logFile(db, filingId) {
 }
 function appendLog(db, stored, results, revision) {
   const file = logFile(db, stored.filing_id);
-  mkdirSync27(dirname39(file), { recursive: true });
+  mkdirSync27(dirname40(file), { recursive: true });
   const before = existsSync56(file) ? readFileSync47(file, "utf-8").split("\n").length - 1 : 0;
   const id = (ref) => ref === null || typeof ref === "number" ? ref : results[ref.$rowid].rowid;
   const appliedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -120328,17 +120431,17 @@ function appendLog(db, stored, results, revision) {
 // src/page-api/focus.ts
 import { createHash as createHash13, randomUUID as randomUUID13 } from "node:crypto";
 import { existsSync as existsSync57, mkdirSync as mkdirSync28, readFileSync as readFileSync48 } from "node:fs";
-import { dirname as dirname40, join as join61 } from "node:path";
+import { dirname as dirname41, join as join61 } from "node:path";
 var FOCUS_SECTIONS = ["arguments", "rebuttals"];
 function focusPath(dbPath, filingId, env) {
   const name = createHash13("sha256").update(`${dbPath}
 ${filingId}`).digest("hex").slice(0, 32);
-  return join61(dirname40(configPath(env)), "page-focus", `${name}.json`);
+  return join61(dirname41(configPath(env)), "page-focus", `${name}.json`);
 }
 function writeFocus(dbPath, filingId, section3, number3, env = process.env) {
   const record2 = { id: randomUUID13(), section: section3, number: number3, at: (/* @__PURE__ */ new Date()).toISOString() };
   const path = focusPath(dbPath, filingId, env);
-  mkdirSync28(dirname40(path), { recursive: true });
+  mkdirSync28(dirname41(path), { recursive: true });
   writeTextAtomic(path, JSON.stringify(record2));
   return record2;
 }
@@ -120381,7 +120484,7 @@ function submissionFormsFocusViewPage(args, env = process.env) {
 
 // src/submission/open-session.ts
 import { existsSync as existsSync58, mkdirSync as mkdirSync29, readdirSync as readdirSync29 } from "node:fs";
-import { basename as basename16, dirname as dirname41, join as join62 } from "node:path";
+import { basename as basename16, dirname as dirname42, join as join62 } from "node:path";
 
 // src/submission/matter-todos.ts
 var text7 = (value2) => value2 === null || value2 === void 0 ? null : String(value2);
@@ -120540,15 +120643,15 @@ function practiceConfigBlocking(dbPath) {
   }
 }
 function backups(dbPath) {
-  const dir = dirname41(dbPath);
+  const dir = dirname42(dbPath);
   const prefix = `${basename16(dbPath)}.bak-`;
   return new Set(existsSync58(dir) ? readdirSync29(dir).filter((name) => name.startsWith(prefix)) : []);
 }
 async function createDatabase(root, dbPath, draftDir, acceptCurrentFile) {
   if (!acceptCurrentFile) refuseEarlierWorkMissing(dbPath, draftDir === void 0 ? void 0 : [draftDir]);
-  const folder = dirname41(dbPath);
+  const folder = dirname42(dbPath);
   if (!existsSync58(folder)) {
-    if (dirname41(folder).toLowerCase() !== root.toLowerCase()) {
+    if (dirname42(folder).toLowerCase() !== root.toLowerCase()) {
       throw new DataServerError(`The matter-data folder this matter's pointer names does not exist: ${folder}. Nothing was created. Run /matter-data on this matter to initialize or repair it.`, "case_data_missing");
     }
     mkdirSync29(folder);
@@ -120602,7 +120705,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
     }
     const to2 = migrationRefused === void 0 ? target2 : result.schema_version;
     if (to2 !== null && to2 !== from) {
-      migrated = { from, to: to2, backup: written.length > 0 ? join62(dirname41(dbPath), written[0]) : null };
+      migrated = { from, to: to2, backup: written.length > 0 ? join62(dirname42(dbPath), written[0]) : null };
       if (migrateWarnings.length > 0) migrated.warnings = migrateWarnings;
     }
   }
@@ -121054,7 +121157,7 @@ import { existsSync as existsSync63, mkdirSync as mkdirSync31, readdirSync as re
 import { win32 as pathWin3225 } from "node:path";
 
 // src/submission/email-recipients.ts
-import { dirname as dirname42 } from "node:path";
+import { dirname as dirname43 } from "node:path";
 function named(name, address2) {
   return name ? `"${name.replace(/["\\]/g, "\\$&")}" <${address2}>` : address2;
 }
@@ -121092,7 +121195,7 @@ function emailRecipients(dbPath, source, senderKey, env) {
   let note;
   if ("filing_id" in source) {
     const filing = fetchFiling(dbPath, source.filing_id);
-    const parties2 = filing.filed_on ? fetchSentParties(dbPath, filing) : draftingParties(dirname42(dbPath), fetchProceeding(dbPath, filing.proceeding_id), fetchParties(dbPath, filing.proceeding_id), env).parties;
+    const parties2 = filing.filed_on ? fetchSentParties(dbPath, filing) : draftingParties(dirname43(dbPath), fetchProceeding(dbPath, filing.proceeding_id), fetchParties(dbPath, filing.proceeding_id), env).parties;
     const recipients = mergeSharedRecipients(fetchFilingRecipients(dbPath, filing, parties2));
     if (recipients.some((r3) => r3.role === "bcc")) {
       throw new DataServerError(
@@ -121106,7 +121209,7 @@ function emailRecipients(dbPath, source, senderKey, env) {
     const rows5 = [];
     const drifted = /* @__PURE__ */ new Map();
     for (const proceeding2 of proceedings) {
-      const { parties: parties2, drift } = draftingParties(dirname42(dbPath), proceeding2, fetchParties(dbPath, proceeding2.id), env);
+      const { parties: parties2, drift } = draftingParties(dirname43(dbPath), proceeding2, fetchParties(dbPath, proceeding2.id), env);
       const counsel = fetchServiceListCounsel(dbPath, proceeding2.id, parties2);
       for (const d3 of drift.rows) {
         const why = d3.kind === "unlinked" ? `${d3.name} is not linked to a party in case data, so its counsel cannot be read` : d3.kind === "not_of_record" ? `${d3.name} is linked to a party case data does not hold for this proceeding` : `counsel were not read from case data: ${d3.reason}`;
@@ -121464,11 +121567,11 @@ function verbatimCheck(ctx, excerptFile, pdf) {
   const missing = new Set(opcodes.filter((op) => op.op === "not_found").map((op) => op.part));
   const strippedParts = Array.isArray(parts) ? parts.map((part) => {
     const { source_window: _partWindow, opcodes: partOpcodes, ...kept } = part;
-    return { ...kept, opcodes: withheld(partOpcodes, missing.has(kept.index)) };
+    return { ...kept, opcodes: withheld2(partOpcodes, missing.has(kept.index)) };
   }) : parts;
-  return { exit: run2.exit, ...rest, opcodes: withheld(opcodes, run2.exit === EXIT_NOT_FOUND), parts: strippedParts };
+  return { exit: run2.exit, ...rest, opcodes: withheld2(opcodes, run2.exit === EXIT_NOT_FOUND), parts: strippedParts };
 }
-function withheld(opcodes, all) {
+function withheld2(opcodes, all) {
   return opcodes.map((op) => {
     if (!all && !PART_TEXT_OPS.has(op.op)) return op;
     return { ...op, ours: "", ours_words: op.ours.split(/\s+/).filter((word) => word !== "" && word !== "...").length };
@@ -127171,7 +127274,7 @@ function repoDocsRead(relative6, env) {
 }
 
 // src/pages/preview.ts
-import { basename as basename19, dirname as dirname43, join as join69, relative as relative5 } from "node:path";
+import { basename as basename19, dirname as dirname44, join as join69, relative as relative5 } from "node:path";
 
 // src/housekeeping/templates/approval.css.ts
 var approval_css_default = ':root{\n  --paper:#F4FAF7;--card:#FFFFFF;--ink:#025056;--muted:#436864;--line:#D7E8E0;--line-strong:#B9D3C8;\n  --accent:#8A5F1F;--accent-soft:#F7ECD6;\n  --panel:#C1E3CF;--frame:#4D8F85;--pill-bg:#BA802B;--pill-ink:#1A1A1A;--gradient:linear-gradient(90deg,#E5B521,#BA802B);\n  --ok:#025056;--ok-ink:#FFFFFF;--ok-soft:#E3F2EC;--bad:#B3261E;\n  --shadow:0 1px 2px rgba(2,80,86,.06),0 4px 14px rgba(2,80,86,.06);\n  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;\n  --sans-heading:"Trebuchet MS","Century Gothic",var(--sans);\n  --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;\n}\n@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){\n  --paper:#0E2224;--card:#133034;--ink:#D9F0E8;--muted:#8FB8B0;--line:#23494A;--line-strong:#35635F;\n  --accent:#E5B521;--accent-soft:#3A2F14;--panel:#163330;--frame:#4D8F85;\n  --ok:#7FC8B4;--ok-ink:#0E2224;--ok-soft:#1B3F3E;--bad:#F28B82;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);\n}}\n:root[data-theme="dark"]{\n  --paper:#0E2224;--card:#133034;--ink:#D9F0E8;--muted:#8FB8B0;--line:#23494A;--line-strong:#35635F;\n  --accent:#E5B521;--accent-soft:#3A2F14;--panel:#163330;--frame:#4D8F85;\n  --ok:#7FC8B4;--ok-ink:#0E2224;--ok-soft:#1B3F3E;--bad:#F28B82;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);\n}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}\nmain{padding:28px 28px 96px;max-width:1080px;margin:0 auto}\nheader{display:flex;flex-direction:column;gap:6px;margin-bottom:24px}\nheader h1{font-family:var(--sans-heading);font-weight:600;font-size:22px;margin:0;letter-spacing:-.01em}\nheader h1::after{content:"";display:block;height:4px;width:140px;margin-top:8px;border-radius:2px;background:var(--gradient)}\n.meta{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}\n.meta span::before{content:attr(data-k) " ";color:var(--line-strong)}\n.note{font-size:12.5px;color:var(--muted);margin:0}\n.banner{padding:10px 14px;border-radius:10px;border:2px solid var(--ok);background:var(--ok-soft);font-weight:600;margin-top:6px}\n.board{display:flex;flex-direction:column;gap:22px}\n\n/* Group panel */\nsection.grp{background:var(--panel);border-radius:12px;padding:14px 16px 16px}\nsection.grp>h2{font-family:var(--sans-heading);font-size:17px;font-weight:700;letter-spacing:-.005em;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid var(--frame);display:flex;align-items:center;gap:10px}\nlabel.all{margin-left:auto;display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--muted);padding:4px 8px;border-radius:8px}\nlabel.all:hover{color:var(--ink);background:var(--card)}\nlabel.all input{position:absolute;opacity:0;pointer-events:none}\n.box{width:18px;height:18px;border-radius:5px;border:2px solid var(--frame);background:var(--card);display:grid;place-items:center;transition:background .12s,border-color .12s}\nlabel.all input:checked+.box{background:var(--ok);border-color:var(--ok)}\nlabel.all input:checked+.box::after{content:"";width:9px;height:5px;border:2px solid var(--ok-ink);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}\nlabel.all input:indeterminate+.box{background:var(--ok);border-color:var(--ok)}\nlabel.all input:indeterminate+.box::after{content:"";width:9px;height:2px;background:var(--ok-ink);border-radius:1px}\nlabel.all input:focus-visible+.box{outline:2px solid var(--accent);outline-offset:2px}\nlabel.all input:disabled+.box{opacity:.6}\n.count{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--pill-ink);background:var(--pill-bg);border-radius:999px;padding:1px 8px;line-height:1.5}\nsection[data-kind="misfiled"]>h2,section[data-kind="stuck"]>h2{color:var(--accent)}\n\n/* Row card */\nol.stack{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}\nli.card{background:var(--card);border:2px solid var(--frame);border-radius:10px;padding:10px 14px;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;box-shadow:var(--shadow);transition:border-color .15s,background .15s}\nli.card:hover{border-color:var(--line-strong)}\nli.card[data-state="ok"]{border-color:var(--ok);background:var(--ok-soft)}\n.what{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:2px}\n.src{font-size:13px;overflow-wrap:anywhere}\n.src a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line-strong)}\n.src a:hover{color:var(--ink);border-bottom-color:var(--ink)}\n.dir{font-weight:700}\n.to{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}\n.verb{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--frame);white-space:nowrap}\n.verb::before{content:"\\2192"}\n.verb.solo::before{content:"\\2192\\00A0\\00A0"}\n.verb.solo{font-size:12px;font-weight:600;color:var(--ink)}\n.tgt{font-weight:400;font-size:14px;overflow-wrap:anywhere}\n.dest-f{font-weight:700}\n.why{font-size:12.5px;color:var(--muted)}\n.why::before{content:"\\2014\\00A0"}\n.aside{font-size:12.5px;color:var(--muted)}\n\n/* Decision toggles */\n.pick{display:flex;gap:6px;flex:0 0 auto}\nlabel.opt{position:relative;cursor:pointer;user-select:none}\nlabel.opt input{position:absolute;opacity:0;pointer-events:none}\nlabel.opt span{display:inline-block;padding:5px 12px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:12.5px;font-weight:500;color:var(--muted);background:var(--card);transition:all .12s;white-space:nowrap}\nlabel.opt:hover span{border-color:var(--frame);color:var(--ink)}\nlabel.opt.ok input:checked+span{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}\nlabel.opt.ok input:checked+span::before{content:"\\2713\\00A0"}\nlabel.opt.leave input:checked+span{background:var(--line);border-color:var(--line-strong);color:var(--ink)}\nlabel.opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}\nlabel.opt input:disabled+span{cursor:default}\n\n/* Ingested, nothing to approve */\ndetails.ingested{margin-top:22px;background:var(--panel);border-radius:12px;padding:12px 16px}\ndetails.ingested summary{font-family:var(--sans-heading);font-size:15px;font-weight:700;cursor:pointer}\ndetails.ingested .src{padding:6px 0 0}\n\n/* Sticky footer tally */\n.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line-strong);box-shadow:0 -4px 16px rgba(2,80,86,.08)}\n.bar .in{max-width:1080px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}\n.tally{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}\n.tally b{color:var(--ink);font-weight:600}\n.tally .t-ok b{color:var(--ok)}\n.msg{font-size:13px}\n.msg.done{color:var(--ok);font-weight:600}\n.msg.error{color:var(--bad)}\nbutton.submit{margin-left:auto;font:600 14px var(--sans-heading);padding:8px 22px;border-radius:8px;border:0;background:var(--ink);color:var(--paper);cursor:pointer;transition:transform .08s,opacity .12s}\nbutton.submit:hover{opacity:.92}\nbutton.submit:active{transform:translateY(1px)}\nbutton.submit:disabled{opacity:.4;cursor:default}\n\n@media (max-width:640px){main{padding:18px 16px 120px}.bar .in{padding:10px 16px}.what{flex-basis:100%}}\n@media (prefers-reduced-motion: reduce){*{transition:none!important}}';
@@ -129016,7 +129119,7 @@ async function pagesPreview(args, store) {
     const which = ids.filing_id !== void 0 ? `Work Board ${ids.filing_id}` : "that proceeding's board";
     throw new ValidationError(`this matter has no ${page2} page for ${which}: it is retired, merged into a board with no such page, or not in this matter`);
   }
-  return { path: writePreview(dirname43(target2), stem2(basename19(target2)), html2, false) };
+  return { path: writePreview(dirname44(target2), stem2(basename19(target2)), html2, false) };
 }
 function withoutListener(page2) {
   return {
@@ -130627,13 +130730,13 @@ async function researchFolder(args) {
 // src/files/extract/page-compare.ts
 import { createHash as createHash17 } from "node:crypto";
 import { mkdirSync as mkdirSync35, writeFileSync as writeFileSync22 } from "node:fs";
-import { isAbsolute as isAbsolute11, join as join71 } from "node:path";
+import { isAbsolute as isAbsolute12, join as join71 } from "node:path";
 var FPDF_ANNOT = 1;
 var GROUP_MAX = 5;
 var VISUAL = /* @__PURE__ */ new Set(["only_in_a", "only_in_b", "size", "rotation", "render"]);
 var sha2564 = (data) => createHash17("sha256").update(data).digest("hex");
 async function pdfPagesCompare(args, wasm = DEFAULT_WASM) {
-  if (typeof args.destination_dir !== "string" || !isAbsolute11(args.destination_dir)) {
+  if (typeof args.destination_dir !== "string" || !isAbsolute12(args.destination_dir)) {
     throw new ValidationError(`destination_dir must be absolute: ${args.destination_dir}`);
   }
   return withPdf(
@@ -131383,9 +131486,9 @@ async function pageContext(context, args, writesPage) {
   const client = clientContext2(args);
   if (!writesPage) return { client, dates: await readMatterDates(context.practiceDb, client.matterNo) };
   const started = performance.now();
-  const draftDir = args.draft_dir ?? dirname44(args.presentation_dir);
-  const resolved = (await lookUpMatter(dirname44(draftDir), context.practiceDb, client)).client;
-  const matterNo = resolved.matterNo ?? matterToken(dirname44(draftDir)) ?? void 0;
+  const draftDir = args.draft_dir ?? dirname45(args.presentation_dir);
+  const resolved = (await lookUpMatter(dirname45(draftDir), context.practiceDb, client)).client;
+  const matterNo = resolved.matterNo ?? matterToken(dirname45(draftDir)) ?? void 0;
   const todos = await readMatterTodos(context.practiceDb, matterNo);
   const dates = await readMatterDates(context.practiceDb, matterNo);
   return { client: resolved, todos: { todos, ms: Math.round((performance.now() - started) * 10) / 10 }, dates };
@@ -131416,7 +131519,7 @@ function once(fn2) {
 // src/page-api/server.ts
 import { existsSync as existsSync71 } from "node:fs";
 import { readFile as readFile3 } from "node:fs/promises";
-import { basename as basename20, isAbsolute as isAbsolute12 } from "node:path";
+import { basename as basename20, isAbsolute as isAbsolute13 } from "node:path";
 
 // node_modules/mdurl/index.mjs
 var mdurl_exports = {};
@@ -136558,7 +136661,7 @@ async function seedDeferral(req, res, env, m3) {
   if (typeof token !== "string" || !pageApiTokenValid(token, dbPath, proceedingId, env)) {
     return json3(req, res, 403, { error: "This page's token does not match its database. Ask a Claude session to render the page again." });
   }
-  if (!isAbsolute12(dbPath) || !existsSync71(dbPath)) {
+  if (!isAbsolute13(dbPath) || !existsSync71(dbPath)) {
     return json3(req, res, 400, { error: `There is no drafting database at ${dbPath}.` });
   }
   const result = await setSeedDeferral({ db_path: dbPath, proceeding_id: proceedingId, seed_id: Number(m3[1]), action: m3[2] }, env);
@@ -136636,7 +136739,7 @@ async function openFileLink(req, res, env, path, token, open) {
     return filePage(res, 403, "This link does not match a file. Ask a Claude session to show the page again.");
   }
   const name = basename20(path);
-  if (!isAbsolute12(path) || !existsSync71(path)) return filePage(res, 404, `${name} is not in the law folder now.`);
+  if (!isAbsolute13(path) || !existsSync71(path)) return filePage(res, 404, `${name} is not in the law folder now.`);
   try {
     if (name.toLowerCase().endsWith(".md")) {
       const body2 = markdown.render(await readFile3(path, "utf-8"));

@@ -50,6 +50,14 @@ Read the outcome from the printed summary as `TelusConnect.md` says for Telus's,
 - `files_failed` names each refused file and what to try next. Tell the lawyer each one. A file whose header matches no approved format goes back through the first-use check, never a guess.
 - `files_ignored` names files in the folder that are not CSV or zip. Say so if one looks like a call log, such as a PDF statement: it cannot be read, and the lawyer should export CSV instead.
 
+## A date no file covers
+
+A date inside a provider's `service` that no loaded file covers is a gap, never a day with no calls: it is in that provider's list in `uncovered_by_provider` of a `/timecamping-data` calls read.
+
+- Today: ask for nothing. An export cannot hold all of today's calls, so `/timecamping` files the carriers `skipped` for today, and the day reports as incomplete.
+- An earlier date: ask the practitioner once in the run for a newer export from that provider, saved to the entry's `folder` (or, for Telus, the archive folder), naming the dates it must reach. Then run the import again and read the calls again. If they say no, nothing is filed for those dates: they wait at the gate.
+- A date the provider can no longer supply, such as one past its log's retention window, is `skipped` with `unavailable: ` and the reason, only on the practitioner's word.
+
 ## What a result means
 
 - Every outcome is kept, missed and voicemail too, each with its duration.

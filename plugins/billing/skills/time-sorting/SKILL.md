@@ -94,6 +94,7 @@ Source-specific reconciliation and assignment context:
 - **Google Calendar:** Event title and description are signals. GCal has no native `raw_type` — derive activity type during classification from event title keywords.
 - **iCloud calendar:** Event title and location are signals. `raw_payload.allDay` and `raw_payload.busy` are preserved in `raw_payload`. iCloud has no native `raw_type` — derive activity type during classification from event title keywords, as for Google Calendar.
 - **Telus Connect:** `raw_payload.phone_number`, `raw_payload.direction`, `raw_payload.contact_name`. `raw_type` is already set (`phone_call`, `voicemail`, `text`).
+- **Phone calls from any provider, the iPhone included:** read as Telus calls are, and ranked with them. `/build-timeline` pairs them before they reach the timeline: `raw_payload.also_on_iphone` marks a carrier's call the iPhone also logged, which is one call, never two. With `raw_payload.pair_flag` (`withheld` or `ambiguous`), ask the practitioner whether it is one call before relying on it. A call whose `source` is `iphone` is one only the iPhone logged, such as a forwarded call the carrier did not log.
 
 ## Data Model
 

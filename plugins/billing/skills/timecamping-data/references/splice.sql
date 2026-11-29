@@ -105,6 +105,26 @@
 --
 -- A source's expected_sources name is its TABLE name, which is what
 -- source_fetch_log.source_name must carry -- 'gcal_events', not 'gcal'.
+-- The one exception is 'telus_calls:iphone' (ip): the iPhone's own coverage
+-- of telus_calls (docs/Plans/2026-11-28_iphone-call-history-import.md), whose
+-- calls are tc lines like every other provider's. /timecamping files it
+-- `skipped` on a date outside the iPhone's service dates and on today; inside
+-- them only a backup that covers the date satisfies it. Each carrier's dates
+-- work the same way under 'telus_calls'.
+--
+-- PAIRING. A call forwarded to the iPhone may also be in the carrier's log.
+-- The calls CTE pairs them at every read, never at import, by the rule
+-- timecamping/calls.ts states and applies to timecamping_data__calls (a test
+-- holds the two together): an incoming iPhone call is the twin of a carrier
+-- call that is incoming or has no direction, with the same last 10 digits
+-- (or both withheld), starting within 120 s and lasting within 60 s of it;
+-- the nearest start wins. A carrier call is the twin of one iPhone call only:
+-- of the iPhone calls that chose it, the nearest (then the lowest id) pairs,
+-- and the rest stay, so a call the carrier did not log is never hidden. The
+-- twin's line gains ' [also on iPhone]' (with
+-- ', withheld caller' or ', ambiguous twin' when it is the practitioner's to
+-- check), and the paired iPhone call is left out. Any other iPhone call is a
+-- tc line marked ' [iPhone]'.
 
 WITH target(local_date) AS (
   SELECT ?
@@ -117,6 +137,7 @@ expected_sources(source_name, alias) AS (
     ('timecamp_computer_activities', 'tca'),
     ('syncopaid_captures', 'sc'),
     ('telus_calls', 'tc'),
+    ('telus_calls:iphone', 'ip'),
     ('gcal_events', 'gc'),
     ('icloud_events', 'ic'),
     ('sent_mail', 'sm')
@@ -134,6 +155,50 @@ gate AS (
     COUNT(*) AS missing_count,
     GROUP_CONCAT(source_name, ', ') AS missing_sources
   FROM missing
+),
+-- The day's calls, every provider's, and the PAIRING rule (see the header).
+calls AS (
+  SELECT
+    id, start_ts, end_ts, duration_seconds, phone_number, contact_name, action_result,
+    COALESCE(json_extract(raw_payload, '$.provider'), 'telus') AS provider,
+    json_extract(raw_payload, '$.direction') AS direction,
+    COALESCE(phone_number, '') IN ('', 'anonymous') AS withheld
+  FROM telus_calls
+  WHERE local_date = (SELECT local_date FROM target)
+),
+pair_candidates AS (
+  SELECT
+    i.id AS iphone_id,
+    c.id AS carrier_id,
+    i.withheld,
+    ABS(CAST(strftime('%s', c.start_ts) AS INTEGER) - CAST(strftime('%s', i.start_ts) AS INTEGER)) AS gap
+  FROM calls i
+  JOIN calls c
+    ON c.provider <> 'iphone'
+   AND (c.direction = 'Incoming' OR c.direction IS NULL)
+   AND CASE WHEN i.withheld THEN c.withheld
+            ELSE NOT c.withheld AND substr(c.phone_number, -10) = substr(i.phone_number, -10) END
+   AND ABS(c.duration_seconds - i.duration_seconds) <= 60
+  WHERE i.provider = 'iphone' AND i.direction = 'Incoming'
+),
+twins AS (
+  SELECT p.*, COUNT(*) OVER (PARTITION BY p.iphone_id) AS tied
+  FROM pair_candidates p
+  WHERE p.gap <= 120
+    AND p.gap = (SELECT MIN(q.gap) FROM pair_candidates q WHERE q.iphone_id = p.iphone_id)
+),
+-- Each carrier call goes to the nearest iPhone call that chose it, then the lowest id.
+won AS (
+  SELECT * FROM (
+    SELECT t.*, ROW_NUMBER() OVER (PARTITION BY t.carrier_id ORDER BY t.gap, t.iphone_id) AS rank
+    FROM twins t
+  ) WHERE rank = 1
+),
+-- 2 = ambiguous (two carrier calls equally near), 1 = withheld caller, 0 = plain.
+twin_marks AS (
+  SELECT carrier_id, MAX(CASE WHEN tied > 1 THEN 2 WHEN withheld THEN 1 ELSE 0 END) AS flag
+  FROM won
+  GROUP BY carrier_id
 ),
 standing_facts AS (
   -- Telus contact directory. One row per distinct (number, name) PAIR, over
@@ -224,12 +289,17 @@ evidence AS (
 
   SELECT
     'telus_calls',
-    id,
-    start_ts,
-    end_ts,
-    COALESCE(contact_name, phone_number) || ' (' || action_result || ', ' || duration_seconds || 's)'
-  FROM telus_calls
-  WHERE local_date = (SELECT local_date FROM target)
+    c.id,
+    c.start_ts,
+    c.end_ts,
+    COALESCE(c.contact_name, c.phone_number) || ' (' || c.action_result || ', ' || c.duration_seconds || 's)'
+      || CASE m.flag WHEN 2 THEN ' [also on iPhone, ambiguous twin]'
+                     WHEN 1 THEN ' [also on iPhone, withheld caller]'
+                     WHEN 0 THEN ' [also on iPhone]'
+                     ELSE CASE WHEN c.provider = 'iphone' THEN ' [iPhone]' ELSE '' END END
+  FROM calls c
+  LEFT JOIN twin_marks m ON m.carrier_id = c.id
+  WHERE c.id NOT IN (SELECT iphone_id FROM won)
 
   UNION ALL
 
@@ -365,6 +435,7 @@ body(part, k, sort_text, line) AS MATERIALIZED (
       || ' | tte [tracked Ns] = seconds TimeCamp counts for the entry, not its span;'
       || ' tca [tte <id>] = the entry the row counts toward (it may be an entry dated another day),'
       || ' [tte ?<native id>] = entry not in the table, [untracked] = no entry'
+      || ' | tc [iPhone] = a call only the iPhone logged; [also on iPhone] = a carrier''s call the iPhone also logged, shown once'
       || ' | sc [matter: <matter>] = SyncoPaid matched exactly one matter on screen;'
       || ' [matter?: N candidates] = it matched N candidate matters'
 

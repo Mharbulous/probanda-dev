@@ -22,6 +22,7 @@ SOURCE_TABLES = (
     "timecamp_computer_activities",
     "syncopaid_captures",
     "telus_calls",
+    "telus_calls:iphone",
     "gcal_events",
     "icloud_events",
     "sent_mail",
@@ -319,6 +320,7 @@ class BuildIngestTest(unittest.TestCase):
             "--date", DAY, "--out", self.out,
         )
         self.run_script("fetch-log", "--source", "telus_calls", "--date", DAY, "--status", "skipped", "--out", self.out)
+        self.run_script("fetch-log", "--source", "telus_calls:iphone", "--date", DAY, "--status", "skipped", "--out", self.out)
 
         lines = self.lines()
         for line in lines:

@@ -330,5 +330,21 @@
         "content_sha256": "627c949d8145b18535edfaa2d56efaf90f09297221abf6e551e59a3961ad5429"
       }
     ]
+  },
+  {
+    "store": "timecamping-data",
+    "hop": "none, splice.sql and backfill.sql iPhone gate source and call pairing",
+    "date": "2026-11-29",
+    "ruling": "Brahm, 2026-11-29, asked whether the 2 problems of the iPhone call-pairing work may stand (the changed splice.sql and backfill.sql, each in source/ and plugins/billing/, adding telus_calls:iphone to the gate and pairing forwarded calls), chose: \"Rule they stand\".",
+    "problems": [
+      {
+        "message": "forbidden file type",
+        "content_sha256": "81ef31262c225c0b71c6611cea726c89c85b5f71db050f12dfa2cc62ee71f598"
+      },
+      {
+        "message": "forbidden file type",
+        "content_sha256": "675662f0509c6696f1a2740c5bb1c1d8e795480d8ff216a68729b9a55f65a15c"
+      }
+    ]
   }
 ]

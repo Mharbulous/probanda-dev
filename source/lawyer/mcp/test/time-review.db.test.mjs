@@ -63,13 +63,13 @@ test("the gate's sources here are the expected_sources of splice.sql, in order",
   const sql = readFileSync(join(HERE, "..", "..", "..", "skills", "timecamping-data", "references", "splice.sql"), "utf-8");
   const list = /expected_sources\(source_name, alias\) AS \(\s*VALUES([\s\S]*?)\n\)\s*,/.exec(sql);
   assert.ok(list, "expected_sources list found");
-  const names = [...list[1].matchAll(/\('([a-z_]+)'/g)].map((m) => m[1]);
+  const names = [...list[1].matchAll(/\('([a-z_:]+)'/g)].map((m) => m[1]);
   assert.deepEqual(names, [...GATE_SOURCES]);
 });
 
 test("save_evidence records which sources were gathered, and says what is short", (t) => {
   const f = fixture(t);
-  const partial = allSources().slice(0, 5).concat([{ source: "icloud_events", status: "failed" }]);
+  const partial = allSources().slice(0, 6).concat([{ source: "icloud_events", status: "failed" }]);
   const saved = timeReviewSaveEvidence(DAY, partial, rows.slice(0, 1), f.seams);
   assert.equal(saved.status, "saved");
   assert.equal(saved.complete, false);

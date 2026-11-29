@@ -224,6 +224,17 @@ run the fetch per `source.reference` (`time-sorting/protocols/FirstSetup.md`).
 A failed source never blocks other sources: record the failure, continue, and
 surface all failures in the final summary.
 
+**Phone calls.** Run the import of each `telephony` entry except `iphone`,
+whose import runs only when asked for (`reference/iPhone.md`, "When it runs"),
+and load each. Then make one `/timecamping-data` calls read for the date with
+`timeline_file`, a new scratch file, and no `matter`. That file holds the day's
+calls from every provider, paired: a forwarded call the iPhone also logged is
+one call, the carrier's, with `also_on_iphone` in its payload. Use it for every
+phone source's lines in Step 4, in place of the imports' own `--timeline-file`.
+A date in `uncovered_by_provider` is handled as the provider's reference says
+(`reference/CallLogs.md`, "A date no file covers", or `reference/iPhone.md`,
+"Asking for a backup"), at most one iPhone backup per run.
+
 ### Step 3: Normalize each raw record
 
 For each raw record returned by a source:
@@ -286,12 +297,13 @@ If any source failed, list the failures explicitly:
 Telus: failed — call archive folder not found
 ```
 
-If a source was skipped (live access gate off, or no archive covers the date),
-omit it from the counts block and report it on its own line:
+If a source was skipped (live access gate off), or no file or backup covers
+the date, omit it from the counts block and report it on its own line:
 
 ```
 SyncoPaid: skipped — evidence access disabled (lawyer opt-in off)
-Telus: skipped — no archive covers 2026-09-15
+Rogers: not covered — no export covers 2026-11-20; a newer export was asked for
+iPhone: not covered — today's calls are readable only from a backup made on a later day
 ```
 
 Give each `enabled: false` registry entry from Step 0 its own skipped line:
@@ -384,8 +396,8 @@ When the practitioner asks to inspect the raw timeline:
   to the practitioner. Never open the TimeCamp web app as a substitute.
 - **No silent data loss.** Every source ends in exactly one of three loud
   outcomes: it succeeds (rows stored, indexes updated, metadata recorded), it
-  fails (reported in the summary), or it is skipped because its own live
-  access gate is off, no archive covers the date, or its registry entry is `enabled: false` (reported in
-  the summary on its own line, metadata untouched). There is no middle state and no silent outcome.
+  fails (reported in the summary), it is skipped because its own live
+  access gate is off or its registry entry is `enabled: false`, or no file or backup covers the date
+  (each reported in the summary on its own line, metadata untouched). There is no middle state and no silent outcome.
 - **No interpretation.** If there is a choice to make about what a period
   "really was," defer it. This skill's job is faithful recording.

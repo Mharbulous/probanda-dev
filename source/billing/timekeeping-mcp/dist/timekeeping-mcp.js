@@ -1,4 +1,4 @@
-// build-stamp: 65c5d9963519
+// build-stamp: 9909e3899b45
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15677,6 +15677,7 @@ var GATE_SOURCES = [
   "timecamp_computer_activities",
   "syncopaid_captures",
   "telus_calls",
+  "telus_calls:iphone",
   "gcal_events",
   "icloud_events",
   "sent_mail"
@@ -18622,7 +18623,7 @@ import { existsSync as existsSync9, realpathSync, statSync as statSync3 } from "
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "65c5d9963519";
+var BUILD_STAMP = false ? null : "9909e3899b45";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync4, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync2, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";

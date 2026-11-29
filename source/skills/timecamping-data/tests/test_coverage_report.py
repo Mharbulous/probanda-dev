@@ -78,7 +78,7 @@ class Report(unittest.TestCase):
     def test_expected_matches_the_assembly_gate(self):
         splice = (SKILL / "references" / "splice.sql").read_text(encoding="utf-8")
         block = re.search(r"expected_sources\(source_name, alias\) AS \(\s*VALUES(.*?)\n\)", splice, re.S).group(1)
-        self.assertEqual(list(coverage_report.EXPECTED), re.findall(r"\('(\w+)',", block))
+        self.assertEqual(list(coverage_report.EXPECTED), re.findall(r"\('([\w:]+)',", block))
 
 
 if __name__ == "__main__":

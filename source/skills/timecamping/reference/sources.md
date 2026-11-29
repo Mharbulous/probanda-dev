@@ -4,7 +4,7 @@ Read when: Step 2 populates the per-source tables, or a Backfill fetches a close
 
 ## Source integration
 
-Seven evidence sources. Reuse the existing `probanda.json →
+Seven evidence sources, and eight gate sources: phone calls fill two. Reuse the existing `probanda.json →
 time_tracking.sources` registry (the same accounts/tokens `build-timeline`
 already uses) rather than a second config surface — extend the existing
 `timecamp` registry entry's capabilities rather than registering a
@@ -14,7 +14,7 @@ by Step 0.
 | Source | Mechanism | Reference |
 |---|---|---|
 | TimeCamp computer activity | **Delegate**: invoke `/build-timeline` for the target date, then have `/time-pipeline-data` export its stored rows (prefix `activity:timecamp:`) to a file and convert them with the gatekeeper's `build_ingest.py timeline --source timecamp`. No independent HTTP call. | `build-timeline/reference/TimeCamp.md` |
-| Phone calls | **Delegate** to `/build-timeline`, whose telephony sources import each provider's call logs and load them, with each covered date's status, through the bulk ingest. Nothing to export or convert here. No file covers the day → `skipped`, a terminal (gate-satisfying) status, not `failed`. | `build-timeline/reference/TelusConnect.md`, `build-timeline/reference/CallLogs.md` |
+| Phone calls | **Delegate** to `/build-timeline`, whose telephony sources import each provider's call logs and load them, with each covered date's status, through the bulk ingest. Nothing to export or convert here. Two gate sources: `telus_calls`, which every carrier shares, and `telus_calls:iphone`, the iPhone's own. Their statuses follow Phone statuses, below. | `build-timeline/reference/TelusConnect.md`, `build-timeline/reference/CallLogs.md`, `build-timeline/reference/iPhone.md` |
 | SyncoPaid captures | **New fetch, capture-level** — not build-timeline's coarser block-level call, which discards the per-capture/OCR detail every SyncoPaid-heavy fixture needs. Redirect the `evidence query ... --include-ocr-text` output to a file, then convert it with `build_ingest.py syncopaid-captures`. Same live-opt-in gate as build-timeline's fetch. | `reference/SyncoPaidCaptures.md` |
 | TimeCamp time entries | **New fetch** — the practitioner's own amber/green timesheet rows, a different endpoint from build-timeline's computer-activity fetch. The `timecamp` connector's `entries` writes the day's rows to a file (`out_file`), then `build_ingest.py timecamp-entries` converts it, filtering to the practitioner's own `user_id`. Same connector. | `reference/TimeCampEntries.md` |
 | Google Calendar | **Delegate** the same way: export prefix `activity:gcal:`, convert with `--source gcal`. build-timeline owns the registry entry and the fetch; this skill qualifies the route first and never reads a calendar independently. Registered as the fifth source in #454; the doctrine behind it is #421's. | `build-timeline/reference/GoogleCalendar.md` |
@@ -29,7 +29,7 @@ run it with the host Python (`python`; if that is the WindowsApps stub, the
 interpreter `COCLERK_PYTHON` names). Pass `--timezone` with the value from
 `probanda.json → time_tracking.timezone` to every subcommand that takes it,
 and `America/Vancouver` when the key is unset.
-For each of the seven sources above, in any order:
+For each of the seven sources above, in any order (phone calls fill two gate sources):
 
 1. **Produce the source's material as a file.** A delegated source: run
    `/build-timeline` for the date, then have `/time-pipeline-data` export the
@@ -44,14 +44,12 @@ For each of the seven sources above, in any order:
    For sent mail, this run's build-timeline report must show the folders
    qualified and read, and the day must fall inside a range in
    `source:sent_mail:ranges`.
-   For TimeCamp, build-timeline must have reported the day fetched. Telus
-   takes its outcome from build-timeline's report: fetched needs no line here,
-   because the import already wrote the day's rows and status. Unconfirmed
+   For TimeCamp, build-timeline must have reported the day fetched. The phone
+   sources take their outcome from Phone statuses, below. Unconfirmed
    TimeCamp, Google Calendar, iCloud or sent mail is `failed` (step 4), with an
    `--error-detail` saying the source was not fetched for the date, unless it is
    unavailable as below, never `empty`: an `empty` for a day never fetched releases the assembly gate on
-   missing evidence. Telus with no archive covering the day is `skipped`, and
-   Telus reported failed is `failed` (step 4).
+   missing evidence.
 3. **Convert it** with the matching `build_ingest.py` subcommand, appending to
    the day's ingest file. It writes the source's rows and its `fetched` or
    `empty` status line.
@@ -62,8 +60,8 @@ Then load the day's file with one `/timecamping-data` bulk ingest. Re-running
 a day rebuilds the file and loads it again; rows upsert in place on their
 source key, so their ids stay stable.
 
-A registry-disabled source (`enabled: false`), a live-gate-off source
-(SyncoPaid), or a date no archive covers (Telus) is `skipped`, an expected,
+A registry-disabled source (`enabled: false`) or a live-gate-off source
+(SyncoPaid) is `skipped`, an expected,
 terminal state — never `failed`. So is a source that can never be read for this
 date, such as a carrier changed mid-period, a log past its retention window, or
 sent mail before `copy_from`: its `--error-detail` starts `unavailable: ` and gives
@@ -140,6 +138,27 @@ For sent mail the paths are:
 **Qualify the sent-mail folders before you trust the result.** `build-timeline/reference/SentMail.md`
 is the authority on the folders, the day window and the procedure. Name the folders read in
 the run summary.
+
+## Phone statuses
+
+Make one `/timecamping-data` calls read for the date, `{from: D, to: D}`, after
+build-timeline's imports have loaded. It gives each of the two phone gate
+sources its status:
+
+| Situation | `telus_calls` | `telus_calls:iphone` |
+|---|---|---|
+| A loaded log or backup covers the date | Nothing to file: the import wrote `fetched` or `empty` | The same |
+| The date is in `unserved_dates` for the source | `skipped`, `unavailable: no carrier served the line on this date` | `skipped`, `unavailable: before calls were forwarded to the iPhone` |
+| The date is today and a provider is short (`uncovered_by_provider`) | `skipped`, `today's calls are readable only from an export made on a later day` | `skipped`, `today's calls are readable only from a backup made on a later day` |
+| An earlier date a provider is short | Nothing filed: ask for a newer export, as the provider's reference says (`TelusConnect.md` or `CallLogs.md`) | Nothing filed: ask for a backup, as `iPhone.md` says under "Asking for a backup" |
+| The practitioner says the provider can no longer supply the date, such as a log past its retention window | `skipped`, `unavailable: ` and their reason | The same |
+| The import failed | `failed`, with its message | The same |
+
+Never file `skipped` for an earlier date a provider is short only because no
+file covers it: the date waits at the gate until a newer export or backup
+covers it. Today is `skipped` and the day still reports as incomplete. Ask for
+at most one iPhone backup per run, whatever the number of dates it would
+cover.
 
 ## Source fields
 
