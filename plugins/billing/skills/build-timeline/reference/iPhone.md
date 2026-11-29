@@ -19,7 +19,7 @@ Once only, the practitioner installs Apple Devices from the Microsoft Store, con
 ## First use
 
 1. Run `python import_iphone_calls.py --list`. It prints each backup it finds, by device name and id, with its folder. Ask the practitioner which is the iPhone, and save that `device_id` to the entry. A backup of another device, such as an iPad, is never read.
-2. Check that the iPhone's backup folder is not inside OneDrive or another synced folder. If it is, stop and tell the practitioner: the backup would be copied off this machine.
+2. Check that the iPhone's backup folder is not inside a folder that a cloud service syncs. If it is, stop and tell the practitioner: the backup would be copied off this machine.
 3. Run the preview below, and check the columns and calls before anything is loaded.
 
 ## The password prompt
@@ -52,7 +52,7 @@ Before the import, the practitioner clicks **Back Up Now** in Apple Devices with
 python import_iphone_calls.py --timezone TZ
 ```
 
-It writes one bulk-ingest file, at the fixed path the summary's `out` names, replacing any left by an earlier run. Load `out` with one `/timecamping-data` bulk ingest. Re-running is safe: rows upsert in place.
+It writes one bulk-ingest file and names its path in the summary's `out`. Load only a path that this run's summary names: a summary with no `out` wrote nothing, and any file at that path is from an earlier run. Load `out` with one `/timecamping-data` bulk ingest. Re-running is safe: rows upsert in place.
 
 Read the outcome from the printed summary:
 

@@ -10,8 +10,9 @@ folder (%APPDATA%). It reads the backup password from the environment variable
 PROBANDA_IPHONE_BACKUP_PASSWORD, and decrypts the key bag, Manifest.db and
 CallHistory.storedata in memory only: no decrypted byte is written to disk.
 
-The one file it writes is the bulk-ingest file at BULK_FILE, which it clears at
-the start of every run. Every provider's calls go in the `telus_calls` table,
+The one file it writes is the bulk-ingest file at BULK_FILE, which each
+successful run overwrites. A run that fails leaves any earlier copy in place, so
+load only the path a run's summary names in `out`. Every provider's calls go in the `telus_calls` table,
 whose name is historical; each iPhone call's payload names `provider: "iphone"`
 and `source_file`, the backup's folder name. Coverage lines use the source name
 `telus_calls:iphone`, so they never overwrite a carrier's line for the same date.
@@ -422,8 +423,6 @@ def preview(con, calls):
 
 
 def run(args):
-    if os.path.exists(BULK_FILE):
-        os.remove(BULK_FILE)
     if args.list:
         return list_backups()
     zone = load_zone(args.timezone)

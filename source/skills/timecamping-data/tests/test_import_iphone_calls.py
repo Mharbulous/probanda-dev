@@ -256,12 +256,12 @@ class ImportIphoneCallsTest(unittest.TestCase):
         self.assertIn(("Incoming", "missed"), [(r["direction"], r["outcome"]) for r in read])
         self.assertFalse(self.bulk.exists())
 
-    def test_a_wrong_password_loads_nothing_and_clears_an_old_bulk_file(self):
+    def test_a_wrong_password_loads_nothing(self):
         self.iphone_and_ipad()
-        self.bulk.write_text("left by an earlier run\n", encoding="utf-8")
         result = self.summary(password="not-it")
         self.assertFalse(result["usable"])
         self.assertIn("password is wrong", result["error"])
+        self.assertNotIn("out", result)
         self.assertFalse(self.bulk.exists())
 
     def test_no_device_id_stops_and_points_to_list(self):
