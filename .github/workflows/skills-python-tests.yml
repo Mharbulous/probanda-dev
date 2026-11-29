@@ -66,9 +66,11 @@ jobs:
           fetch-depth: 1
           # Not sparse: tests read source/, scripts/ and plugins/.
 
+      # Pinned: "3.x" moved to 3.15, for which lxml ships no Windows wheel, so pip tried a source
+      # build that fails without libxml2's headers (#338). Lift the pin once lxml ships one.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.13"
 
       # The third-party imports the tests, and the scripts they run, load. fitz (pymupdf) and lxml are
       # used throughout. assemble-affidavit's assemble.py and match_exhibits.py refuse with

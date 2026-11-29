@@ -75,9 +75,11 @@ jobs:
           # The Work Board browser test uses the global WebSocket, which arrived in Node 22.
           node-version: 22
 
+      # Pinned: "3.x" moved to 3.15, for which lxml ships no Windows wheel, so pip tried a source
+      # build that fails without libxml2's headers (#338). Lift the pin once lxml ships one.
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.13"
 
       # The pre-filing check treats a missing pypdf as a hard error; the factum validator imports lxml;
       # the general binder (assemble_general) imports pymupdf before it refuses anything.
