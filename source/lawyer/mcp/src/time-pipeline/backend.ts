@@ -25,6 +25,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
+import { deviceIdentity } from "../device-identity.js";
 import { DataServerError, ValidationError } from "../errors.js";
 import { type BulkApplyExpect, isKvRead, type KvCheck, type KvOp, type KvRequest, type KvWrite, runKv } from "../kv/backend.js";
 import { resolveCaseDataRoot } from "../practice/matter-data-root.js";
@@ -68,7 +69,8 @@ const KILLED_WRITE_ADVICE =
   "The write may already have committed: verify it by reading it back before retrying (/time-pipeline-data Conventions).";
 
 function runHelper(request: KvRequest, env: NodeJS.ProcessEnv): Record<string, unknown> {
-  return runKv(request, {
+  const device_id = request.device_id ?? deviceIdentity(env).device_id ?? undefined;
+  return runKv({ ...request, device_id }, {
     label: "time-pipeline sqlite helper",
     env,
     timeoutMs: timePipelineTimeoutMs(request.op, env),

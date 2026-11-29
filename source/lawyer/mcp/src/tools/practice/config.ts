@@ -17,7 +17,8 @@ import { CONFIG_FILE, CONFIG_FOLDER, configPath, LEGACY_CONFIG_FILE, LEGACY_CONF
 import { deviceIdentity, stampDevice, writeConfigFile } from "../../device-identity.js";
 import { DataServerError, ValidationError } from "../../errors.js";
 import { caseDataRootFromMatterRoot } from "../../files/matter-root.js";
-import { resolvePracticeDbPath } from "../../practice/backend.js";
+import { hasKvStore } from "../../kv/backend.js";
+import { resolvePracticeDbPath, SqlitePracticeKv } from "../../practice/backend.js";
 import { renderQuirksNote } from "../../quirks/tools.js";
 import { PracticeStore } from "../../practice/store.js";
 
@@ -58,9 +59,9 @@ function practiceDb(root: string): string {
   return join(root, "_practice", "practice.db");
 }
 
-/** A root works when it is an existing folder holding `_practice\practice.db`. */
+/** A root works when it is an existing folder holding `_practice\practice.db` or `_practice\practice\*.db`. */
 function rootWorks(root: unknown): root is string {
-  return typeof root === "string" && root !== "" && isDir(root) && isFile(practiceDb(root));
+  return typeof root === "string" && root !== "" && isDir(root) && hasKvStore(practiceDb(root));
 }
 
 function keysMissing(config: Record<string, unknown>): string[] {
@@ -142,11 +143,11 @@ function scanCandidates(env: NodeJS.ProcessEnv): { roots: string[]; truncated: b
   return { roots, truncated: false };
 }
 
-/** The pending writes of the practice.db this machine resolves; 0 when it has none or is empty. */
+/** The pending writes of the practice store this machine resolves; 0 when it has none or is empty. */
 function pendingWrites(env: NodeJS.ProcessEnv): number | null {
   try {
     const path = resolvePracticeDbPath(env);
-    if (!isFile(path) || statSync(path).size === 0) return 0;
+    if (!hasKvStore(path, true)) return 0;
     return new PracticeStore(env).pendingCount();
   } catch {
     return null;
@@ -276,8 +277,8 @@ export async function config_set_root(
   const written = writeConfigFile(env, config);
   const result: ConfigSetRootResult = { path: written[0], created, previous_case_data_root: previous, case_data_root: root, keys_missing: keysMissing(config) };
   if (initialize) {
-    // Opening the store creates practice.db and its schema at the root just written.
-    new PracticeStore(env).pendingCount();
+    // Initialize this device's practice store and its schema at the root just written.
+    new SqlitePracticeKv(env).init();
     result.initialized = true;
   }
   return result;

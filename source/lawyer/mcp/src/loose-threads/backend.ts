@@ -4,12 +4,12 @@
 // file is the boundary: drafting_data__query cannot reach it, so a session sees threads only by the
 // loose_threads__* tools (./tools.ts), and a board's job card names only the threads that job wrote.
 
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { forgetPerCall, oncePerCall } from "../call-memo.js";
+import { deviceIdentity } from "../device-identity.js";
 import { DataServerError } from "../errors.js";
-import { isKvRead, type KvRequest, runKv } from "../kv/backend.js";
+import { hasKvStore, isKvRead, type KvRequest, runKv } from "../kv/backend.js";
 import { EXECUTE_TIMEOUT_MS, pythonTimeoutMs, READ_TIMEOUT_MS } from "../python-timeout.js";
 
 export const LOOSE_THREADS_FILE = "loose_threads.db";
@@ -54,7 +54,8 @@ export function looseThreadsPath(dbPath: string): string {
 
 function run(dbPath: string, request: Omit<KvRequest, "db_path" | "exclusive">, env: NodeJS.ProcessEnv): Record<string, unknown> {
   const db_path = looseThreadsPath(dbPath);
-  const out = runKv({ ...request, db_path, exclusive: true }, {
+  const device_id = deviceIdentity(env).device_id ?? undefined;
+  const out = runKv({ ...request, db_path, device_id, exclusive: true }, {
     label: "loose-threads sqlite helper",
     env,
     timeoutMs: pythonTimeoutMs(env, isKvRead(request.op) ? READ_TIMEOUT_MS : EXECUTE_TIMEOUT_MS, "COCLERK_SUBMISSION_PYTHON_TIMEOUT_MS"),
@@ -69,7 +70,7 @@ const memoKey = (dbPath: string) => JSON.stringify(["loose-threads", dbPath]);
 /** Every thread of the matter, in id order. A matter with no file has none, and a read never makes the file. */
 export function readThreads(dbPath: string, env: NodeJS.ProcessEnv = process.env): LooseThread[] {
   return oncePerCall(memoKey(dbPath), () => {
-    if (!existsSync(looseThreadsPath(dbPath))) return [];
+    if (!hasKvStore(looseThreadsPath(dbPath))) return [];
     const { items } = run(dbPath, { op: "list", namespace: THREADS }, env) as unknown as { items: { key: string; value: string }[] };
     return items.map((i): LooseThread => ({ ...(JSON.parse(i.value) as Omit<LooseThread, "id">), id: Number(i.key) })).sort((a, b) => a.id - b.id);
   }).map((t) => ({ ...t }));
@@ -84,7 +85,7 @@ export function writeThreads(dbPath: string, threads: readonly LooseThread[], en
 
 /** The stamp of the one move out of `seeds`, or null while it has not run. */
 export function readSeedsMoved(dbPath: string, env: NodeJS.ProcessEnv = process.env): string | null {
-  if (!existsSync(looseThreadsPath(dbPath))) return null;
+  if (!hasKvStore(looseThreadsPath(dbPath))) return null;
   return (run(dbPath, { op: "get", namespace: META, key: SEEDS_MOVED }, env) as { value: string | null }).value;
 }
 

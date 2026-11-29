@@ -11,6 +11,7 @@
 import { join } from "node:path";
 
 import { resolveCaseDataRoot } from "./matter-data-root.js";
+import { deviceIdentity } from "../device-identity.js";
 import { DataServerError } from "../errors.js";
 import { isKvRead, runKv, type KvOp, type KvRequest, type KvWrite } from "../kv/backend.js";
 import { EXECUTE_TIMEOUT_MS, pythonTimeoutMs, READ_TIMEOUT_MS } from "../python-timeout.js";
@@ -61,7 +62,8 @@ export class SqlitePracticeKv implements PracticeKv {
 
   private run(request: Omit<KvRequest, "db_path" | "exclusive">): Record<string, unknown> {
     const path = this.path();
-    const reply = runKv({ ...request, db_path: path, exclusive: true }, {
+    const device_id = deviceIdentity(this.env).device_id ?? undefined;
+    const reply = runKv({ ...request, db_path: path, device_id, exclusive: true }, {
       label: "practice-data sqlite helper",
       env: this.env,
       timeoutMs: practiceTimeoutMs(request.op, this.env),
@@ -76,6 +78,10 @@ export class SqlitePracticeKv implements PracticeKv {
       );
     }
     return reply;
+  }
+
+  init(): void {
+    this.run({ op: "init" });
   }
 
   dump(namespaces: string[]): Record<string, KvEntry[]> {

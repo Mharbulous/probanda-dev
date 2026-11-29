@@ -800,9 +800,20 @@ class MatterFolderTests(HookTestCase):
         con.executescript(kv_schema())
         for key, folder in (("m1", "L1 Test"), ("m2", str(cls.repo / "L2 Absolute"))):
             item = {"kind": "matter", "data": {"folder": folder}, "tags": {}, "state": None, "links": {}}
-            con.execute("INSERT INTO kv_store VALUES ('item', ?, ?, '')", (key, json.dumps(item)))
+            con.execute("INSERT INTO kv_store VALUES ('item', ?, ?, '2026-11-28T00:00:00.000Z')", (key, json.dumps(item)))
         con.commit()
         con.close()
+        # Per-device practice/<device_id>.db (#318): a matter added by another device also protects its folder.
+        (cls.repo / "L3 PerDevice").mkdir()
+        (cls.repo / "L3 PerDevice" / "x.md").write_text("x", encoding="utf-8")
+        per_device = case_data / "_practice" / "practice"
+        per_device.mkdir(parents=True)
+        dcon = sqlite3.connect(per_device / "dev-a.db")
+        dcon.executescript(kv_schema())
+        ditem = {"kind": "matter", "data": {"folder": "L3 PerDevice"}, "tags": {}, "state": None, "links": {}}
+        dcon.execute("INSERT INTO kv_store VALUES ('item', 'm3', ?, '2026-11-28T01:00:00.000Z')", (json.dumps(ditem),))
+        dcon.commit()
+        dcon.close()
         settings = cls.base / "device-settings.json"
         settings.write_text(json.dumps({"case_data_root": str(case_data)}), encoding="utf-8")
         cls.env = {**cls.env, "COCLERK_CONFIG_PATH": str(settings)}
@@ -814,8 +825,8 @@ class MatterFolderTests(HookTestCase):
                 self.assertDenied(self.call("Bash", command, cwd=self.repo))
 
     def test_practice_record_alone_protects_inside_a_worktree(self):
-        # A relative record, and an absolute one as for a folder outside the library.
-        for folder in ("L1 Test", "L2 Absolute"):
+        # A relative record, an absolute one, and a per-device subfolder record.
+        for folder in ("L1 Test", "L2 Absolute", "L3 PerDevice"):
             with self.subTest(folder=folder):
                 command = 'rm "' + (self.repo / folder / "x.md").as_posix() + '"'
                 self.assertDenied(self.call("Bash", command, cwd=self.repo))

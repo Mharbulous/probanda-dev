@@ -95,6 +95,23 @@ def _case_data_root():
     return None
 
 
+def _practice_db_files(root):
+    """Legacy _practice/practice.db (if present) plus every *.db in _practice/practice/."""
+    practice_dir = os.path.join(root, "_practice")
+    files = []
+    legacy = os.path.join(practice_dir, "practice.db")
+    if os.path.isfile(legacy):
+        files.append(legacy)
+    per_device = os.path.join(practice_dir, "practice")
+    if os.path.isdir(per_device):
+        for name in sorted(os.listdir(per_device)):
+            if name.lower().endswith(".db"):
+                full = os.path.join(per_device, name)
+                if os.path.isfile(full):
+                    files.append(full)
+    return files
+
+
 def recorded_matter_folders():
     """The absolute path of each matter folder practice data records, or [] when
     the record cannot be read: the check then adds nothing."""
@@ -102,17 +119,41 @@ def recorded_matter_folders():
     root = _case_data_root()
     if not root:
         return []
-    db = os.path.join(root, "_practice", "practice.db")
-    if not os.path.isfile(db):
+    dbs = _practice_db_files(root)
+    if not dbs:
         return []
     library = os.path.dirname(os.path.abspath(root))
-    con = sqlite3.connect("file:" + Path(db).as_posix() + "?mode=ro", uri=True)
-    try:
-        rows = con.execute("SELECT value FROM kv_store WHERE namespace = 'item'").fetchall()  # internals-ok: a query, not a message
-    finally:
-        con.close()
+    tombstone_ns = "\x00tombstone"
+    winners = {}
+    for db in dbs:
+        source = os.path.basename(db)
+        try:
+            con = sqlite3.connect(Path(os.path.abspath(db)).as_uri() + "?mode=ro", uri=True)
+            try:
+                rows = con.execute("SELECT key, value, updated_at FROM kv_store WHERE namespace = 'item'").fetchall()  # internals-ok: a query, not a message
+                trows = con.execute(
+                    "SELECT key, updated_at FROM kv_store WHERE namespace = ? AND key LIKE ?",
+                    (tombstone_ns, "item\x00%"),
+                ).fetchall()  # internals-ok: a query, not a message
+            finally:
+                con.close()
+        except sqlite3.Error:
+            continue
+        for key, value, updated_at in rows:
+            rank = (updated_at, 0, source)
+            prev = winners.get(key)
+            if prev is None or rank > prev[0]:
+                winners[key] = (rank, False, value)
+        for tkey, updated_at in trows:
+            key = tkey[5:]
+            rank = (updated_at, 1, source)
+            prev = winners.get(key)
+            if prev is None or rank > prev[0]:
+                winners[key] = (rank, True, None)
     folders = []
-    for (value,) in rows:
+    for _, is_tombstone, value in winners.values():
+        if is_tombstone:
+            continue
         try:
             item = json.loads(value)
         except ValueError:

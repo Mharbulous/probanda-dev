@@ -1,4 +1,4 @@
-// build-stamp: 440ad54d97e3
+// build-stamp: 2cac5f46772e
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -16079,17 +16079,127 @@ function jsonText(name, result) {
 import { createHash as createHash2 } from "node:crypto";
 import { join as join4 } from "node:path";
 
+// src/device-identity.ts
+import { randomBytes } from "node:crypto";
+import { mkdirSync as mkdirSync2, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
+import { dirname } from "node:path";
+
+// src/config-path.ts
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+var CONFIG_FILE = "probanda.json";
+var LEGACY_CONFIG_FILE = "coclerk.json";
+var CONFIG_FOLDER = "Probanda";
+var LEGACY_CONFIG_FOLDER = "Coclerk";
+function override(env) {
+  const named = env.COCLERK_CONFIG_PATH;
+  if (!named) return void 0;
+  if (!existsSync(named)) {
+    throw new ValidationError(
+      `COCLERK_CONFIG_PATH names ${named}, which does not exist. Create it, or unset the variable to read the live ${CONFIG_FILE}.`
+    );
+  }
+  return named;
+}
+function roaming(env) {
+  return env.APPDATA || join(homedir(), "AppData", "Roaming");
+}
+function migrate(env) {
+  const folder = join(roaming(env), CONFIG_FOLDER);
+  const target = join(folder, CONFIG_FILE);
+  if (existsSync(target)) return;
+  const legacyFolder = join(roaming(env), LEGACY_CONFIG_FOLDER);
+  const source = [CONFIG_FILE, LEGACY_CONFIG_FILE].map((file2) => join(legacyFolder, file2)).find((path) => existsSync(path));
+  if (!source) return;
+  try {
+    mkdirSync(folder, { recursive: true });
+    for (const entry of readdirSync(legacyFolder, { withFileTypes: true })) {
+      if (!entry.isFile() || entry.name === CONFIG_FILE || entry.name === LEGACY_CONFIG_FILE) continue;
+      const to = join(folder, entry.name);
+      if (!existsSync(to)) copyFileSync(join(legacyFolder, entry.name), to);
+    }
+    copyFileSync(source, target);
+  } catch (err) {
+    throw new ValidationError(
+      `Could not copy the settings in ${legacyFolder} to ${folder}: ${err.message}. Nothing in ${legacyFolder} was changed.`
+    );
+  }
+}
+function configPath(env) {
+  const named = override(env);
+  if (named) return named;
+  migrate(env);
+  return join(roaming(env), CONFIG_FOLDER, CONFIG_FILE);
+}
+function configWritePaths(env) {
+  const named = override(env);
+  if (named) return [named];
+  const legacyFolder = join(roaming(env), LEGACY_CONFIG_FOLDER);
+  return [
+    join(roaming(env), CONFIG_FOLDER, CONFIG_FILE),
+    ...existsSync(legacyFolder) ? [join(legacyFolder, CONFIG_FILE), join(legacyFolder, LEGACY_CONFIG_FILE)] : []
+  ];
+}
+
+// src/device-identity.ts
+var NONE = { device_id: null, device_name: null };
+function filled(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+function stampDevice(config2) {
+  let changed = false;
+  if (!filled(config2.device_id)) {
+    config2.device_id = randomBytes(16).toString("hex");
+    changed = true;
+  }
+  if (!filled(config2.device_name)) {
+    config2.device_name = hostname() || "this computer";
+    changed = true;
+  }
+  return changed;
+}
+function writeConfigFile(env, config2) {
+  const written = configWritePaths(env);
+  for (const target of written) {
+    mkdirSync2(dirname(target), { recursive: true });
+    const temp = `${target}.${process.pid}.tmp`;
+    writeFileSync(temp, JSON.stringify(config2, null, 2) + "\n", "utf-8");
+    renameSync(temp, target);
+  }
+  return written;
+}
+function deviceIdentity(env = process.env) {
+  let config2;
+  try {
+    const parsed = JSON.parse(readFileSync(configPath(env), "utf-8"));
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return NONE;
+    config2 = parsed;
+  } catch {
+    return NONE;
+  }
+  if (stampDevice(config2)) {
+    try {
+      writeConfigFile(env, config2);
+    } catch {
+      return NONE;
+    }
+  }
+  return { device_id: config2.device_id, device_name: config2.device_name };
+}
+
 // src/python-driver.ts
 import { createHash } from "node:crypto";
-import { existsSync, linkSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync as existsSync2, linkSync, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join as join2 } from "node:path";
 function pythonDriverFile(name, source) {
   const hash = createHash("sha256").update(source).digest("hex").slice(0, 16);
-  const p = join(tmpdir(), `coclerk-${name}-${hash}.py`);
-  if (existsSync(p)) return p;
+  const p = join2(tmpdir(), `coclerk-${name}-${hash}.py`);
+  if (existsSync2(p)) return p;
   const temp = `${p}.${process.pid}.tmp`;
-  writeFileSync(temp, source, "utf-8");
+  writeFileSync2(temp, source, "utf-8");
   try {
     linkSync(temp, p);
   } catch (err) {
@@ -16102,16 +16212,16 @@ function pythonDriverFile(name, source) {
 
 // src/python-spawn.ts
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { readdirSync, rmSync } from "node:fs";
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { readdirSync as readdirSync2, rmSync } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
-import { join as join2 } from "node:path";
+import { join as join3 } from "node:path";
 var pythonStarts = { count: 0 };
 function runPythonDriver(opts) {
   const { label: label2, driver, payload, env, timeoutMs, extraEnv, timeoutAdvice, stagingDescription } = opts;
   const candidates = [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
   let lastErr = "";
-  const tag = randomBytes(8).toString("hex");
+  const tag = randomBytes2(8).toString("hex");
   for (const py of candidates) {
     pythonStarts.count++;
     const res = spawnSync(py, [driver], {
@@ -16155,9 +16265,9 @@ function runPythonDriver(opts) {
 function removeKilledStaging(tag, description = "staging copy of the database") {
   const pattern = new RegExp(`^coclerk_[a-z_]+_${tag}_`);
   const failed = [];
-  for (const name of readdirSync(tmpdir2())) {
+  for (const name of readdirSync2(tmpdir2())) {
     if (!pattern.test(name)) continue;
-    const p = join2(tmpdir2(), name);
+    const p = join3(tmpdir2(), name);
     try {
       rmSync(p, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     } catch (err) {
@@ -16210,11 +16320,13 @@ def refuse_not_downloaded(path):
 
 // src/kv/backend.ts
 var PY_HELPER = String.raw`
-import datetime, hashlib, io, json, os, re, sqlite3, sys
+import datetime, hashlib, io, json, os, pathlib, re, sqlite3, sys
 
 ${SYNC_GUARD_PY}
 
 READ_OPS = ("get", "list", "export", "dump")
+TOMBSTONE_NS = "\x00tombstone"
+DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS kv_store (
@@ -16232,8 +16344,69 @@ def now_iso():
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+def next_iso(prev_ts=None):
+    """UTC ISO-8601 timestamp strictly greater than prev_ts (causal monotonicity across
+    same-millisecond writes and clock skew between devices)."""
+    now = now_iso()
+    if prev_ts is None or now > prev_ts:
+        return now
+    try:
+        dt = datetime.datetime.fromisoformat(prev_ts.replace("Z", "+00:00"))
+        bumped = dt + datetime.timedelta(milliseconds=1)
+        out = bumped.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+        if out > prev_ts:
+            return out
+    except ValueError:
+        pass
+    return prev_ts + "1"
+
+
 def escape_like(s):
     return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def tombstone_key(namespace, key):
+    return namespace + "\x00" + key
+
+
+def store_dir(db_path):
+    return os.path.splitext(db_path)[0]
+
+
+def resolve_write_path(db_path, device_id):
+    if device_id:
+        if not DEVICE_ID_RE.fullmatch(device_id):
+            raise SystemExit("invalid device_id: %r" % (device_id,))
+        return os.path.join(store_dir(db_path), device_id + ".db")
+    return db_path
+
+
+def read_db_paths(db_path):
+    """Every existing SQLite file for this store: the legacy single file (if present)
+    plus every *.db file in its per-device subfolder, sorted by name."""
+    paths = []
+    if os.path.isfile(db_path):
+        paths.append(db_path)
+    folder = store_dir(db_path)
+    if os.path.isdir(folder):
+        for name in sorted(os.listdir(folder)):
+            if name.lower().endswith(".db"):
+                full = os.path.join(folder, name)
+                if os.path.isfile(full):
+                    paths.append(full)
+    return paths
+
+
+def open_ro(db_path):
+    uri = pathlib.Path(os.path.abspath(db_path)).as_uri() + "?mode=ro"
+    return sqlite3.connect(uri, uri=True)
+
+
+def has_kv_table(con):
+    row = con.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'kv_store'"
+    ).fetchone()
+    return row is not None
 
 
 def connect(db_path):
@@ -16247,10 +16420,10 @@ def connect(db_path):
 
 
 def other_tables(db_path):
-    """True when the file holds any table but kv_store. Opens nothing that is absent."""
-    if not os.path.exists(db_path):
+    """True when the file holds any table but kv_store. Opens read-only and never creates."""
+    if not os.path.isfile(db_path):
         return False
-    con = sqlite3.connect(db_path)
+    con = open_ro(db_path)
     try:
         row = con.execute(
             "SELECT count(*) FROM sqlite_master WHERE type = 'table' "
@@ -16267,18 +16440,200 @@ UPSERT = (
 )
 
 
-def merge_ids(con, namespace, key, add, drop_prefix, line_no):
-    """Treat one value as a JSON array of strings: drop every element starting
-    with drop_prefix, append the new ones not already present, keep order.
-    An array that ends up empty deletes the key -- an absent index and an empty
-    index mean the same thing to every reader."""
+def put_live(con, namespace, key, value, ts, use_tombstones):
+    con.execute(UPSERT, (namespace, key, value, ts))
+    if use_tombstones:
+        con.execute(
+            "DELETE FROM kv_store WHERE namespace = ? AND key = ?",
+            (TOMBSTONE_NS, tombstone_key(namespace, key)),
+        )
+
+
+def put_delete(con, namespace, key, ts, use_tombstones):
+    con.execute("DELETE FROM kv_store WHERE namespace = ? AND key = ?", (namespace, key))
+    if use_tombstones:
+        con.execute(UPSERT, (TOMBSTONE_NS, tombstone_key(namespace, key), "", ts))
+
+
+def _apply_winner(winners, key, is_tombstone, value, updated_at, source_name):
+    rank = (updated_at, 1 if is_tombstone else 0, source_name)
+    prev = winners.get(key)
+    if prev is None or rank > prev[0]:
+        winners[key] = (rank, is_tombstone, value, updated_at)
+
+
+def _scan_key_con(con, source_name, namespace, key, winners):
+    if not has_kv_table(con):
+        return
     row = con.execute(
-        "SELECT value FROM kv_store WHERE namespace = ? AND key = ?", (namespace, key)
+        "SELECT value, updated_at FROM kv_store WHERE namespace = ? AND key = ?",
+        (namespace, key),
     ).fetchone()
-    current = []
     if row is not None:
+        _apply_winner(winners, key, False, row[0], row[1], source_name)
+    trow = con.execute(
+        "SELECT updated_at FROM kv_store WHERE namespace = ? AND key = ?",
+        (TOMBSTONE_NS, tombstone_key(namespace, key)),
+    ).fetchone()
+    if trow is not None:
+        _apply_winner(winners, key, True, None, trow[0], source_name)
+
+
+def merged_key_state(other_paths, write_con, write_name, namespace, key):
+    """Returns (value_or_None, latest_updated_at_or_None) for one key across all DBs."""
+    winners = {}
+    for p in other_paths:
+        con = open_ro(p)
         try:
-            current = json.loads(row[0])
+            _scan_key_con(con, os.path.basename(p), namespace, key, winners)
+        finally:
+            con.close()
+    if write_con is not None:
+        _scan_key_con(write_con, write_name, namespace, key, winners)
+    hit = winners.get(key)
+    if hit is None:
+        return None, None
+    _, is_tombstone, value, updated_at = hit
+    return (None if is_tombstone else value), updated_at
+
+
+def _scan_namespace_con(con, source_name, namespace, prefix, winners):
+    if not has_kv_table(con):
+        return
+    if prefix:
+        rows = con.execute(
+            "SELECT key, value, updated_at FROM kv_store WHERE namespace = ? AND key LIKE ? ESCAPE '\\'",
+            (namespace, escape_like(prefix) + "%"),
+        ).fetchall()
+    else:
+        rows = con.execute(
+            "SELECT key, value, updated_at FROM kv_store WHERE namespace = ?",
+            (namespace,),
+        ).fetchall()
+    for key, value, updated_at in rows:
+        _apply_winner(winners, key, False, value, updated_at, source_name)
+    tprefix = tombstone_key(namespace, prefix)
+    trows = con.execute(
+        "SELECT key, updated_at FROM kv_store WHERE namespace = ? AND key LIKE ? ESCAPE '\\'",
+        (TOMBSTONE_NS, escape_like(tprefix) + "%"),
+    ).fetchall()
+    ns_prefix_len = len(namespace) + 1
+    for tkey, updated_at in trows:
+        _apply_winner(winners, tkey[ns_prefix_len:], True, None, updated_at, source_name)
+
+
+def merged_namespace_state(other_paths, write_con, write_name, namespace, prefix=""):
+    """Returns (live_dict, latest_ts_dict) for namespace (+ optional prefix) across all DBs."""
+    winners = {}
+    for p in other_paths:
+        con = open_ro(p)
+        try:
+            _scan_namespace_con(con, os.path.basename(p), namespace, prefix, winners)
+        finally:
+            con.close()
+    if write_con is not None:
+        _scan_namespace_con(write_con, write_name, namespace, prefix, winners)
+    live = {}
+    latest_ts = {}
+    for key, (_, is_tombstone, value, updated_at) in winners.items():
+        latest_ts[key] = updated_at
+        if not is_tombstone:
+            live[key] = value
+    return live, latest_ts
+
+
+def sha256_text(text):
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def denied(deny, key):
+    return bool(deny) and key.startswith(tuple(deny))
+
+
+def apply_writes(other_paths, con, write_name, writes, use_tombstones):
+    """Apply sets and deletes inside an active transaction on con."""
+    counts = {"sets": 0, "deletes": 0}
+    seen_ts = {}
+    for entry in writes:
+        ns = entry["namespace"]
+        key = entry["key"]
+        pair = (ns, key)
+        if pair in seen_ts:
+            prev_ts = seen_ts[pair]
+        else:
+            _, prev_ts = merged_key_state(other_paths, con, write_name, ns, key)
+        ts = next_iso(prev_ts)
+        seen_ts[pair] = ts
+        if entry["op"] == "set":
+            put_live(con, ns, key, entry["value"], ts, use_tombstones)
+            counts["sets"] += 1
+        elif entry["op"] == "delete":
+            put_delete(con, ns, key, ts, use_tombstones)
+            counts["deletes"] += 1
+        else:
+            con.rollback()
+            raise SystemExit("unknown write op: %r" % entry["op"])
+    return counts
+
+
+def apply_if(other_paths, con, write_name, checks, writes, use_tombstones):
+    """All of the writes (sets and deletes, any namespace) land in ONE transaction, and only if every
+    check still holds against the merged view: a check names (namespace, key) and either expect_sha256
+    (the stored value still hashes to it) or expect_absent. BEGIN IMMEDIATE takes the write lock before
+    the first read, so no other local process changes a checked key between the compare and the writes.
+    A failed check rolls everything back and replies {stale: true}."""
+    con.execute("BEGIN IMMEDIATE")
+    for check in checks:
+        val, _ = merged_key_state(other_paths, con, write_name, check["namespace"], check["key"])
+        if check.get("expect_absent"):
+            stale = val is not None
+        else:
+            stale = val is None or sha256_text(val) != check.get("expect_sha256")
+        if stale:
+            con.rollback()
+            return {"stale": True}
+    counts = apply_writes(other_paths, con, write_name, writes, use_tombstones)
+    con.commit()
+    return {"ok": True, **counts}
+
+
+def delete_if(other_paths, con, write_name, namespace, key, expect_sha256, use_tombstones):
+    """Delete a key only if its merged value still hashes to expect_sha256, in one transaction."""
+    result = apply_if(
+        other_paths,
+        con,
+        write_name,
+        [{"namespace": namespace, "key": key, "expect_sha256": expect_sha256}],
+        [{"op": "delete", "namespace": namespace, "key": key}],
+        use_tombstones,
+    )
+    return {"stale": True} if result.get("stale") else {"ok": True, "deleted": True}
+
+
+def set_if(other_paths, con, write_name, namespace, key, value, expect_sha256, expect_absent, use_tombstones):
+    """Write only if the merged value is still the one the caller read: its
+    SHA-256 matches expect_sha256, or with expect_absent the key is absent.
+    BEGIN IMMEDIATE takes the write lock before the read, so a second local process
+    cannot write between the compare and the write."""
+    con.execute("BEGIN IMMEDIATE")
+    val, prev_ts = merged_key_state(other_paths, con, write_name, namespace, key)
+    if expect_absent:
+        stale = val is not None
+    else:
+        stale = val is None or sha256_text(val) != expect_sha256
+    if stale:
+        con.rollback()
+        return {"stale": True}
+    put_live(con, namespace, key, value, next_iso(prev_ts), use_tombstones)
+    con.commit()
+    return {"ok": True, "sha256": sha256_text(value)}
+
+
+def merge_ids_value(current_raw, key, add, drop_prefix, line_no):
+    current = []
+    if current_raw is not None:
+        try:
+            current = json.loads(current_raw)
         except ValueError:
             raise SystemExit("line %d: merge target %r does not hold JSON" % (line_no, key))
         if not isinstance(current, list) or any(not isinstance(x, str) for x in current):
@@ -16291,92 +16646,10 @@ def merge_ids(con, namespace, key, add, drop_prefix, line_no):
         if item not in seen:
             kept.append(item)
             seen.add(item)
-    if kept:
-        con.execute(
-            UPSERT,
-            (namespace, key, json.dumps(kept, ensure_ascii=False, separators=(",", ":")), now_iso()),
-        )
-    else:
-        con.execute("DELETE FROM kv_store WHERE namespace = ? AND key = ?", (namespace, key))
+    return kept
 
 
-def namespace_rows(con, namespace):
-    return dict(con.execute("SELECT key, value FROM kv_store WHERE namespace = ?", (namespace,)))
-
-
-def sha256_text(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def denied(deny, key):
-    return bool(deny) and key.startswith(tuple(deny))
-
-
-def apply_if(con, checks, writes):
-    """All of the writes (sets and deletes, any namespace) land in ONE transaction, and only if every
-    check still holds: a check names (namespace, key) and either expect_sha256 (the stored value
-    still hashes to it) or expect_absent. BEGIN IMMEDIATE takes the write lock before the first read,
-    so no other process changes a checked key between the compare and the writes. A failed check
-    rolls everything back and replies {stale: true}."""
-    con.execute("BEGIN IMMEDIATE")
-    for check in checks:
-        row = con.execute(
-            "SELECT value FROM kv_store WHERE namespace = ? AND key = ?", (check["namespace"], check["key"])
-        ).fetchone()
-        if check.get("expect_absent"):
-            stale = row is not None
-        else:
-            stale = row is None or sha256_text(row[0]) != check.get("expect_sha256")
-        if stale:
-            con.rollback()
-            return {"stale": True}
-    counts = {"sets": 0, "deletes": 0}
-    for entry in writes:
-        if entry["op"] == "set":
-            con.execute(UPSERT, (entry["namespace"], entry["key"], entry["value"], now_iso()))
-            counts["sets"] += 1
-        elif entry["op"] == "delete":
-            con.execute("DELETE FROM kv_store WHERE namespace = ? AND key = ?", (entry["namespace"], entry["key"]))
-            counts["deletes"] += 1
-        else:
-            con.rollback()
-            raise SystemExit("unknown write op: %r" % entry["op"])
-    con.commit()
-    return {"ok": True, **counts}
-
-
-def delete_if(con, namespace, key, expect_sha256):
-    """Delete a key only if its stored value still hashes to expect_sha256, in one transaction."""
-    result = apply_if(
-        con,
-        [{"namespace": namespace, "key": key, "expect_sha256": expect_sha256}],
-        [{"op": "delete", "namespace": namespace, "key": key}],
-    )
-    return {"stale": True} if result.get("stale") else {"ok": True, "deleted": True}
-
-
-def set_if(con, namespace, key, value, expect_sha256, expect_absent):
-    """Write only if the stored value is still the one the caller read: its
-    SHA-256 matches expect_sha256, or with expect_absent the key is absent.
-    BEGIN IMMEDIATE takes the write lock before the read, so a second process
-    cannot write between the compare and the write."""
-    con.execute("BEGIN IMMEDIATE")
-    row = con.execute(
-        "SELECT value FROM kv_store WHERE namespace = ? AND key = ?", (namespace, key)
-    ).fetchone()
-    if expect_absent:
-        stale = row is not None
-    else:
-        stale = row is None or sha256_text(row[0]) != expect_sha256
-    if stale:
-        con.rollback()
-        return {"stale": True}
-    con.execute(UPSERT, (namespace, key, value, now_iso()))
-    con.commit()
-    return {"ok": True, "sha256": sha256_text(value)}
-
-
-def bulk_apply(con, namespace, path, expect, deny=()):
+def bulk_apply(other_paths, con, write_name, namespace, path, expect, use_tombstones, deny=()):
     """Apply a whole JSONL file of writes to one namespace in ONE transaction.
     Reading the file here rather than through tool arguments is what makes a
     58k-row import possible; one transaction is what makes it one process
@@ -16391,7 +16664,8 @@ def bulk_apply(con, namespace, path, expect, deny=()):
     with open(path, "rb") as fh:
         data = fh.read()
     con.execute("BEGIN IMMEDIATE")
-    before = namespace_rows(con, namespace)
+    before, latest_ts = merged_namespace_state(other_paths, con, write_name, namespace)
+    after = dict(before)
     counts = {"lines": 0, "sets": 0, "deletes": 0, "merges": 0, "deleted_by_prefix": 0}
     with io.TextIOWrapper(io.BytesIO(data), encoding="utf-8") as fh:
         for line_no, raw in enumerate(fh, 1):
@@ -16405,33 +16679,50 @@ def bulk_apply(con, namespace, path, expect, deny=()):
             counts["lines"] += 1
             op = entry.get("op")
             if op == "set":
-                con.execute(UPSERT, (namespace, entry["key"], entry["value"], now_iso()))
+                key = entry["key"]
+                val = entry["value"]
+                ts = next_iso(latest_ts.get(key))
+                put_live(con, namespace, key, val, ts, use_tombstones)
+                latest_ts[key] = ts
+                after[key] = val
                 counts["sets"] += 1
             elif op == "delete":
-                con.execute(
-                    "DELETE FROM kv_store WHERE namespace = ? AND key = ?",
-                    (namespace, entry["key"]),
-                )
+                key = entry["key"]
+                ts = next_iso(latest_ts.get(key))
+                put_delete(con, namespace, key, ts, use_tombstones)
+                latest_ts[key] = ts
+                after.pop(key, None)
                 counts["deletes"] += 1
             elif op == "delete_prefix":
-                cur = con.execute(
-                    "DELETE FROM kv_store WHERE namespace = ? AND key LIKE ? ESCAPE '\\'",
-                    (namespace, escape_like(entry["prefix"]) + "%"),
-                )
-                counts["deleted_by_prefix"] += cur.rowcount
+                prefix = entry["prefix"]
+                matching = [k for k in list(after.keys()) if k.startswith(prefix)]
+                for key in matching:
+                    ts = next_iso(latest_ts.get(key))
+                    put_delete(con, namespace, key, ts, use_tombstones)
+                    latest_ts[key] = ts
+                    del after[key]
+                counts["deleted_by_prefix"] += len(matching)
             elif op == "merge":
-                merge_ids(
-                    con,
-                    namespace,
-                    entry["key"],
+                key = entry["key"]
+                kept = merge_ids_value(
+                    after.get(key),
+                    key,
                     entry.get("add") or [],
                     entry.get("drop_prefix") or "",
                     line_no,
                 )
+                ts = next_iso(latest_ts.get(key))
+                if kept:
+                    val = json.dumps(kept, ensure_ascii=False, separators=(",", ":"))
+                    put_live(con, namespace, key, val, ts, use_tombstones)
+                    after[key] = val
+                else:
+                    put_delete(con, namespace, key, ts, use_tombstones)
+                    after.pop(key, None)
+                latest_ts[key] = ts
                 counts["merges"] += 1
             else:
                 raise SystemExit("line %d has unknown op %r" % (line_no, op))
-    after = namespace_rows(con, namespace)
     touched = sorted(
         key for key in set(before) | set(after)
         if denied(deny, key) and before.get(key) != after.get(key)
@@ -16454,15 +16745,13 @@ def bulk_apply(con, namespace, path, expect, deny=()):
     return {**counts, **effect, "applied": expect is not None}
 
 
-def export(con, namespace, prefix, path, deny=()):
+def export(paths, namespace, prefix, path, deny=()):
     """The read twin of bulk_apply: write every key under prefix to a JSONL
     file of bulk_apply "set" lines, sorted by key, so an export re-applies as
     it stands. The rows go to a file the caller named, never back through tool
     output. A key under a deny prefix refuses the export before the file is opened."""
-    rows = con.execute(
-        "SELECT key, value FROM kv_store WHERE namespace = ? AND key LIKE ? ESCAPE '\\' ORDER BY key",
-        (namespace, escape_like(prefix) + "%"),
-    ).fetchall()
+    live, _ = merged_namespace_state(paths, None, "", namespace, prefix)
+    rows = sorted(live.items())
     touched = [key for key, _ in rows if denied(deny, key)]
     if touched:
         return {"denied": touched}
@@ -16478,95 +16767,103 @@ def export(con, namespace, prefix, path, deny=()):
     return {"items": items, "path": path}
 
 
-def dump(con, namespaces):
+def dump(paths, namespaces):
     out = {}
     for namespace in namespaces:
-        rows = con.execute(
-            "SELECT key, value FROM kv_store WHERE namespace = ? ORDER BY key", (namespace,)
-        ).fetchall()
-        out[namespace] = [{"key": k, "value": v} for k, v in rows]
+        live, _ = merged_namespace_state(paths, None, "", namespace)
+        out[namespace] = [{"key": k, "value": v} for k, v in sorted(live.items())]
     return {"namespaces": out}
 
 
-def apply(con, writes):
+def apply(other_paths, con, write_name, writes, use_tombstones):
     """Sets and deletes across namespaces in ONE transaction: all land or none."""
-    counts = {"sets": 0, "deletes": 0}
-    for entry in writes:
-        if entry["op"] == "set":
-            con.execute(UPSERT, (entry["namespace"], entry["key"], entry["value"], now_iso()))
-            counts["sets"] += 1
-        elif entry["op"] == "delete":
-            con.execute(
-                "DELETE FROM kv_store WHERE namespace = ? AND key = ?", (entry["namespace"], entry["key"])
-            )
-            counts["deletes"] += 1
-        else:
-            raise SystemExit("unknown write op: %r" % entry["op"])
+    con.execute("BEGIN IMMEDIATE")
+    counts = apply_writes(other_paths, con, write_name, writes, use_tombstones)
     con.commit()
     return counts
 
 
 def main():
     req = json.load(sys.stdin)
+    op = req["op"]
+    db_path = req["db_path"]
+    device_id = req.get("device_id") or None
+    write_path = resolve_write_path(db_path, device_id)
+    existing_paths = read_db_paths(db_path)
+
     # A placeholder still arriving is never opened; a write never lands in one copy of a split
     # store (sync-guard.ts). A read of a split store still works.
-    refuse_not_downloaded(req["db_path"])
-    if req["op"] not in READ_OPS:
-        refuse_split_copies(req["db_path"], os.path.basename(req["db_path"]))
+    for p in existing_paths:
+        refuse_not_downloaded(p)
+    if os.path.abspath(write_path) not in {os.path.abspath(p) for p in existing_paths}:
+        refuse_not_downloaded(write_path)
+    if op not in READ_OPS:
+        refuse_split_copies(write_path, os.path.basename(write_path))
+
     # exclusive: the caller keeps nothing but kv_store in this file, so a file
     # holding any other table is refused before it is touched.
-    if req.get("exclusive") and other_tables(req["db_path"]):
+    if req.get("exclusive") and any(other_tables(p) for p in existing_paths):
         return {"other_tables": True}
-    con = connect(req["db_path"])
-    try:
-        op = req["op"]
+
+    if op in READ_OPS:
         if op == "dump":
-            return dump(con, req["namespaces"])
-        if op == "apply":
-            return apply(con, req["writes"])
-        if op == "apply_if":
-            return apply_if(con, req["checks"], req["writes"])
+            return dump(existing_paths, req["namespaces"])
         namespace = req["namespace"]
         if op == "get":
-            row = con.execute(
-                "SELECT value FROM kv_store WHERE namespace = ? AND key = ?",
-                (namespace, req["key"]),
-            ).fetchone()
-            return {"value": row[0] if row else None}
+            val, _ = merged_key_state(existing_paths, None, "", namespace, req["key"])
+            return {"value": val}
+        if op == "list":
+            prefix = req.get("prefix") or ""
+            live, _ = merged_namespace_state(existing_paths, None, "", namespace, prefix)
+            return {"items": [{"key": k, "value": v} for k, v in sorted(live.items())]}
+        if op == "export":
+            deny = req.get("deny_prefixes") or ([req["deny_prefix"]] if req.get("deny_prefix") else [])
+            return export(existing_paths, namespace, req.get("prefix") or "", req["path"], deny)
+        raise SystemExit("unknown op: %s" % op)
+
+    if op == "init":
+        con = connect(write_path)
+        con.close()
+        return {"ok": True}
+
+    use_tombstones = bool(device_id) or os.path.isdir(store_dir(db_path))
+    write_abs = os.path.abspath(write_path)
+    other_paths = [p for p in existing_paths if os.path.abspath(p) != write_abs]
+    write_name = os.path.basename(write_path)
+
+    con = connect(write_path)
+    try:
+        if op == "apply":
+            return apply(other_paths, con, write_name, req["writes"], use_tombstones)
+        if op == "apply_if":
+            return apply_if(other_paths, con, write_name, req["checks"], req["writes"], use_tombstones)
+        namespace = req["namespace"]
         if op == "set":
-            con.execute(UPSERT, (namespace, req["key"], req["value"], now_iso()))
+            con.execute("BEGIN IMMEDIATE")
+            _, prev_ts = merged_key_state(other_paths, con, write_name, namespace, req["key"])
+            put_live(con, namespace, req["key"], req["value"], next_iso(prev_ts), use_tombstones)
             con.commit()
             return {"ok": True}
         if op == "set_if":
             return set_if(
-                con, namespace, req["key"], req["value"],
-                req.get("expect_sha256"), bool(req.get("expect_absent")),
+                other_paths, con, write_name, namespace, req["key"], req["value"],
+                req.get("expect_sha256"), bool(req.get("expect_absent")), use_tombstones,
             )
-        if op == "list":
-            prefix = req.get("prefix") or ""
-            rows = con.execute(
-                "SELECT key, value FROM kv_store WHERE namespace = ? AND key LIKE ? ESCAPE '\\' ORDER BY key",
-                (namespace, escape_like(prefix) + "%"),
-            ).fetchall()
-            return {"items": [{"key": k, "value": v} for k, v in rows]}
         deny = req.get("deny_prefixes") or ([req["deny_prefix"]] if req.get("deny_prefix") else [])
         if op == "delete_if":
             if denied(deny, req["key"]):
                 return {"denied": [req["key"]]}
-            return delete_if(con, namespace, req["key"], req["expect_sha256"])
+            return delete_if(other_paths, con, write_name, namespace, req["key"], req["expect_sha256"], use_tombstones)
         if op == "delete":
             if denied(deny, req["key"]):
                 return {"denied": [req["key"]]}
-            cur = con.execute(
-                "DELETE FROM kv_store WHERE namespace = ? AND key = ?",
-                (namespace, req["key"]),
-            )
+            con.execute("BEGIN IMMEDIATE")
+            val, prev_ts = merged_key_state(other_paths, con, write_name, namespace, req["key"])
+            put_delete(con, namespace, req["key"], next_iso(prev_ts), use_tombstones)
             con.commit()
-            return {"ok": True, "deleted": cur.rowcount > 0}
+            return {"ok": True, "deleted": val is not None}
         if op == "bulk_apply":
-            return bulk_apply(con, namespace, req["path"], req.get("expect"), deny)
-        if op == "export":
-            return export(con, namespace, req.get("prefix") or "", req["path"], deny)
+            return bulk_apply(other_paths, con, write_name, namespace, req["path"], req.get("expect"), use_tombstones, deny)
         raise SystemExit("unknown op: %s" % op)
     finally:
         con.close()
@@ -16592,58 +16889,7 @@ function runKv(request, options) {
 }
 
 // src/practice/matter-data-root.ts
-import { existsSync as existsSync3, readFileSync } from "node:fs";
-
-// src/config-path.ts
-import { copyFileSync, existsSync as existsSync2, mkdirSync, readdirSync as readdirSync2 } from "node:fs";
-import { homedir } from "node:os";
-import { join as join3 } from "node:path";
-var CONFIG_FILE = "probanda.json";
-var LEGACY_CONFIG_FILE = "coclerk.json";
-var CONFIG_FOLDER = "Probanda";
-var LEGACY_CONFIG_FOLDER = "Coclerk";
-function override(env) {
-  const named = env.COCLERK_CONFIG_PATH;
-  if (!named) return void 0;
-  if (!existsSync2(named)) {
-    throw new ValidationError(
-      `COCLERK_CONFIG_PATH names ${named}, which does not exist. Create it, or unset the variable to read the live ${CONFIG_FILE}.`
-    );
-  }
-  return named;
-}
-function roaming(env) {
-  return env.APPDATA || join3(homedir(), "AppData", "Roaming");
-}
-function migrate(env) {
-  const folder = join3(roaming(env), CONFIG_FOLDER);
-  const target = join3(folder, CONFIG_FILE);
-  if (existsSync2(target)) return;
-  const legacyFolder = join3(roaming(env), LEGACY_CONFIG_FOLDER);
-  const source = [CONFIG_FILE, LEGACY_CONFIG_FILE].map((file2) => join3(legacyFolder, file2)).find((path) => existsSync2(path));
-  if (!source) return;
-  try {
-    mkdirSync(folder, { recursive: true });
-    for (const entry of readdirSync2(legacyFolder, { withFileTypes: true })) {
-      if (!entry.isFile() || entry.name === CONFIG_FILE || entry.name === LEGACY_CONFIG_FILE) continue;
-      const to = join3(folder, entry.name);
-      if (!existsSync2(to)) copyFileSync(join3(legacyFolder, entry.name), to);
-    }
-    copyFileSync(source, target);
-  } catch (err) {
-    throw new ValidationError(
-      `Could not copy the settings in ${legacyFolder} to ${folder}: ${err.message}. Nothing in ${legacyFolder} was changed.`
-    );
-  }
-}
-function configPath(env) {
-  const named = override(env);
-  if (named) return named;
-  migrate(env);
-  return join3(roaming(env), CONFIG_FOLDER, CONFIG_FILE);
-}
-
-// src/practice/matter-data-root.ts
+import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
 var CONFIG_STATUS_HINT = "Call practice_data__config_status to see what is missing and the candidate root.";
 function resolveCaseDataRoot(env = process.env, fallback) {
   const configFile = configPath(env);
@@ -16656,7 +16902,7 @@ function resolveCaseDataRoot(env = process.env, fallback) {
   }
   let root;
   try {
-    root = JSON.parse(readFileSync(configFile, "utf-8")).case_data_root;
+    root = JSON.parse(readFileSync2(configFile, "utf-8")).case_data_root;
   } catch (err) {
     throw new ValidationError(`${configFile} is not valid JSON: ${err.message}`);
   }
@@ -16697,7 +16943,8 @@ function timePipelineTimeoutMs(op, env = process.env) {
 }
 var KILLED_WRITE_ADVICE = "The write may already have committed: verify it by reading it back before retrying (/time-pipeline-data Conventions).";
 function runHelper(request, env) {
-  return runKv(request, {
+  const device_id = request.device_id ?? deviceIdentity(env).device_id ?? void 0;
+  return runKv({ ...request, device_id }, {
     label: "time-pipeline sqlite helper",
     env,
     timeoutMs: timePipelineTimeoutMs(request.op, env),
@@ -16814,8 +17061,8 @@ function timePipelineExport(namespace, prefix, path, env = process.env) {
 
 // src/time-pipeline/review-date.ts
 import { randomUUID } from "node:crypto";
-import { existsSync as existsSync4, mkdirSync as mkdirSync2, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync as existsSync4, mkdirSync as mkdirSync3, readFileSync as readFileSync3, writeFileSync as writeFileSync3 } from "node:fs";
+import { dirname as dirname2, resolve } from "node:path";
 
 // src/time-review/fingerprint.ts
 import { createHash as createHash3 } from "node:crypto";
@@ -17155,15 +17402,15 @@ function reviewDateExport(fromIn, toIn, outPath, seams = {}) {
   const lines = [...judgedOrClaimed(seams).values()].filter((r) => r.judged_at && r.date >= from && r.date <= to).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map((r) => JSON.stringify({ date: r.date, judged_at: r.judged_at }) + "\n");
   const text3 = lines.join("");
   const path = resolve(outPath);
-  mkdirSync2(dirname(path), { recursive: true });
-  writeFileSync2(path, text3, "utf-8");
+  mkdirSync3(dirname2(path), { recursive: true });
+  writeFileSync3(path, text3, "utf-8");
   return { path, count: lines.length, sha256: valueSha256(text3) };
 }
 function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
   if (judgedBy.trim() === "") throw new ValidationError("review_date__import_file: judged_by must name who judged the dates");
   if (!existsSync4(path)) throw new ValidationError(`review_date__import_file: ${path} not found`);
   const marks = /* @__PURE__ */ new Map();
-  readFileSync2(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
+  readFileSync3(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
     if (raw.trim() === "") return;
     let line;
     try {
@@ -17196,8 +17443,8 @@ function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
 }
 
 // src/time-review/export.ts
-import { mkdirSync as mkdirSync3, writeFileSync as writeFileSync3 } from "node:fs";
-import { dirname as dirname2, resolve as resolve2 } from "node:path";
+import { mkdirSync as mkdirSync4, writeFileSync as writeFileSync4 } from "node:fs";
+import { dirname as dirname3, resolve as resolve2 } from "node:path";
 
 // src/time-review/act.ts
 var ACTOR = "practitioner";
@@ -17308,8 +17555,8 @@ function timeReviewExportBlocks(fromIn, toIn, outPath, seams = {}) {
   });
   const text3 = JSON.stringify({ from, to, days }, null, 2) + "\n";
   const path = resolve2(outPath);
-  mkdirSync3(dirname2(path), { recursive: true });
-  writeFileSync3(path, text3, "utf-8");
+  mkdirSync4(dirname3(path), { recursive: true });
+  writeFileSync4(path, text3, "utf-8");
   return { path, days: days.length, blocks: days.reduce((n, d) => n + d.blocks.length, 0), sha256: valueSha256(text3) };
 }
 
@@ -18011,26 +18258,26 @@ function markIssued(idsIn, invoiceIn, seams = {}) {
 }
 
 // src/time-review/server.ts
-import { randomBytes as randomBytes3 } from "node:crypto";
+import { randomBytes as randomBytes4 } from "node:crypto";
 import { existsSync as existsSync8, realpathSync, statSync as statSync3 } from "node:fs";
 import { win32 as pathWin32 } from "node:path";
 
 // src/repo-root.ts
-import { existsSync as existsSync5, readFileSync as readFileSync3, readdirSync as readdirSync3, statSync } from "node:fs";
-import { basename, dirname as dirname3, join as join5, resolve as resolve3 } from "node:path";
+import { existsSync as existsSync5, readFileSync as readFileSync4, readdirSync as readdirSync3, statSync } from "node:fs";
+import { basename, dirname as dirname4, join as join5, resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
 var CHECKOUT_LAYOUTS = [
   { skills: join5("source", "skills"), marker: join5("source", "lawyer", "mcp") },
   { skills: join5(".claude", "skills"), marker: join5(".claude", "skills", "plugin-packager") }
 ];
-var SELF_DIR = dirname3(fileURLToPath(import.meta.url));
+var SELF_DIR = dirname4(fileURLToPath(import.meta.url));
 var INSTALL_ROOT = resolve3(SELF_DIR, "..", "..");
 function pluginVersion(installRoot = INSTALL_ROOT) {
   return pluginManifest(installRoot).version;
 }
 function pluginManifest(installRoot) {
   try {
-    const manifest = JSON.parse(readFileSync3(join5(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
+    const manifest = JSON.parse(readFileSync4(join5(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
     return {
       name: typeof manifest?.name === "string" ? manifest.name : null,
       version: typeof manifest?.version === "string" ? manifest.version : null
@@ -18041,27 +18288,27 @@ function pluginManifest(installRoot) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "440ad54d97e3";
+var BUILD_STAMP = false ? null : "2cac5f46772e";
 
 // src/local-page/links.ts
-import { mkdirSync as mkdirSync5, readdirSync as readdirSync4, readFileSync as readFileSync5, renameSync, statSync as statSync2, unlinkSync as unlinkSync3, writeFileSync as writeFileSync5 } from "node:fs";
-import { dirname as dirname5, join as join7 } from "node:path";
+import { mkdirSync as mkdirSync6, readdirSync as readdirSync4, readFileSync as readFileSync6, renameSync as renameSync2, statSync as statSync2, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
+import { dirname as dirname6, join as join7 } from "node:path";
 
 // src/local-page/token.ts
-import { createHmac, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
-import { existsSync as existsSync6, linkSync as linkSync2, mkdirSync as mkdirSync4, readFileSync as readFileSync4, unlinkSync as unlinkSync2, writeFileSync as writeFileSync4 } from "node:fs";
-import { dirname as dirname4, join as join6 } from "node:path";
+import { createHmac, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
+import { existsSync as existsSync6, linkSync as linkSync2, mkdirSync as mkdirSync5, readFileSync as readFileSync5, unlinkSync as unlinkSync2, writeFileSync as writeFileSync5 } from "node:fs";
+import { dirname as dirname5, join as join6 } from "node:path";
 var SECRET_FILE = "page-api.secret";
 var SECRET_BYTES = 32;
 function secretPath(env) {
-  return join6(dirname4(configPath(env)), SECRET_FILE);
+  return join6(dirname5(configPath(env)), SECRET_FILE);
 }
 function deviceSecret(env) {
   const path = secretPath(env);
   if (!existsSync6(path)) {
-    mkdirSync4(dirname4(path), { recursive: true });
-    const temp = `${path}.${process.pid}.${randomBytes2(6).toString("hex")}.tmp`;
-    writeFileSync4(temp, randomBytes2(SECRET_BYTES), { flag: "wx" });
+    mkdirSync5(dirname5(path), { recursive: true });
+    const temp = `${path}.${process.pid}.${randomBytes3(6).toString("hex")}.tmp`;
+    writeFileSync5(temp, randomBytes3(SECRET_BYTES), { flag: "wx" });
     try {
       linkSync2(temp, path);
     } catch (err) {
@@ -18070,7 +18317,7 @@ function deviceSecret(env) {
       unlinkSync2(temp);
     }
   }
-  const secret = readFileSync4(path);
+  const secret = readFileSync5(path);
   if (secret.length !== SECRET_BYTES) throw new Error(`${path} holds ${secret.length} bytes, not ${SECRET_BYTES}; delete it and re-render the page`);
   return secret;
 }
@@ -18088,7 +18335,7 @@ var LINKS_DIR = "page-links";
 var ID_RE = /^[A-Za-z0-9_-]{32}$/;
 var MAX_AGE_MS = 30 * 24 * 3600 * 1e3;
 function linksDir(env) {
-  return join7(dirname5(configPath(env)), LINKS_DIR);
+  return join7(dirname6(configPath(env)), LINKS_DIR);
 }
 function linkId(kind, target, env) {
   return deviceHmac(`link
@@ -18098,17 +18345,17 @@ ${target}`, env).subarray(0, 24).toString("base64url");
 function deviceLink(kind, target, env) {
   const id = linkId(kind, target, env);
   const dir = linksDir(env);
-  mkdirSync5(dir, { recursive: true });
+  mkdirSync6(dir, { recursive: true });
   const record2 = { kind, target, created_at: (/* @__PURE__ */ new Date()).toISOString() };
   const path = join7(dir, `${id}.json`);
   const temp = `${path}.${process.pid}.tmp`;
-  writeFileSync5(temp, JSON.stringify(record2));
-  renameSync(temp, path);
+  writeFileSync6(temp, JSON.stringify(record2));
+  renameSync2(temp, path);
   return id;
 }
 function readRecord(path) {
   try {
-    const record2 = JSON.parse(readFileSync5(path, "utf-8"));
+    const record2 = JSON.parse(readFileSync6(path, "utf-8"));
     return typeof record2?.kind === "string" && typeof record2.target === "string" ? record2 : null;
   } catch {
     return null;
@@ -18158,7 +18405,7 @@ function sweepLinks(env, now = Date.now()) {
 import { createServer, get } from "node:http";
 
 // src/local-page/ports.ts
-import { existsSync as existsSync7, readFileSync as readFileSync6 } from "node:fs";
+import { existsSync as existsSync7, readFileSync as readFileSync7 } from "node:fs";
 var DEFAULT_PAGE_PORTS = { lawyer: 47615, "file-manager": 47616, timekeeping: 47617 };
 var PagePortError = class extends Error {
   constructor(message, code) {
@@ -18171,7 +18418,7 @@ var isPort = (value) => typeof value === "number" && Number.isInteger(value) && 
 function pagePort(bundle, env) {
   const path = configPath(env);
   if (!existsSync7(path)) return DEFAULT_PAGE_PORTS[bundle];
-  const config2 = JSON.parse(readFileSync6(path, "utf-8"));
+  const config2 = JSON.parse(readFileSync7(path, "utf-8"));
   const ports = config2?.page_ports;
   if (ports !== void 0 && ports !== null) {
     if (typeof ports !== "object" || Array.isArray(ports)) {
@@ -18452,7 +18699,7 @@ async function serveReviewPage(screensDirIn, env = process.env, writeBackIn = tr
   const warning = pages.holding() ? null : await holderWarning(port);
   dropLinks(KIND, () => true, env);
   clearClicks(env);
-  const target = { screens_dir: screens, serve: randomBytes3(9).toString("base64url"), ...writeBackIn === false ? { write_back: false } : {} };
+  const target = { screens_dir: screens, serve: randomBytes4(9).toString("base64url"), ...writeBackIn === false ? { write_back: false } : {} };
   const id = deviceLink(KIND, JSON.stringify(target), env);
   const served = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadReviewModel({ env }).blocks.length };
   return warning ? { ...served, warning } : served;
@@ -18549,7 +18796,7 @@ async function click(id, target, req, res, env) {
     }
   }
   const clicked_at = (/* @__PURE__ */ new Date()).toISOString();
-  const key = `${CLICK_PREFIX}${clicked_at}:${randomBytes3(4).toString("hex")}`;
+  const key = `${CLICK_PREFIX}${clicked_at}:${randomBytes4(4).toString("hex")}`;
   const record2 = { kind: "page_click", link: id, act: body.act, block: made.block, blocks: made.blocks, clicked_at };
   const saved = timePipelineWriteIf(NAMESPACE, key, JSON.stringify(record2), { expect_absent: true }, env);
   if ("stale" in saved) return json(res, 409, { error: "The click could not be saved to tell the session. Click again." }, REPLY);
