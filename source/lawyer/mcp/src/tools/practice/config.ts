@@ -292,12 +292,13 @@ export async function config_set_root(
   return result;
 }
 
-// The accounting keys the import skills save (retainer-tracking, invoice-tracking), each with its type.
+// The accounting keys the import skills save (retainer-tracking, invoice-tracking, the client details import), each with its type.
 const ACCOUNTING_KEYS: Record<string, "string" | "boolean" | "object"> = {
   system: "string",
   exclude_client_names: "boolean",
   csv_mapping: "object",
   invoice_mapping: "object",
+  client_details_mapping: "object",
 };
 
 export interface ConfigSetAccountingResult {

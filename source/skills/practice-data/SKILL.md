@@ -86,6 +86,7 @@ Determine the operation the consumer asked for and call the corresponding `pract
 | contact-lookup | `practice_data__contact_lookup` | `id`, `query` or a matter ref; local and offline; each contact with its affiliations and roles, plus `near`, the likely duplicates. With a matter ref alone, the contacts holding a role on that matter with that matter's roles: a party's counsel history |
 | contact-checks | `practice_data__contact_checks` | read only; open matters with no client role, and matter-data parties with no matter role; optional matter ref and `matter_root`; `unresolved` names what check 2 could not read |
 | merge-contact | `practice_data__merge_contact` | `keep_id`, `spare_id`; deletes no information; returns `conflicts` and writes nothing when the two differ; then `operations/contacts-backfill.md`, Fixing a duplicate found later |
+| client-details-import ("import my client details spreadsheet") | `/lawyer:client-details` | a client details export (.xlsx or CSV) into contacts and client roles, by dry run and approval; never stores client identification details |
 | contacts-backfill ("set up contacts from existing matters") | [`operations/contacts-backfill.md`](operations/contacts-backfill.md) | one-time, with approval |
 | insert-time-entry | `practice_data__insert_time_entry` | read `operations/consumer-contract.md` first |
 | set-time-entries-billable | `practice_data__set_time_entries_billable` | read `operations/consumer-contract.md` first |

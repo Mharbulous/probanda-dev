@@ -51,6 +51,7 @@ import {
   upsert_contact,
   upsert_matter_role,
 } from "./contacts.js";
+import { client_details_apply, client_details_scan } from "./client-details.js";
 import type { PracticeStore } from "../../practice/store.js";
 import { practiceToolDefinitions } from "../../schema/practice.js";
 import { defineTool, pairTools, type PairedTool } from "../../tool-list.js";
@@ -116,6 +117,8 @@ export const practiceTools = [
   practiceTool("practice_data__contact_lookup", (args, store) => contact_lookup(store, args), { read: true }),
   practiceTool("practice_data__contact_checks", (args, store) => contact_checks(store, args), { read: true }),
   practiceTool("practice_data__merge_contact", (args, store) => merge_contact(store, args)),
+  practiceTool("practice_data__client_details_scan", (args, store) => client_details_scan(store, args), { read: true }),
+  practiceTool("practice_data__client_details_apply", (args, store) => client_details_apply(store, args)),
 ];
 
 let table: Map<string, PairedTool<PracticeStore, PracticeFlags>> | undefined;
