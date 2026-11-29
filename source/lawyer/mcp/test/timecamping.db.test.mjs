@@ -45,13 +45,14 @@ test("query against a missing database fails clearly, telling the caller to migr
   );
 });
 
-test("migrate creates the database fresh at schema_version 6 with the 12 tables", async (t) => {
+test("migrate creates the database fresh at schema_version 7 with the 12 tables", async (t) => {
   const f = fixture(t);
   const result = await timecampingDataMigrate(f.env);
   assert.deepEqual(result.applied, [
     { from: 0, to: 1 }, { from: 1, to: 2 }, { from: 2, to: 3 }, { from: 3, to: 4 }, { from: 4, to: 5 }, { from: 5, to: 6 },
+    { from: 6, to: 7 },
   ]);
-  assert.equal(result.schema_version, 6);
+  assert.equal(result.schema_version, 7);
 
   const tables = timecampingDataQuery(
     "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
@@ -82,7 +83,7 @@ test("migrate is idempotent -- a second call against an already-current database
   await timecampingDataMigrate(f.env);
   const second = await timecampingDataMigrate(f.env);
   assert.deepEqual(second.applied, []);
-  assert.equal(second.schema_version, 6);
+  assert.equal(second.schema_version, 7);
 });
 
 test("migrate 2 -> 3 rewrites every evidence_chain entry to a source_row_ids list, superseded proposals included", async (t) => {
@@ -120,8 +121,8 @@ test("migrate 2 -> 3 rewrites every evidence_chain entry to a source_row_ids lis
   );
 
   const result = await timecampingDataMigrate(f.env);
-  assert.deepEqual(result.applied, [{ from: 2, to: 3 }, { from: 3, to: 4 }, { from: 4, to: 5 }, { from: 5, to: 6 }]);
-  assert.equal(result.schema_version, 6);
+  assert.deepEqual(result.applied, [{ from: 2, to: 3 }, { from: 3, to: 4 }, { from: 4, to: 5 }, { from: 5, to: 6 }, { from: 6, to: 7 }]);
+  assert.equal(result.schema_version, 7);
 
   const rows = timecampingDataQuery("SELECT status, evidence_chain FROM proposals ORDER BY id", undefined, f.env).rows;
   assert.deepEqual(
@@ -157,8 +158,8 @@ test("migrate 3 -> 4 adds proposals.entered_by_hand_at, NULL on every existing p
   );
 
   const result = await timecampingDataMigrate(f.env);
-  assert.deepEqual(result.applied, [{ from: 3, to: 4 }, { from: 4, to: 5 }, { from: 5, to: 6 }]);
-  assert.equal(result.schema_version, 6);
+  assert.deepEqual(result.applied, [{ from: 3, to: 4 }, { from: 4, to: 5 }, { from: 5, to: 6 }, { from: 6, to: 7 }]);
+  assert.equal(result.schema_version, 7);
   const rows = timecampingDataQuery("SELECT status, written_back, entered_by_hand_at FROM proposals", undefined, f.env).rows;
   assert.deepEqual(rows, [{ status: "pending", written_back: 0, entered_by_hand_at: null }]);
 });
@@ -178,8 +179,8 @@ test("migrate 4 -> 5 adds icloud_events and leaves a v4 database's rows intact",
   );
 
   const result = await timecampingDataMigrate(f.env);
-  assert.deepEqual(result.applied, [{ from: 4, to: 5 }, { from: 5, to: 6 }]);
-  assert.equal(result.schema_version, 6);
+  assert.deepEqual(result.applied, [{ from: 4, to: 5 }, { from: 5, to: 6 }, { from: 6, to: 7 }]);
+  assert.equal(result.schema_version, 7);
   const rows = timecampingDataQuery(
     `SELECT source_name, status FROM source_fetch_log
      UNION ALL SELECT 'icloud_events rows', COUNT(*) FROM icloud_events`,
@@ -211,8 +212,8 @@ test("migrate 5 -> 6 adds sent_mail and leaves a v5 database's rows intact", asy
   );
 
   const result = await timecampingDataMigrate(f.env);
-  assert.deepEqual(result.applied, [{ from: 5, to: 6 }]);
-  assert.equal(result.schema_version, 6);
+  assert.deepEqual(result.applied, [{ from: 5, to: 6 }, { from: 6, to: 7 }]);
+  assert.equal(result.schema_version, 7);
   const rows = timecampingDataQuery(
     `SELECT source_name AS k, status AS v FROM source_fetch_log
      UNION ALL SELECT native_id, title FROM icloud_events
@@ -225,6 +226,30 @@ test("migrate 5 -> 6 adds sent_mail and leaves a v5 database's rows intact", asy
     { k: "E1_2026-09-01", v: "Call with Jesse" },
     { k: "sent_mail rows", v: 0 },
   ]);
+});
+
+test("migrate 6 -> 7 adds the capture's matter signal columns, NULL on a v6 database's captures", async (t) => {
+  const f = fixture(t);
+  const res = spawnSync(
+    process.env.COCLERK_PYTHON || "python",
+    ["-c", "import sys, migrate_engine as m; m.migrate(sys.argv[1], 6)", resolveTimecampingDbPath(f.env)],
+    { encoding: "utf-8", env: { ...f.env, PYTHONPATH: timecampingDataMigrateScriptsDir(f.env) } }
+  );
+  assert.equal(res.status, 0, res.stderr);
+  await timecampingDataExecute(
+    `INSERT INTO syncopaid_captures (native_id, captured_at, local_date, window_title, fetched_at)
+     VALUES ('2026-09-01T16:06:00Z', '2026-09-01T16:06:00Z', '2026-09-01', 'Inbox', '2026-09-02T00:00:00Z');`,
+    f.env
+  );
+
+  const result = await timecampingDataMigrate(f.env);
+  assert.deepEqual(result.applied, [{ from: 6, to: 7 }]);
+  const rows = timecampingDataQuery(
+    "SELECT window_title, syncopaid_matter_state, syncopaid_matter_candidates FROM syncopaid_captures",
+    undefined,
+    f.env
+  ).rows;
+  assert.deepEqual(rows, [{ window_title: "Inbox", syncopaid_matter_state: null, syncopaid_matter_candidates: null }]);
 });
 
 test("a successful migrate keeps only the copy taken before its first hop, never a labelled one", async (t) => {
@@ -241,7 +266,7 @@ test("a successful migrate keeps only the copy taken before its first hop, never
 
   const result = await timecampingDataMigrate(f.env);
 
-  assert.deepEqual(result.applied, [{ from: 5, to: 6 }]);
+  assert.deepEqual(result.applied, [{ from: 5, to: 6 }, { from: 6, to: 7 }]);
   assert.equal(result.warnings, undefined);
   const left = readdirSync(dir).filter((n) => n.startsWith("timecamping.db.")).sort();
   assert.equal(left.length, 2, `left: ${left}`);

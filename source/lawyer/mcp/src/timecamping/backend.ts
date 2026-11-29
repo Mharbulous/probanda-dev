@@ -2,8 +2,8 @@
 // over a single, fixed, per-practitioner SQLite file (issue #430), mirroring
 // plugins/litigation/mcp/src/submission/backend.ts's query/execute staging
 // discipline but resolving its path server-side like practice.db and
-// time_pipeline.db (single-file, not per-matter) -- see timecamping/backend.ts's
-// resolveTimecampingDbPath below, which mirrors resolveTimePipelineDbPath
+// time_pipeline.db (single-file, not per-matter) -- see ../timecamping-db-path.ts's
+// resolveTimecampingDbPath, which mirrors resolveTimePipelineDbPath
 // exactly. Reached through the host Python `sqlite3` module (the ratified
 // CLAUDE.md exception: shelling out to host Python keeps the Node >=20 pin
 // and adds no node:sqlite dependency or build step).
@@ -25,9 +25,7 @@
 // live file directly with mode=ro -- the drafting-data precedent, since the
 // staging discipline binds writes, not reads.
 
-import { join } from "node:path";
-
-import { resolveCaseDataRoot } from "../practice/backend.js";
+import { resolveTimecampingDbPath } from "../timecamping-db-path.js";
 import { pythonDriverFile } from "../python-driver.js";
 import { runPythonDriver } from "../python-spawn.js";
 import { EXECUTE_TIMEOUT_MS, pythonTimeoutMs, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from "../python-timeout.js";
@@ -35,15 +33,7 @@ import { stagedStorePython } from "../staged-store.js";
 import { SYNC_GUARD_PY } from "../sync-guard.js";
 import { acquireDataLock } from "./lock.js";
 
-// COCLERK_TIMECAMPING_DB_PATH is a full-path test override, mirroring
-// COCLERK_TIME_PIPELINE_DB_PATH; otherwise the file sits alongside
-// practice.db and time_pipeline.db under the same case_data_root\_practice\
-// folder -- single, fixed, per-practitioner, not per-matter.
-export function resolveTimecampingDbPath(env: NodeJS.ProcessEnv = process.env): string {
-  if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
-  const root = resolveCaseDataRoot(env);
-  return join(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
-}
+export { resolveTimecampingDbPath };
 
 const PY_HELPER = String.raw`
 import json, os, re, shutil, sqlite3, sys, tempfile

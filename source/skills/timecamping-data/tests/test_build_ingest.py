@@ -38,15 +38,18 @@ def load_schema():
     tables = {}
     for name, body in re.findall(r"CREATE TABLE (\w+) \((.*?)\);\n", SCHEMA.read_text(encoding="utf-8"), re.S):
         columns = {}
-        for line in body.splitlines():
-            line = line.split("--", 1)[0].strip().strip(",").strip()
-            if not line:
-                continue
-            first = line.split()[0]
-            if first.upper() in ("UNIQUE", "PRIMARY", "CHECK", "FOREIGN", "CONSTRAINT"):
-                continue
-            upper = line.upper()
-            columns[first] = "NOT NULL" in upper and "DEFAULT" not in upper
+        for raw in body.splitlines():
+            code = raw.split("--", 1)[0]
+            # SQLite writes columns added by ALTER TABLE on one line: ", a TEXT, b TEXT".
+            for line in code.split(",") if code.lstrip().startswith(",") else [code]:
+                line = line.strip().strip(",").strip()
+                if not line:
+                    continue
+                first = line.split()[0]
+                if first.upper() in ("UNIQUE", "PRIMARY", "CHECK", "FOREIGN", "CONSTRAINT"):
+                    continue
+                upper = line.upper()
+                columns[first] = "NOT NULL" in upper and "DEFAULT" not in upper
         tables[name] = columns
     return tables
 
@@ -682,6 +685,37 @@ class BuildIngestTest(unittest.TestCase):
         self.assertEqual(json.loads(first["raw_payload"])["id"], "a")
         log = [l["row"] for l in self.lines() if l["table"] == "source_fetch_log"]
         self.assertEqual((log[0]["source_name"], log[0]["status"], log[0]["row_count"]), ("syncopaid_captures", "fetched", 3))
+
+    def test_capture_keeps_syncopaids_matter_signal_state_and_candidates(self):
+        single = capture("a", "2026-09-01T16:02:30Z")
+        single["matterSignal"] = {"state": "SingleMatter", "resolvedMatterDisplay": "1234.005 Synthetic",
+                                  "candidateMatterDisplays": ["1234.005 Synthetic"]}
+        several = capture("b", "2026-09-01T16:03:00Z")
+        several["matterSignal"] = {"state": "MultipleCandidates", "resolvedMatterDisplay": None,
+                                   "candidateMatterDisplays": ["1234.005 Synthetic", "1234.006 Synthetic"]}
+        unread = capture("c", "2026-09-01T16:04:00Z")
+        unread["matterSignal"] = None
+        self.run_script(
+            "syncopaid-captures", "--json", self.write_json("sp.json", captures_response([single, several, unread])),
+            "--date", DAY, "--out", self.out,
+        )
+        rows = [l["row"] for l in self.lines() if l["table"] == "syncopaid_captures"]
+        self.assertEqual(
+            [(r["syncopaid_matter_state"], r["syncopaid_matter_display"], r["syncopaid_matter_candidates"]) for r in rows],
+            [
+                ("SingleMatter", "1234.005 Synthetic", '["1234.005 Synthetic"]'),
+                ("MultipleCandidates", None, '["1234.005 Synthetic","1234.006 Synthetic"]'),
+                (None, None, None),
+            ],
+        )
+
+    def test_capture_candidates_that_are_not_a_list_fail(self):
+        cap = capture("a", "2026-09-01T16:02:30Z")
+        cap["matterSignal"]["candidateMatterDisplays"] = "1234.005"
+        self.run_script(
+            "syncopaid-captures", "--json", self.write_json("sp.json", captures_response([cap])),
+            "--date", DAY, "--out", self.out, ok=False,
+        )
 
     def test_captures_in_the_same_second_get_ordinal_suffixes_in_full_precision_order(self):
         # File order within the second is reversed; full precision decides the ordinal.

@@ -24,12 +24,20 @@ export interface SourceStatus {
   status: string;
 }
 
+/** One evidence row. Rows the server read itself (day-read.ts) have one of two shapes:
+ *   { source, kind: "line", ids, count, start, end, abuts, summary, capture_ids? }  one line of the
+ *     consolidated day: its member row ids, their count, the UTC span, the abuts marker and the
+ *     summary; a syncopaid_captures line also holds SyncoPaid's capture id of each member, in order
+ *   { source, kind: "fact", detail, summary }  a standing fact, not an event of the day
+ * Rows a caller passed inline keep whatever fields it gave. */
+export type DayEvidenceRow = { source: GateSource } & Record<string, unknown>;
+
 export interface DayEvidenceRecord {
   kind: "day_evidence";
   date: string;
   saved_at: string;
   sources: SourceStatus[];
-  rows: ({ source: GateSource } & Record<string, unknown>)[];
+  rows: DayEvidenceRow[];
 }
 
 export interface EvidenceRef {

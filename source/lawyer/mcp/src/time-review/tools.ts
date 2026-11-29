@@ -11,6 +11,7 @@ import {
   reviewDateStageGate,
 } from "../time-pipeline/review-date.js";
 import { dayIsClear, recordTimecamp } from "./act.js";
+import { readDayFromStore } from "./day-read.js";
 import { acceptEntry, normalizeEntry } from "./fingerprint.js";
 import { captureId } from "./page.js";
 import { checkBillBasis, checkMatterBasis, decideFlags, MATTER_BASIS } from "./flags.js";
@@ -18,6 +19,7 @@ import {
   BLOCK_PREFIX,
   type BlockRecord,
   type DayEvidenceRecord,
+  type DayEvidenceRow,
   type EvidenceRef,
   NAMESPACE,
   type SourceStatus,
@@ -62,12 +64,15 @@ function nonEmpty(label: string, field: string, value: unknown): string {
 }
 
 export type SaveEvidenceResult =
-  | { status: "saved"; date: string; sha256: string; complete: boolean; short: GateSource[] }
-  | { status: "judged"; date: string; judged_at: string; judged_by: string | null };
+  | { status: "saved"; date: string; sha256: string; complete: boolean; short: GateSource[]; rows: number }
+  | { status: "judged"; date: string; judged_at: string; judged_by: string | null }
+  | { status: "gate_violation"; date: string; missing: string[] };
 
-/** Save one day's `day_evidence` record whole. `sources` says what the gather step got from each
- * source; `rows` are the evidence rows, each naming its `source`. A day that is judged keeps the
- * evidence its blocks were judged on. */
+/** Save one day's `day_evidence` record whole. With `sources` and `rows` left out, the server reads
+ * the day from the store itself (day-read.ts), and a day whose gate does not pass is refused,
+ * writing nothing. Otherwise `sources` says what the gather step got from each source and `rows`
+ * are the evidence rows, each naming its `source`. A day that is judged keeps the evidence its
+ * blocks were judged on. */
 export function timeReviewSaveEvidence(
   dateIn: unknown,
   sourcesIn: unknown,
@@ -76,6 +81,30 @@ export function timeReviewSaveEvidence(
 ): SaveEvidenceResult {
   const tool = "time_review__save_evidence";
   const date = checkDate(tool, dateIn);
+  if ((sourcesIn === undefined) !== (rowsIn === undefined)) {
+    throw new ValidationError(`${tool}: pass both sources and rows, or neither to have the day read from the store`);
+  }
+  let sources: SourceStatus[];
+  let rows: DayEvidenceRow[];
+  if (sourcesIn === undefined) {
+    const judgedFirst = reviewDateJudgment(date, seams);
+    if (judgedFirst) return { status: "judged", date, ...judgedFirst };
+    const read = readDayFromStore(date, envOf(seams));
+    if (read.gate === "violation") return { status: "gate_violation", date, missing: read.missing };
+    ({ sources, rows } = read);
+  } else {
+    ({ sources, rows } = checkInline(tool, sourcesIn, rowsIn));
+  }
+
+  const judged = reviewDateJudgment(date, seams);
+  if (judged) return { status: "judged", date, ...judged };
+  const record: DayEvidenceRecord = { kind: "day_evidence", date, saved_at: nowOf(seams).toISOString(), sources, rows };
+  const sha256 = putRecord(tool, dayEvidenceKey(date), record, seams);
+  const short = sourcesShort(record);
+  return { status: "saved", date, sha256, complete: short.length === 0, short, rows: rows.length };
+}
+
+function checkInline(tool: string, sourcesIn: unknown, rowsIn: unknown): { sources: SourceStatus[]; rows: DayEvidenceRow[] } {
   if (!Array.isArray(sourcesIn)) throw new ValidationError(`${tool}: sources must be a list of {source, status}`);
   if (!Array.isArray(rowsIn)) throw new ValidationError(`${tool}: rows must be a list of evidence rows`);
   const sources: SourceStatus[] = [];
@@ -95,13 +124,7 @@ export function timeReviewSaveEvidence(
     }
     return { ...row, source };
   });
-
-  const judged = reviewDateJudgment(date, seams);
-  if (judged) return { status: "judged", date, ...judged };
-  const record: DayEvidenceRecord = { kind: "day_evidence", date, saved_at: nowOf(seams).toISOString(), sources, rows };
-  const sha256 = putRecord(tool, dayEvidenceKey(date), record, seams);
-  const short = sourcesShort(record);
-  return { status: "saved", date, sha256, complete: short.length === 0, short };
+  return { sources, rows };
 }
 
 export type StageDayResult =

@@ -99,16 +99,31 @@ function startValue(text: string): number {
 export const escapeHtml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-/** The evidence row a block's reference points at, or null. */
+const listHas = (value: unknown, ref: string): boolean => Array.isArray(value) && value.some((v) => v !== null && String(v) === ref);
+
+/** The evidence row a block's reference points at, or null: by an id field, by a member id or
+ * capture id of a consolidated line, else by the row's position in the day's rows. */
 function rowFor(day: DayEvidenceRecord | null | undefined, source: string, ref: string): Record<string, unknown> | null {
-  const row = day?.rows.find((r) => r.source === source && ID_FIELDS.some((f) => r[f] !== undefined && String(r[f]) === ref));
-  return row ?? null;
+  const rows = day?.rows ?? [];
+  const byId = rows.find(
+    (r) => r.source === source && (ID_FIELDS.some((f) => r[f] !== undefined && String(r[f]) === ref) || listHas(r.ids, ref) || listHas(r.capture_ids, ref))
+  );
+  if (byId) return byId;
+  const byPosition = /^\d+$/.test(ref) ? rows[Number(ref)] : undefined;
+  return byPosition?.source === source ? byPosition : null;
 }
 
 /** The id a screenshot's file and saved reading go by: the row's capture id, else the reference. */
 export function captureId(day: DayEvidenceRecord | null | undefined, ref: string): string {
   const row = rowFor(day, SHOT_SOURCE, ref);
-  return row && typeof row.capture_id === "string" && row.capture_id !== "" ? row.capture_id : ref;
+  if (row && typeof row.capture_id === "string" && row.capture_id !== "") return row.capture_id;
+  if (row && Array.isArray(row.capture_ids) && !listHas(row.capture_ids, ref)) {
+    // A member id names its own capture; a position names the line's first.
+    const at = Array.isArray(row.ids) ? row.ids.findIndex((id) => String(id) === ref) : -1;
+    const id = row.capture_ids[Math.max(at, 0)];
+    if (typeof id === "string" && id !== "") return id;
+  }
+  return ref;
 }
 
 function shortText(value: unknown): string {

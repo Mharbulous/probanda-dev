@@ -418,6 +418,15 @@ def nested(capture, key, inner, where):
     return None if value is None else need(value, inner, "%s %s" % (where, key))
 
 
+def candidates_json(capture, where):
+    value = nested(capture, "matterSignal", "candidateMatterDisplays", where)
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        fail("%s matterSignal candidateMatterDisplays is not a JSON array" % where)
+    return payload_json(value)
+
+
 def cmd_syncopaid_captures(args):
     zone = load_zone(args.timezone)
     day = parse_date(args.date)
@@ -478,6 +487,8 @@ def cmd_syncopaid_captures(args):
             # The confirmed capture shape carries a matter display, no matter id.
             "syncopaid_matter_id": None,
             "syncopaid_matter_display": nested(cap, "matterSignal", "resolvedMatterDisplay", where),
+            "syncopaid_matter_state": nested(cap, "matterSignal", "state", where),
+            "syncopaid_matter_candidates": candidates_json(cap, where),
             "raw_payload": payload_json(cap),
             "fetched_at": fetched_at,
         }))

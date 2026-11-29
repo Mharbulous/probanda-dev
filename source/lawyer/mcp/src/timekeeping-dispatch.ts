@@ -63,7 +63,7 @@ const tools = [
     reviewDateImportFile(args.path, args.judged_by, args.dry_run)
   ),
 
-  defineTool<{ date: string; sources: unknown[]; rows: unknown[] }>("time_review__save_evidence", (args) =>
+  defineTool<{ date: string; sources?: unknown[]; rows?: unknown[] }>("time_review__save_evidence", (args) =>
     timeReviewSaveEvidence(args.date, args.sources, args.rows)
   ),
   defineTool<{ date: string; token: string; blocks: unknown[] }>("time_review__stage_day", (args) =>

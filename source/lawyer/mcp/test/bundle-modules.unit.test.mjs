@@ -29,7 +29,9 @@ const DENIED = {
   "timecamp-index": [...DATA_SERVER_INTERNALS, HOUSEKEEPING_PAGES, ...LAWYER_PAGES, TIMEKEEPING_PAGES],
   // Issue 284: billing's timekeeping server carries the kv store (src/kv/backend), which
   // DATA_SERVER_INTERNALS denies, so it lists the rest by hand. It carries no TimeCamp module, and no
-  // practice store: it takes the case data root from src/practice/matter-data-root.ts.
+  // practice store: it takes the case data root from src/practice/matter-data-root.ts. Nor does it
+  // carry the day-evidence store's backend: time_review__save_evidence's one read-only read of a day
+  // (src/time-review/day-read.ts) finds the file through src/timecamping-db-path.ts.
   "timekeeping-index": [
     /^src\/case\/backend\.ts$/,
     /^src\/submission\/render-job\.ts$/,

@@ -3,7 +3,7 @@
 -- via references/scripts/migrate_engine.py. Do not hand-edit: regenerate
 -- after any change to migrations.sql so this file matches the live schema
 -- byte-for-byte.
--- Current version: db_meta.schema_version = 6
+-- Current version: db_meta.schema_version = 7
 
 
 CREATE TABLE db_meta (
@@ -143,7 +143,7 @@ CREATE TABLE syncopaid_captures (
     syncopaid_matter_display   TEXT,
     raw_payload                 TEXT,
     fetched_at                   TEXT NOT NULL
-);
+, syncopaid_matter_state TEXT, syncopaid_matter_candidates TEXT);
 
 CREATE TABLE telus_calls (
     id                 INTEGER PRIMARY KEY,
