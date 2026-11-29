@@ -21,6 +21,7 @@ Call records can stand behind an invoice line, so the import has to be defensibl
 | 3 | The original can be produced whenever a call is challenged | This is the core need. Warnings and monitoring are only means to it |
 | 4 | Billing shows calls logged through the bill date, or names the missing dates | A date with no coverage must never look like a day with no calls |
 | 5 | Probanda warns before calls age out of a provider's history | A call the provider no longer keeps cannot be recovered |
+| 6 | Probanda knows which provider served the work line on each date | A date with no provider has no calls to find, and must not look like a missing file |
 
 The most demanding use is evidence behind an invoice. Proof outside billing, such as an affidavit, is not a target.
 
@@ -50,6 +51,8 @@ The most demanding use is evidence behind an invoice. Proof outside billing, suc
 
 **Lookups.** Lookups by date, matter and number work the same for every provider's calls.
 
+**Service dates.** The lawyer records each provider that served a work line, with the date it started and, once it stops, the date it ended. Added by the practitioner on 2026-11-28, after the calls tool reported 2026-09-01 to 2026-09-04 as uncovered although no provider served the line on those dates. A date is then one of three things for a line: covered by an imported file, served by a provider but not covered (a file is missing), or served by no provider. Only the middle case is a gap. A file from a provider is never read as covering a date outside that provider's service dates. Service dates are rows, never a table or column per provider (Commandment 5).
+
 ## Success criteria
 
 Each can be checked by the practitioner.
@@ -62,6 +65,7 @@ Each can be checked by the practitioner.
 6. Deleting a file past the 3 years stays silent, unless the matter's case data shows a dispute, and then it warns.
 7. Giving it a PDF produces a plain "no" with what to try next, and imports nothing.
 8. Starting a bill shows calls logged through the bill date, or names the missing dates.
+9. With Telus recorded as ending on its last day of service and Rogers as starting on 2026-09-05, a lookup from 2026-08-25 to 2026-09-10 names no date between the two as missing, and reports those dates as served by no provider.
 
 If anyone has to change Probanda's code to get criterion 1 to pass, the test has failed.
 
@@ -105,7 +109,8 @@ If anyone has to change Probanda's code to get criterion 1 to pass, the test has
 
 ## Facts still unknown
 
-- Whether Rogers limits how far back an export can go. The export starts about 60 days before the day it was downloaded, and the line moved about 5 days earlier than that start.
+- Whether Rogers limits how far back an export can go. The practitioner said on 2026-11-28 that Rogers service began on 2026-09-05, the first day of the first export, so that export holds the whole start of the Rogers period. Webex Calling sources disagree on the limit (a 90-day export window against 12 to 13 months of kept history), and none is Rogers' own.
+- The last day Telus served the line. The archive's last calendar-month file ends on 2026-08-31.
 - Where the 57 moved Telus zips went. Their names do not match the 235 zips in the main archive, so they may be the only copies. This affects goal 3 for those calls.
 
 Not checked: whether stored call rows record a source file in the database itself. The statement above comes from the row contract in `.claude/skills/build-timeline/reference/TelusConnect.md`.
