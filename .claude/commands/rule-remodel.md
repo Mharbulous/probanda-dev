@@ -41,5 +41,5 @@ Maintainer-only: this command lives in `.claude/commands/`, so no plugin ships i
 2. **Commit.**
    - In this repo, `git pull --ff-only`, then confirm the base files are unchanged.
    - Copy the edited files in, read their hunks, and commit the rule file, `rule-freshness.json` and any `docket-clerk.md` change together by pathspec. Push.
-3. **Check and release.** Run `python scripts/check_plugin.py`, then `/release`.
+3. **Check and release.** Run `python scripts/check_plugin.py`, then `/git-workflow:release`.
 4. **Close.** Mark the practice-data to-do for the change completed, naming the commit.

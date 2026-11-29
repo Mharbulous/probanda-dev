@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List what changed since each plugin's last version bump, for /release step 2.
+"""List what changed since each plugin's last version bump, for scripts/release_set.py (.claude/release.md, What changed).
 
 Usage:
   python scripts/release_changes.py               compare HEAD with each plugin's last bump

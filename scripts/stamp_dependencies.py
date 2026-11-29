@@ -5,7 +5,7 @@ Usage:
   python scripts/stamp_dependencies.py <released plugin> ...
   python scripts/stamp_dependencies.py --first-ranges <released plugin> ...
 
-Run by /release step 5, after the version bumps and before the build. Names come from
+Run by the Build section of .claude/release.md, after the version bumps and before the build. Names come from
 `requires` in source/assignment.json, the marketplace from .claude-plugin/marketplace.json,
 and each range is ^<the dependency's current version>.
 

@@ -48,7 +48,7 @@ Decide the target before spawning:
 
 `confirm`, `correct` and `retire` run only in a matter session, and so does a `create` with `practitioner_layout`. Refuse them in a repo session without spawning.
 
-Promotion of an overlay file into the shipped tree is an ordinary commit under `shared/knowledge-tree.md` §9. A promotion reaches install users only at the next release, so it calls for `/release`.
+Promotion of an overlay file into the shipped tree is an ordinary commit under `shared/knowledge-tree.md` §9. A promotion reaches install users only at the next release, so it calls for `/git-workflow:release`.
 
 ## 3. What a run writes
 

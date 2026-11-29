@@ -8,7 +8,7 @@ implemented_scan: mark each suggestion item a plugin release shipped as implemen
 An item becomes Implemented when the plugin release that includes the fix
 commit naming it is pushed to main (design decision 17; lifecycle plan Phase 9).
 A release of plugin P is a commit that changes the `version` in
-plugins/P/.claude-plugin/plugin.json (the /release command makes it).
+plugins/P/.claude-plugin/plugin.json (/git-workflow:release makes it).
 .github/workflows/mark-implemented.yml runs it on each push to main that changes
 a plugin.json (`--before`), and by hand for a backfill (`--since`).
 

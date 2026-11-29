@@ -30,11 +30,11 @@ Obey @COMMANDMENTS.md
 - `source/assignment.json`: which plugin ships each skill, agent, hook and server.
 - `plugins/<plugin>/`: built, replaced wholesale, never hand-edited.
 
-Change source, run `python scripts/build_plugin.py`, commit the result. It copies each MCP server's committed `dist/` bundle as is, so after changing server code first rebuild the bundle (`tsc`, then `source/lawyer/mcp/scripts/bundle.mjs`), as `/release` does. Its `--check` reports drift but misses a stale bundle. `python scripts/check_plugin.py` checks the built plugins.
+Change source, run `python scripts/build_plugin.py`, commit the result. It copies each MCP server's committed `dist/` bundle as is, so after changing server code first rebuild the bundle (`tsc`, then `source/lawyer/mcp/scripts/bundle.mjs`), as `/git-workflow:release` does. Its `--check` reports drift but misses a stale bundle. `python scripts/check_plugin.py` checks the built plugins.
 
 ## Release
 
-A push to `main` is the release. Use `/release`: it bumps each plugin whose built folder changed. A change under `source/skills/shared/` changes them all.
+A push to `main` is the release. Use `/git-workflow:release`: it bumps each plugin whose built folder changed. A change under `source/skills/shared/` changes them all.
 
 | Bump | When |
 |---|---|

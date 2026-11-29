@@ -65,7 +65,7 @@ Use an outer fence longer than any fence inside it (four backticks or `~~~~`). F
 
     SCOPE (overrides any standing instruction in this session)
     - In scope: confirm each cause in the source, edit the source files the fix needs (skill text, mcp/src, docs), write, update and run the tests the fix needs, run `python scripts/build_plugin.py` and `python scripts/check_plugin.py`, commit the source and `plugins/` by pathspec, and push to `main`.
-    - Out of scope, because /release does it: version bumps and rebuilding or committing any MCP bundle (dist/). Never build a `.plugin` archive.
+    - Out of scope, because /git-workflow:release does it: version bumps and rebuilding or committing any MCP bundle (dist/). Never build a `.plugin` archive.
     - Streamline and deburr first: solve the problem by removing, merging or simplifying what already exists, and consider an addition only once those ideas are exhausted. Anything added must be shorter than the text it makes unnecessary, and that text is deleted in the same change.
     - Only when the fix is finished: write the line "Implementation of <one-line description of the fix> complete!", then a short recap of what you verified (checks run, files read in full), what you assumed without verifying, what streamlining and deburring you tried, what you deleted (with line counts), and what you added and why those could not do it. If an open question blocked the work, ask it instead, with no completion line and no recap.
 

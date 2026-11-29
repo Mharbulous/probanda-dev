@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Print the release set for /release steps 2-3: each plugin to release, why, its change set
+Print the release set for the What changed section of .claude/release.md: each plugin to release, why, its change set
 since its last bump, and the commands that rebuild each bundle that needs it.
 
-Usage: python release_set.py [--repo <dir>]
+Usage: python scripts/release_set.py [--repo <dir>]
 
 Runs the repo's own scripts/build_plugin.py --check and scripts/release_changes.py, and
 merges what they list. A plugin is released when --check calls it stale, when a
@@ -116,7 +116,7 @@ def process(repo):
         inputs = sorted({Path(plugin_layout.skill_dir(repo, s)).relative_to(repo).as_posix() for s in spec["skills"]}
                         | {"source/skills/shared", spec["source"]}
                         | {plugin_layout.SERVERS[s]["build"] for s in spec["servers"]}
-                        # release_changes.py's other rebuild triggers, so step 4 classifies what they change
+                        # release_changes.py's other rebuild triggers, so the Version rule classifies what they change
                         | ({SHARED_SRC.rstrip("/")} if spec["servers"] else set())
                         | ({MIGRATE_ENGINE} if "data" in spec["servers"] else set()))
         changes = git(repo, "diff", "--name-status", f"{base}..HEAD", "--", *inputs).splitlines()
@@ -127,7 +127,7 @@ def process(repo):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Print the release set for /release steps 2-3.")
+    parser = argparse.ArgumentParser(description="Print the release set for .claude/release.md's What changed section.")
     parser.add_argument("--repo", type=Path, help="repo root (default: the git toplevel of the current directory)")
     args = parser.parse_args()
     repo = args.repo or Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())

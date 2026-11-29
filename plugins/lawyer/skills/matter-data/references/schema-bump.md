@@ -131,7 +131,7 @@ npm test
 ```
 
 and update the boundary pins in `source/lawyer/mcp/test/case-tools.db.test.mjs`
-(the `fixture(NN)` calls and the asserted dump-header line). Finally release with `/release` — the
+(the `fixture(NN)` calls and the asserted dump-header line). Finally release with `/git-workflow:release` — the
 bundle is tracked and shipped, so an un-rebuilt bundle ships the old guard.
 
 > **The two dump-header literals are not byte-identical and must not be
