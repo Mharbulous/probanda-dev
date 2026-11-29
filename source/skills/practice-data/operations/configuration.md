@@ -68,6 +68,14 @@ The `briefing` block serves `executive-assistant`'s morning-briefing delivery, w
 
 The `csv_mapping` key is populated on first CSV import. If missing, the importing skill examines the CSV headers and asks the user to confirm column mappings, then saves the confirmed mapping for future imports. (invoice-tracking stores its own `accounting.invoice_mapping` alongside `csv_mapping`.) The `accounting` block is read from the `accounting` field `practice_data__config_status` returns and written only with `practice_data__config_set_accounting`, which writes every copy the server reads; never read or edit it in this file by hand, because a packaged app can redirect the file and a hand edit can land in a copy the server does not read.
 
+## The case data root's own folders
+
+The `0. CASE DATA` folder (`case_data_root`) holds three folders of Probanda's own beside the matters' records:
+
+- **`_practice\`** holds `practice.db` and its hash key, the firm roster and the practice's quirks. Never connect it, or the case data root itself, to a session, and never stage or present a file from it: Probanda's own tools reach what it holds.
+- **`_board\`** holds the Practice Board page (`shared/html-pages.md`). Connect `_board` alone to stage it.
+- **`_imports\`** holds the files the practitioner hands Probanda to load into practice data, not into a matter: a client details export, a trust listing, an invoice export, a contact list for the phone. Each is named with its export date, such as `Client Details 2026-11-29.xlsx`, so a later export sits beside the earlier one instead of replacing it. A matter document never goes there, and a file there is never ingested into a matter's case data. A session that must read one of these files connects `_imports` alone, never its parent or `_practice`. Probanda creates the folder only when it moves the first file there, and moves a file there only on the practitioner's yes to the file and its destination, through `file-manager` (Commandment 7; without it the file stays where it is and the practitioner is told). The file stays in `_imports` after it is loaded, as the source the loaded records name. Probanda never edits, renames or deletes it. The trust listing and invoice imports still read whatever file the practitioner points to; `_imports` is where such a file is kept.
+
 ## Operation notes
 
 | Operation | Tool | Notes |

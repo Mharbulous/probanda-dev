@@ -32,7 +32,7 @@ Helper skill — not user-invocable. The single gatekeeper for the practice data
 | Opening a Matter | A new matter is opened, other than by the CSV import |
 | Contacts | A party, counsel or other person or organization on a matter is recorded, looked up or merged |
 | Operation Routing | A consumer asks for a practice-data operation and a tool must be chosen |
-| Configuration | A skill needs probanda.json, the firm roster, the letterhead, a credential, the practice's quirks, or the database path |
+| Configuration | A skill needs probanda.json, the firm roster, the letterhead, a credential, the practice's quirks, the database path, or the `_practice`, `_board` or `_imports` folder |
 | `operations/consumer-contract.md` | A field's meaning or a guarantee is in question, or before changing a field or its semantics |
 
 ## Conventions
@@ -134,7 +134,7 @@ Determine the operation the consumer asked for and call the corresponding `pract
 
 ## Configuration
 
-The device settings file (`probanda.json`), the firm roster and letterhead, the folder map and the database path: `operations/configuration.md`. Mail and Probanda's key: `operations/credentials.md`.
+The device settings file (`probanda.json`), the firm roster and letterhead, the folder map, the database path and the case data root's own folders (`_practice`, never opened to a session; `_board`; `_imports`, where files to load into practice data are kept): `operations/configuration.md`. Mail and Probanda's key: `operations/credentials.md`.
 
 ### Practice quirks
 
