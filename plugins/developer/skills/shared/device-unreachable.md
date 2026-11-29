@@ -25,6 +25,16 @@ If the read in step 1 fails again, say so in one plain line and wait for the nex
 
 **After a switch to another computer.** When the practitioner clicked "Use this computer instead", say in one line what stays with each computer and may need doing again on this one: the keys stored on it, the Chrome and Westlaw sign-in, and the Downloads folder. Say only what the next step needs.
 
+Some unfinished work stays on the computer it was started on. When the next step meets one of these, say where it is and what to do, in plain words:
+
+- **An ingest not finished.** Probanda names the computer it was started on. Finish it there, or start it again here, and the documents it had read are read again.
+- **What was read for an ingest but not yet recorded.** It stays on the computer that read it, for 7 days. On this computer the document is read again.
+- **An edit that was previewed but not applied.** Preview it again here.
+- **A suggestion held until Probanda's key was stored, and suggestion cards.** They stay on the computer they were made on, and that computer sends a held suggestion once its key is stored. Nothing is lost by working here meanwhile.
+- **A page link.** A link made on one computer does not open on the other. Show the page again here.
+- **Files not yet filed from Downloads.** They stay in that computer's Downloads folder until filed from there.
+- **A job in progress.** Its card names the computer it was taken on. The same session keeps its job after a switch. A job held from the other computer is taken over only on the practitioner's yes, as before.
+
 **In a subagent.** A subagent whose call on the computer fails this way stops and returns `status: blocked (device-unreachable)`, with the call it was making. It never asks the practitioner and never retries in a loop. Its caller applies this file, then re-dispatches the subagent with the same inputs once the continue path succeeds.
 
 **Not the same failure as these.**

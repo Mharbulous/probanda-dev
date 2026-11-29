@@ -1193,7 +1193,7 @@ export async function submissionFormsApplyEdit(args: ApplyEditArgs): Promise<App
   }
   checkSchema(db, APPLY);
   const file = tokenFile(db, args.preview_token);
-  if (!existsSync(file)) return { applied: false, refused: "unknown_token", note: "No preview with that token is recorded for this database. Preview the edit again." };
+  if (!existsSync(file)) return { applied: false, refused: "unknown_token", note: "No preview with that token is kept on this computer for this database. A preview stays on the computer that made it, so after a switch to another computer preview the edit again here." };
   const stored = JSON.parse(readFileSync(file, "utf-8")) as StoredPreview;
   if (stored.session_token !== args.session_token) return { applied: false, refused: "other_session", note: "That preview was made in another session. Preview the edit again in this one." };
   if (stored.used_at !== null) return { applied: false, refused: "used_token", note: `That preview was already applied, or its apply refused, at ${stored.used_at}. Preview the edit again.` };

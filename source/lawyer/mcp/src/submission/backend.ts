@@ -183,7 +183,7 @@ JOB_MOVES = (
 JOB_KEYS = (
     ("db_meta", "key", "key LIKE 'job_active:%'", "drafting_data__touch_job"),
     ("kv_store", "namespace, key", "namespace IN ('last_activity', 'lock_lapsed')", "drafting_data__touch_job or drafting_data__assign_job"),
-    ("kv_store", "namespace, key", "namespace IN ('claim_no', 'reopened')", "drafting_data__assign_job"),
+    ("kv_store", "namespace, key", "namespace IN ('claim_no', 'reopened', 'holder_device')", "drafting_data__assign_job"),
 )
 
 

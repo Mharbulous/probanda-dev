@@ -9,6 +9,7 @@
 // in the page changes since the last pin (944856d8, a14c68d4).
 // It was retaken on 2026-11-07 for the lapsed-lock block and the hoisted localMinute() in
 // milestone.js (358b034), and again that day for the fixture's lapse fields (358b034).
+// It was retaken on 2026-11-28 for the held job's Computer row in milestone.js (#327).
 
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -22,7 +23,7 @@ const SECTION = JSON.parse(readFileSync(new URL("./fixtures/work-board-data.json
 const DATA = { meta: { revision: 3, matter: "L200", client: "Acme <Co>", rendered: "2026-10-19 09:30" }, sections: [SECTION] };
 
 test("the Work Board renders byte-identically to the pinned page", () => {
-  assertSha256Pin(renderWorkBoardHtml(DATA), "666c6c3053be55dbf8e6245297a042f0d7ec4bbb0c53ce68a9eee90853bea53e", "Work Board");
+  assertSha256Pin(renderWorkBoardHtml(DATA), "1bfa6560e500da6efd18273e730e4da99a80b72973862ca2dbe4e2e452e994c5", "Work Board");
 });
 
 test("WORKBOARD_CSS and WORKBOARD_JS are byte-identical to the pinned constants", () => {

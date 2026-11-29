@@ -265,6 +265,8 @@
         row(dl, "Progress", t.last_activity_at === null ? "(none recorded)" : ago(t.last_activity_at), true);
         if (t.active_at) row(dl, "Session active", ago(t.active_at), true);
         row(dl, "Taken", t.locked_at === null ? "(unknown time)" : stamp(t.locked_at), true);
+        // The computer the job was taken on (#327), so the other computer can tell where it is held.
+        if (t.holder_device) row(dl, "Computer", t.holder_device, true);
       }
       if (t.category === "completed" && t.completed_at) row(dl, "Completed", stamp(t.completed_at), true);
       row(dl, "Priority", String(t.priority), true);
