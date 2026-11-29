@@ -11,8 +11,9 @@ The rows never pass through the caller's context: only the summary does.
 A file's header decides its format. `portal` has no Direction and dates its rows
 `Thu 2026-08-27`, or `Mon 07/12/2020` (DD/MM/YYYY) in the earliest files. `archive`
 has Direction, From, To and Extension, and only its Voice rows on an own
-extension are calls. A second carrier gets its own adapter and its own table, as
-gcal_events and icloud_events did, because the assembly gate keys on table names.
+extension are calls. Every other provider comes in through a saved format and
+import_call_file.py, into this same table; each payload names its `provider`
+and `source_file`.
 
 A validation error stops that file: nothing from it is kept, its dates stay
 uncovered, and the summary's `files_failed` names the file, line and value.
@@ -281,6 +282,8 @@ def call_row(native_id, call, zone, fetched_at):
         "action_result": call["result"],
         "result_description": call["description"],
     }
+    if call.get("source_file"):
+        payload.update({"provider": "telus", "source_file": call["source_file"]})
     payload.update(call["flags"])
     return {
         "native_id": native_id,
@@ -300,11 +303,11 @@ def call_row(native_id, call, zone, fetched_at):
     }
 
 
-def timeline_line(row):
+def timeline_line(row, source="telus"):
     """A /build-timeline activity row, as a time_pipeline__bulk_apply set line."""
     value = {
-        "id": "telus:" + row["native_id"],
-        "source": "telus",
+        "id": source + ":" + row["native_id"],
+        "source": source,
         "native_id": row["native_id"],
         "start_ts": row["start_ts"],
         "end_ts": row["end_ts"],
@@ -347,6 +350,7 @@ def run(args):
         totals["files_read"] += 1
         covered.update(covered_dates(name))
         for native_id, call in calls:
+            call["source_file"] = os.path.join(args.folder, name)
             row = call_row(native_id, call, zone, fetched_at)
             earlier = rows.get(native_id)
             if earlier and earlier["duration_seconds"] != row["duration_seconds"]:

@@ -50,7 +50,7 @@ A failed file does not stop the others. Report every `files_failed` entry even w
 - **Voice calls only.** Texts are in no file, and fax rows and call legs are dropped and counted. No row means no call only on a covered date.
 - **Every outcome is kept**, missed and voicemail too, each with its duration. Consumers decide what counts.
 - **`direction`** is null on a call read only from a daily file, because those files do not record it.
-- **After about 2026-08-31** the line moved to Rogers, so later dates have no archive here. A Rogers adapter and its own table wait for a sample export.
+- **Another provider** comes in through `CallLogs.md`, into the same table. The `telus` entry takes a `service` list as every telephony entry does (`CallLogs.md`, "Configuration"), so the dates after the line left Telus are not reported as missing.
 
 ## The row contract
 
@@ -58,4 +58,4 @@ A failed file does not stop the others. Report every `files_failed` entry even w
 
 `raw_type` is `voicemail` when the outcome is `Voicemail`, otherwise `phone_call`.
 
-`/time-sorting` and `timecamping-data/references/splice.sql` read these `raw_payload` keys: `format` (`portal` or `archive`), `direction`, `extension`, `phone_number`, `contact_name`, `action`, `action_result`, `result_description`, and the flags `internal`, `anonymous` and `unnormalized`, each present only when true.
+`/time-sorting` and `timecamping-data/references/splice.sql` read these `raw_payload` keys: `format` (`portal` or `archive`, or `file` for a call from `CallLogs.md`), `direction`, `extension`, `phone_number`, `contact_name`, `action`, `action_result`, `result_description`, `provider` and `source_file`, and the flags `internal`, `anonymous` and `unnormalized`, each present only when true. A call from another provider has `@{provider}` at the end of its `native_id`, so it never takes a Telus call's id.

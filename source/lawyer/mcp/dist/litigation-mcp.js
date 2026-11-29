@@ -1,4 +1,4 @@
-// build-stamp: 77f43ad3bc78
+// build-stamp: 39735a55a14c
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "77f43ad3bc78";
+var BUILD_STAMP = false ? null : "39735a55a14c";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -78597,7 +78597,7 @@ function timecampingToolDefinitions() {
     },
     {
       name: timecampingPrefixed("calls"),
-      description: "The phone calls in a local date range, every outcome and duration, matched to contacts on the last 10 digits of their numbers. `from` and `to` are YYYY-MM-DD. `matter` (a matter number, file number or matter id) returns only the calls with that matter's role-holding contacts and with `numbers`, numbers in any format; without `matter` every call in the range returns, or only those with `numbers` when given. Returns { calls: [{ date, time, direction, duration_seconds, action_result, number, contact_name, contacts: [{ contact_id, name, role, matt_num }] }], contacts_without_phone, numbers_searched, uncovered_dates }. `direction` is null on a call from the older files, which do not record it. `contact_name` is the carrier's. `contacts_without_phone` are the matter's contacts with no number to search. `uncovered_dates` are the dates in the range that no imported archive covers, so no call found there proves nothing. Reads only what `source/skills/timecamping-data/scripts/import_calls.py` has loaded. Only the /timecamping-data skill may call this tool -- you satisfy that by invoking it (Skill: billing:timecamping-data) and following the operation it routes you to, which directs you to call this tool yourself, whatever skill you started in.",
+      description: "The phone calls in a local date range, every outcome and duration, matched to contacts on the last 10 digits of their numbers. `from` and `to` are YYYY-MM-DD. `matter` (a matter number, file number or matter id) returns only the calls with that matter's role-holding contacts and with `numbers`, numbers in any format; without `matter` every call in the range returns, or only those with `numbers` when given. Returns { calls: [{ date, time, direction, duration_seconds, action_result, number, contact_name, provider, source_file, contacts: [{ contact_id, name, role, matt_num }] }], contacts_without_phone, numbers_searched, uncovered_dates, no_provider_dates }. `direction` is null on a call from the older files, which do not record it. `contact_name` is the carrier's. `provider` is the registry id of the call log it came from, and `source_file` the file it was read from, null on a call not yet re-imported. `contacts_without_phone` are the matter's contacts with no number to search. `uncovered_dates` are the dates in the range that a provider served and no imported file covers, so no call found there proves nothing. `no_provider_dates` are the dates no provider served, by the service dates in the source registry, so there were no calls to log. Reads only what `import_calls.py` or `import_call_file.py` has loaded. Only the /timecamping-data skill may call this tool -- you satisfy that by invoking it (Skill: billing:timecamping-data) and following the operation it routes you to, which directs you to call this tool yourself, whatever skill you started in.",
       inputSchema: {
         type: "object",
         properties: {
@@ -117327,18 +117327,39 @@ async function timecampingDataBulkUpsert(path, env = process.env) {
 }
 
 // src/timecamping/calls.ts
+import { readFileSync as readFileSync45 } from "node:fs";
 var DATE = /^\d{4}-\d{2}-\d{2}$/;
 var MIN_MATCH_DIGITS = 7;
 var CALLS_SQL = `
   SELECT local_date AS date, substr(native_id, 13, 5) AS time,
          json_extract(raw_payload, '$.direction') AS direction,
-         duration_seconds, action_result, phone_number AS number, contact_name
+         duration_seconds, action_result, phone_number AS number, contact_name,
+         coalesce(json_extract(raw_payload, '$.provider'), 'telus') AS provider,
+         json_extract(raw_payload, '$.source_file') AS source_file
     FROM telus_calls
    WHERE local_date BETWEEN ? AND ?
    ORDER BY local_date, time, id`;
 var COVERED_SQL = `
   SELECT local_date FROM source_fetch_log
    WHERE source_name = 'telus_calls' AND status IN ('fetched', 'empty') AND local_date BETWEEN ? AND ?`;
+function serviceStretches(env) {
+  let config3;
+  try {
+    config3 = JSON.parse(readFileSync45(configPath(env), "utf-8"));
+  } catch {
+    return null;
+  }
+  const sources = config3?.time_tracking?.sources;
+  const stretches = [];
+  for (const source of Array.isArray(sources) ? sources : []) {
+    if (source?.type !== "telephony" || !Array.isArray(source.service)) continue;
+    for (const stretch of source.service) {
+      if (typeof stretch?.from !== "string" || !DATE.test(stretch.from)) continue;
+      stretches.push({ from: stretch.from, to: typeof stretch.to === "string" && DATE.test(stretch.to) ? stretch.to : null });
+    }
+  }
+  return stretches.length ? stretches : null;
+}
 function phonesOf(contact) {
   return Array.isArray(contact.phones) ? contact.phones.filter((phone) => typeof phone === "string") : [];
 }
@@ -117372,15 +117393,20 @@ async function timecampingCalls(args, store, env = process.env) {
   const range = [args.from, args.to];
   const calls = timecampingDataQuery(CALLS_SQL, range, env).rows.filter((call) => wanted2(phoneDigits(String(call.number)))).map((call) => ({ ...call, contacts: directory.get(phoneDigits(String(call.number))) ?? [] }));
   const covered = new Set(timecampingDataQuery(COVERED_SQL, range, env).rows.map((row2) => row2.local_date));
+  const stretches = serviceStretches(env);
+  const served = (day) => stretches === null || stretches.some((s3) => s3.from <= day && (s3.to === null || day <= s3.to));
   const uncoveredDates = [];
+  const noProviderDates = [];
   for (let day = args.from; day <= args.to; day = addDaysIso(day, 1)) {
-    if (!covered.has(day)) uncoveredDates.push(day);
+    if (covered.has(day)) continue;
+    (served(day) ? uncoveredDates : noProviderDates).push(day);
   }
   return {
     calls,
     contacts_without_phone: contactsWithoutPhone,
     numbers_searched: matterId !== null ? [.../* @__PURE__ */ new Set([...directory.keys(), ...given])] : [...given],
-    uncovered_dates: uncoveredDates
+    uncovered_dates: uncoveredDates,
+    no_provider_dates: noProviderDates
   };
 }
 
@@ -118886,7 +118912,7 @@ async function submissionDataRewriteJob(args, env = process.env) {
 }
 
 // src/submission/forms/complete-job.ts
-import { readFileSync as readFileSync45 } from "node:fs";
+import { readFileSync as readFileSync46 } from "node:fs";
 import { dirname as dirname37, join as join59 } from "node:path";
 var TOOL16 = "drafting_data__complete_job";
 function rewritePages(args, read3, client, todos, dates) {
@@ -118942,7 +118968,7 @@ function openSteps(dbPath, id, token) {
 var INCOMPLETE_MEMO = /^(?:More research is needed on the following issues:|Confidence:\s*"?INCOMPLETE)/m;
 function memoIncomplete(draftDir, filePath) {
   try {
-    return INCOMPLETE_MEMO.test(readFileSync45(join59(dirname37(draftDir), ...filePath.split(/[\\/]+/)), "utf8"));
+    return INCOMPLETE_MEMO.test(readFileSync46(join59(dirname37(draftDir), ...filePath.split(/[\\/]+/)), "utf8"));
   } catch (err) {
     if (UNREADABLE.has(err.code ?? "")) return false;
     throw err;
@@ -119345,7 +119371,7 @@ async function submissionDataMergeJobs(args, env = process.env) {
 
 // src/submission/forms/quick-edit.ts
 import { randomBytes as randomBytes8 } from "node:crypto";
-import { appendFileSync as appendFileSync4, existsSync as existsSync56, mkdirSync as mkdirSync27, readdirSync as readdirSync28, readFileSync as readFileSync46, renameSync as renameSync11, rmSync as rmSync3, statSync as statSync21, unlinkSync as unlinkSync16, writeFileSync as writeFileSync17 } from "node:fs";
+import { appendFileSync as appendFileSync4, existsSync as existsSync56, mkdirSync as mkdirSync27, readdirSync as readdirSync28, readFileSync as readFileSync47, renameSync as renameSync11, rmSync as rmSync3, statSync as statSync21, unlinkSync as unlinkSync16, writeFileSync as writeFileSync17 } from "node:fs";
 import { basename as basename15, dirname as dirname39, join as join60 } from "node:path";
 var PREVIEW = "drafting_forms__preview_edit";
 var APPLY = "drafting_forms__apply_edit";
@@ -119755,7 +119781,7 @@ function planRecast(plan2, op, t3, a3, i3, menu) {
 function planRestore(plan2, op, i3) {
   if (!Number.isInteger(op.remove_line) || op.remove_line <= 0) throw new ValidationError(`${PREVIEW}: restore needs remove_line, the remove's line in the Writing's quick-edits log`, "invalid_remove_line");
   const file = logFile(plan2.db, plan2.filing.id);
-  const text12 = existsSync56(file) ? readFileSync46(file, "utf-8").split("\n")[op.remove_line - 1] : void 0;
+  const text12 = existsSync56(file) ? readFileSync47(file, "utf-8").split("\n")[op.remove_line - 1] : void 0;
   const removed = text12 ? JSON.parse(text12) : void 0;
   const entity2 = String(removed?.entity);
   const d3 = removed?.op === "remove" && Object.hasOwn(DEPLOY, entity2) ? DEPLOY[entity2] : void 0;
@@ -120181,7 +120207,7 @@ async function submissionFormsApplyEdit(args) {
   checkSchema(db, APPLY);
   const file = tokenFile(db, args.preview_token);
   if (!existsSync56(file)) return { applied: false, refused: "unknown_token", note: "No preview with that token is kept on this computer for this database. A preview stays on the computer that made it, so after a switch to another computer preview the edit again here." };
-  const stored = JSON.parse(readFileSync46(file, "utf-8"));
+  const stored = JSON.parse(readFileSync47(file, "utf-8"));
   if (stored.session_token !== args.session_token) return { applied: false, refused: "other_session", note: "That preview was made in another session. Preview the edit again in this one." };
   if (stored.used_at !== null) return { applied: false, refused: "used_token", note: `That preview was already applied, or its apply refused, at ${stored.used_at}. Preview the edit again.` };
   if (Date.parse(stored.expires_at) < Date.now()) return { applied: false, refused: "expired_token", note: `That preview expired at ${stored.expires_at}. Preview the edit again.` };
@@ -120214,7 +120240,7 @@ function logFile(db, filingId) {
 function appendLog(db, stored, results, revision) {
   const file = logFile(db, stored.filing_id);
   mkdirSync27(dirname39(file), { recursive: true });
-  const before = existsSync56(file) ? readFileSync46(file, "utf-8").split("\n").length - 1 : 0;
+  const before = existsSync56(file) ? readFileSync47(file, "utf-8").split("\n").length - 1 : 0;
   const id = (ref) => ref === null || typeof ref === "number" ? ref : results[ref.$rowid].rowid;
   const appliedAt = (/* @__PURE__ */ new Date()).toISOString();
   const text12 = stored.log.map((e3) => {
@@ -120244,7 +120270,7 @@ function appendLog(db, stored, results, revision) {
 
 // src/page-api/focus.ts
 import { createHash as createHash13, randomUUID as randomUUID13 } from "node:crypto";
-import { existsSync as existsSync57, mkdirSync as mkdirSync28, readFileSync as readFileSync47 } from "node:fs";
+import { existsSync as existsSync57, mkdirSync as mkdirSync28, readFileSync as readFileSync48 } from "node:fs";
 import { dirname as dirname40, join as join61 } from "node:path";
 var FOCUS_SECTIONS = ["arguments", "rebuttals"];
 function focusPath(dbPath, filingId, env) {
@@ -120264,7 +120290,7 @@ function readFocus(dbPath, filingIds, env = process.env) {
   for (const id of filingIds) {
     const path = focusPath(dbPath, id, env);
     if (!existsSync57(path)) continue;
-    const record2 = JSON.parse(readFileSync47(path, "utf-8"));
+    const record2 = JSON.parse(readFileSync48(path, "utf-8"));
     if (newest2 === null || record2.at > newest2.at) newest2 = record2;
   }
   return newest2;
@@ -120563,7 +120589,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
 }
 
 // src/submission/bcsc-form-harness.ts
-import { existsSync as existsSync59, readdirSync as readdirSync30, readFileSync as readFileSync48, realpathSync as realpathSync13, statSync as statSync22 } from "node:fs";
+import { existsSync as existsSync59, readdirSync as readdirSync30, readFileSync as readFileSync49, realpathSync as realpathSync13, statSync as statSync22 } from "node:fs";
 import { win32 as pathWin3219 } from "node:path";
 var DRIVER8 = `import contextlib, io, json, runpy, sys
 payload = json.load(sys.stdin)
@@ -120691,7 +120717,7 @@ function checkSession(root, caseData, sessions, sessionId) {
   if (!existsSync59(ctxPath)) {
     throw new DataServerError(`no session ${sessionId} under ${sessions}. Call this tool with command list to see the sessions.`, "session_not_found");
   }
-  const ctx = JSON.parse(readFileSync48(ctxPath).toString("utf-8").replace(/\0+$/, ""));
+  const ctx = JSON.parse(readFileSync49(ctxPath).toString("utf-8").replace(/\0+$/, ""));
   const same2 = (stored, expected) => {
     if (typeof stored !== "string" || stored === "" || !existsSync59(stored)) return false;
     return realpathSync13.native(stored).toLowerCase() === expected.toLowerCase() && statSync22(stored).isDirectory();
@@ -121053,7 +121079,7 @@ function emailRecipients(dbPath, source, senderKey, env) {
 }
 
 // src/submission/scrutiny-review.ts
-import { copyFileSync as copyFileSync4, existsSync as existsSync62, mkdirSync as mkdirSync30, mkdtempSync as mkdtempSync2, readdirSync as readdirSync33, readFileSync as readFileSync49, realpathSync as realpathSync14, renameSync as renameSync12, rmSync as rmSync4, unlinkSync as unlinkSync17, writeFileSync as writeFileSync18 } from "node:fs";
+import { copyFileSync as copyFileSync4, existsSync as existsSync62, mkdirSync as mkdirSync30, mkdtempSync as mkdtempSync2, readdirSync as readdirSync33, readFileSync as readFileSync50, realpathSync as realpathSync14, renameSync as renameSync12, rmSync as rmSync4, unlinkSync as unlinkSync17, writeFileSync as writeFileSync18 } from "node:fs";
 import { tmpdir as tmpdir4 } from "node:os";
 import { win32 as pathWin3224 } from "node:path";
 
@@ -121339,7 +121365,7 @@ function buildPackage(ctx, spec) {
     cited: cited2.extract,
     context: context.extract,
     files: [...cited2.files, ...context.files],
-    proposedExcerpt: spec.span ? readFileSync49(proposedFile, "utf-8").replace(/\r?\n$/, "") : null
+    proposedExcerpt: spec.span ? readFileSync50(proposedFile, "utf-8").replace(/\r?\n$/, "") : null
   };
 }
 function resolve11(ctx, authority) {
@@ -121713,7 +121739,7 @@ function shippedScript(rel, env, installRoot) {
 }
 
 // src/correspondence/message.ts
-import { readdirSync as readdirSync35, readFileSync as readFileSync50, realpathSync as realpathSync16, statSync as statSync23 } from "node:fs";
+import { readdirSync as readdirSync35, readFileSync as readFileSync51, realpathSync as realpathSync16, statSync as statSync23 } from "node:fs";
 import { extname as extname7, win32 as pathWin3226 } from "node:path";
 
 // src/correspondence/cfb.ts
@@ -122621,7 +122647,7 @@ function scanMessageHeaders(root) {
       if (seen >= SCAN_LIMIT2) return false;
       seen += 1;
       try {
-        messages.push({ path: relPath, ...parseMessageHeaders(readFileSync50(full), extname7(entry4.name)) });
+        messages.push({ path: relPath, ...parseMessageHeaders(readFileSync51(full), extname7(entry4.name)) });
       } catch {
       }
     }
@@ -122661,7 +122687,7 @@ function readMessage(args) {
     if (!MESSAGE_EXTENSIONS.has(ext)) {
       throw new DataServerError(`not a message file: ${relative6} (only .msg and .eml)`, "unsupported_extension");
     }
-    return { path: relative6, ...parseMessage(readFileSync50(full2), ext) };
+    return { path: relative6, ...parseMessage(readFileSync51(full2), ext) };
   }
   const needle = args.from.trim().toLowerCase();
   const scan = scanMessageHeaders(root);
@@ -122676,14 +122702,14 @@ function readMessage(args) {
   const full = pathWin3226.join(root, newest2.path);
   return {
     path: newest2.path,
-    ...parseMessage(readFileSync50(full), extname7(full)),
+    ...parseMessage(readFileSync51(full), extname7(full)),
     other_candidates: matches.slice(1, 1 + OTHER_CANDIDATES),
     scan_truncated: scan.truncated
   };
 }
 
 // src/correspondence/reply-draft.ts
-import { closeSync as closeSync8, openSync as openSync8, readdirSync as readdirSync36, readFileSync as readFileSync51, realpathSync as realpathSync17, writeSync as writeSync6 } from "node:fs";
+import { closeSync as closeSync8, openSync as openSync8, readdirSync as readdirSync36, readFileSync as readFileSync52, realpathSync as realpathSync17, writeSync as writeSync6 } from "node:fs";
 import { basename as basename17, extname as extname8, win32 as pathWin3227 } from "node:path";
 
 // src/correspondence/zip.ts
@@ -122941,7 +122967,7 @@ function exportDocx(args, root) {
   }
   if (extname8(source).toLowerCase() !== ".md") throw new ValidationError(`path must be a saved .md draft: ${given}`);
   const stem3 = basename17(source, extname8(source));
-  const docx = markdownToDocx(readFileSync51(source, "utf-8"));
+  const docx = markdownToDocx(readFileSync52(source, "utf-8"));
   const written = writeNextFree(dir, stem3, ".docx", docx);
   const wanted2 = pathWin3227.join(dir, `${stem3}.docx`);
   return {
@@ -124105,7 +124131,7 @@ function rulesLifecycle(dbPath, since) {
 
 // src/preferences/tools.ts
 import { randomUUID as randomUUID14 } from "node:crypto";
-import { existsSync as existsSync64, readFileSync as readFileSync52 } from "node:fs";
+import { existsSync as existsSync64, readFileSync as readFileSync53 } from "node:fs";
 import { join as join63 } from "node:path";
 
 // src/preferences/redact.ts
@@ -124187,7 +124213,7 @@ function text8(raw, name) {
 }
 function readJson3(file) {
   try {
-    return JSON.parse(readFileSync52(file, "utf-8"));
+    return JSON.parse(readFileSync53(file, "utf-8"));
   } catch (err) {
     throw new DataServerError(`${file} is not valid JSON: ${err.message}`, "invalid_file");
   }
@@ -124560,7 +124586,7 @@ async function waitFor(check3, options) {
 }
 
 // src/suggestions/crosscheck.ts
-import { existsSync as existsSync65, readFileSync as readFileSync53 } from "node:fs";
+import { existsSync as existsSync65, readFileSync as readFileSync54 } from "node:fs";
 import { join as join64 } from "node:path";
 
 // src/case/list-record-names.ts
@@ -124713,7 +124739,7 @@ function loadStopWords(env = process.env, installRoot) {
   for (const file of STOP_WORD_FILES) {
     const path = join64(root, ...STOP_WORDS_DIR.split("/"), file);
     if (!existsSync65(path)) throw new DataServerError("The suggestion check is missing its word lists. Update the lawyer plugin.", "stop_words_missing");
-    for (const word of parseStopWords(readFileSync53(path, "utf-8"))) words2.add(word);
+    for (const word of parseStopWords(readFileSync54(path, "utf-8"))) words2.add(word);
   }
   return words2;
 }
@@ -125205,7 +125231,7 @@ function renderCardHtml(card2, port5, token) {
 }
 
 // src/suggestions/mockup.ts
-import { existsSync as existsSync66, readFileSync as readFileSync54 } from "node:fs";
+import { existsSync as existsSync66, readFileSync as readFileSync55 } from "node:fs";
 import { join as join65 } from "node:path";
 var PLACEHOLDERS_DIR = "suggestion/references/mockup";
 var PLACEHOLDERS_FILE = "placeholders.txt";
@@ -125218,7 +125244,7 @@ function loadPlaceholders(env = process.env, installRoot) {
   const root = resolveShippedRoot(PLACEHOLDERS_DIR, env, { subject: "the suggestion mockup placeholders", plugin: "lawyer", installRoot }).root;
   const path = join65(root, ...PLACEHOLDERS_DIR.split("/"), PLACEHOLDERS_FILE);
   if (!existsSync66(path)) throw new DataServerError("The suggestion mockup is missing its placeholder text. Update the lawyer plugin.", "placeholders_missing");
-  return parsePlaceholders(readFileSync54(path, "utf-8"));
+  return parsePlaceholders(readFileSync55(path, "utf-8"));
 }
 var REFUSED = [
   [/<script/i, "a script"],
@@ -125383,7 +125409,7 @@ function renderMockupPage(opts) {
 
 // src/suggestions/observation.ts
 import { randomUUID as randomUUID15 } from "node:crypto";
-import { existsSync as existsSync67, readdirSync as readdirSync37, readFileSync as readFileSync55 } from "node:fs";
+import { existsSync as existsSync67, readdirSync as readdirSync37, readFileSync as readFileSync56 } from "node:fs";
 import { join as join66 } from "node:path";
 
 // src/suggestions/environment.ts
@@ -125701,7 +125727,7 @@ function loadObservationTexts(env = process.env, installRoot) {
   const root = resolveShippedRoot(OBSERVATION_TEXTS_PATH, env, { subject: "the suggestion observation texts", plugin: "lawyer", installRoot }).root;
   const path = join66(root, ...OBSERVATION_TEXTS_PATH.split("/"));
   if (!existsSync67(path)) throw new DataServerError("The suggestion observation texts are missing. Update the lawyer plugin.", "observation_texts_missing");
-  return parseObservationTexts(readFileSync55(path, "utf-8"));
+  return parseObservationTexts(readFileSync56(path, "utf-8"));
 }
 function isObject8(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
@@ -127027,7 +127053,7 @@ async function suggestionLogWrite(args, env = process.env) {
 }
 
 // src/files/repo-docs.ts
-import { existsSync as existsSync69, mkdirSync as mkdirSync32, readFileSync as readFileSync56, statSync as statSync24, writeFileSync as writeFileSync19 } from "node:fs";
+import { existsSync as existsSync69, mkdirSync as mkdirSync32, readFileSync as readFileSync57, statSync as statSync24, writeFileSync as writeFileSync19 } from "node:fs";
 import { win32 as pathWin3228 } from "node:path";
 var rootCache2 = /* @__PURE__ */ new Map();
 function docsRoot(env = process.env) {
@@ -127083,7 +127109,7 @@ function repoDocsRead(relative6, env) {
   }
   return {
     path: toPosixRelative(root, resolved),
-    content: readFileSync56(resolved, "utf-8")
+    content: readFileSync57(resolved, "utf-8")
   };
 }
 
@@ -128955,7 +128981,7 @@ import {
   existsSync as existsSync70,
   mkdirSync as mkdirSync34,
   readdirSync as readdirSync39,
-  readFileSync as readFileSync60,
+  readFileSync as readFileSync61,
   realpathSync as realpathSync18,
   statSync as statSync26,
   writeFileSync as writeFileSync21
@@ -129034,11 +129060,11 @@ function downloadsDir(env = process.env) {
 }
 
 // src/files/text-extract.ts
-import { readFileSync as readFileSync59 } from "node:fs";
+import { readFileSync as readFileSync60 } from "node:fs";
 import { win32 as pathWin3230 } from "node:path";
 
 // src/files/extract/doc.ts
-import { readFileSync as readFileSync57 } from "node:fs";
+import { readFileSync as readFileSync58 } from "node:fs";
 var CFB_SIGNATURE = Buffer.from([208, 207, 17, 224, 161, 177, 26, 225]);
 var END_OF_CHAIN2 = 4294967294;
 var FREE_SECT = 4294967295;
@@ -129179,7 +129205,7 @@ function plain(raw) {
   return out;
 }
 function docText(path) {
-  const streams = cfbStreams(readFileSync57(path));
+  const streams = cfbStreams(readFileSync58(path));
   const wd = streams.get("WordDocument");
   if (!wd || wd.length < 154) throw new Error("not a Word document (no WordDocument stream)");
   if (wd.readUInt16LE(0) !== WORD_IDENT) throw new Error("not a Word document (bad FIB identifier)");
@@ -129227,7 +129253,7 @@ ${notes.join("\n\n")}
 }
 
 // src/files/extract/pdf.ts
-import { readFileSync as readFileSync58 } from "node:fs";
+import { readFileSync as readFileSync59 } from "node:fs";
 var pdfjs;
 var quietDepth = 0;
 var savedLog = console.log;
@@ -129260,7 +129286,7 @@ function loadPdfJs() {
 var PdfExtractorUnavailable = class extends Error {
 };
 async function pdfPages(path) {
-  const data = new Uint8Array(readFileSync58(path));
+  const data = new Uint8Array(readFileSync59(path));
   if (data.length === 0) throw new Error("file is empty (0 bytes)");
   return quietStdout(async () => {
     let lib2;
@@ -129313,7 +129339,7 @@ async function extractText(path) {
   let result;
   try {
     if (COPIED_EXTENSIONS.has(ext)) {
-      result = { status: "ok", kind: "text", method: "copy", text: readFileSync59(path, "utf-8"), pages: null };
+      result = { status: "ok", kind: "text", method: "copy", text: readFileSync60(path, "utf-8"), pages: null };
     } else if (ext === ".pdf") {
       const kinds = await classifyPdfPages(path);
       const scanned = kinds.indexOf("scanned");
@@ -129419,7 +129445,7 @@ function appendManifest(destinationDir, record2) {
   }
   const path = pathWin3231.join(dir, MANIFEST);
   appendFileSync5(path, JSON.stringify(record2) + "\n", "utf-8");
-  const records = readFileSync60(path, "utf-8").split("\n").filter((line) => line.trim() !== "").length;
+  const records = readFileSync61(path, "utf-8").split("\n").filter((line) => line.trim() !== "").length;
   return { path, records };
 }
 function saveAnswer(destinationDir, filename, text12, fromScratch, fromRender) {
@@ -129467,7 +129493,7 @@ function writeOwnFile(dir, filename, text12) {
   } catch (err) {
     if (err.code !== "EEXIST") throw err;
   }
-  const existing = readFileSync60(path, "utf-8");
+  const existing = readFileSync61(path, "utf-8");
   const marker = SAVE_MARKER.exec(existing);
   if (marker === null || sha256Of(existing.slice(0, marker.index)) !== marker[1]) {
     throw new DataServerError(`${path} was not saved by Probanda, or was edited after its save, so it is not overwritten; nothing was saved`, "foreign_file");
@@ -129491,7 +129517,7 @@ function scratchBytes(destinationDir, fromScratch) {
   if (!statSync26(source).isFile()) {
     throw new DataServerError(`from_scratch is not a file: ${source}`, "not_found");
   }
-  const body2 = readFileSync60(source);
+  const body2 = readFileSync61(source);
   if (body2.length === 0) {
     throw new DataServerError(`from_scratch is empty: ${source}`, "invalid_argument");
   }
@@ -129540,7 +129566,7 @@ function renderBytes(destinationDir, fromRender) {
   if (!source.toLowerCase().startsWith(draft.toLowerCase() + "\\") || !statSync26(source).isFile()) {
     throw new DataServerError(`from_render is not a mockup in this matter's ${draft}: ${source}`, "not_render");
   }
-  const mockup = readFileSync60(source, "utf-8");
+  const mockup = readFileSync61(source, "utf-8");
   const { copy, mockupOnly } = CASE_BRIEF_HEADER.test(mockup) ? { copy: caseBriefCopy(mockup, source), mockupOnly: [] } : memoCopy(mockup);
   if (copy.trim() === "") throw new DataServerError(`from_render is empty: ${source}`, "invalid_argument");
   return { body: Buffer.from(copy, "utf-8"), mockupOnly };
@@ -129661,7 +129687,7 @@ function manifestMarker(law, file) {
   const path = pathWin3231.join(law, MANIFEST);
   if (!existsSync70(path)) return null;
   let marker = null;
-  for (const line of readFileSync60(path, "utf-8").split("\n")) {
+  for (const line of readFileSync61(path, "utf-8").split("\n")) {
     if (line.trim() === "") continue;
     let record2;
     try {
@@ -130002,7 +130028,7 @@ function researchPreflight(seams = {}) {
 
 // src/files/legislation-search.ts
 import { createHash as createHash16 } from "node:crypto";
-import { readFileSync as readFileSync61, statSync as statSync27 } from "node:fs";
+import { readFileSync as readFileSync62, statSync as statSync27 } from "node:fs";
 import { win32 as pathWin3232 } from "node:path";
 var TEXT_EXTENSIONS = /* @__PURE__ */ new Set([".md", ".txt"]);
 var HTML_EXTENSIONS2 = /* @__PURE__ */ new Set([".htm", ".html"]);
@@ -130037,7 +130063,7 @@ function legislationSearch(matterRoot, path, terms2, regex, pages, seams = {}, p
   }
   const ext = pathWin3232.extname(file).toLowerCase();
   const range = checkPages(pages, ext);
-  const bytes = readFileSync61(file);
+  const bytes = readFileSync62(file);
   const { lines: lines2, source, marker } = textLines(file, ext, bytes, range, seams);
   const currency = marker ?? lines2.find((l3) => /\bcurrent to\b/i.test(l3.text))?.text ?? null;
   const chunks = fixedChunks(sectionChunks(lines2));
@@ -130341,7 +130367,7 @@ function sectionBlocks(chunks) {
 }
 
 // src/files/matter-folder.ts
-import { readdirSync as readdirSync40, readFileSync as readFileSync62, realpathSync as realpathSync19, statSync as statSync28 } from "node:fs";
+import { readdirSync as readdirSync40, readFileSync as readFileSync63, realpathSync as realpathSync19, statSync as statSync28 } from "node:fs";
 import { win32 as pathWin3233 } from "node:path";
 var TEXT_LIMIT = 4e4;
 var IMAGE_PAGE_LIMIT = 5;
@@ -130512,7 +130538,7 @@ async function readFile2(root, full, args) {
   if (HTML_EXTENSIONS3.has(ext)) throw new DataServerError(`an HTML file is never read: ${path}`, "html_page");
   const offset = args.offset ?? 0;
   if (MESSAGE_EXTENSIONS.has(ext)) {
-    const { body: body2, body_truncated: _cut, highlights: _runs, highlight_source: _source, ...headers2 } = parseMessage(readFileSync62(full), ext, Infinity);
+    const { body: body2, body_truncated: _cut, highlights: _runs, highlight_source: _source, ...headers2 } = parseMessage(readFileSync63(full), ext, Infinity);
     return { path, type: "message", ...headers2, ...textWindow(body2, offset) };
   }
   const read3 = await extractText(full);

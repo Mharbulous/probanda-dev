@@ -71,6 +71,10 @@ For each supported source the user selected, run its setup sub-procedure. These 
 1. Ask: *"Which folder holds your zipped Telus call logs?"* Save the answer as the entry's `archive_folder`.
 2. Ask: *"Which extensions on that line are yours? Give each as the call log writes it, such as `4 - Your Name`."* Save the answers as the entry's `own_extensions` list. Calls on any other extension are left out.
 
+### 2c-2: Any Other Phone Provider
+
+A phone provider that is not Telus Business Connect is supported through its call-log exports. Make an entry with `type: "telephony"`, `auth: "none"` and `reference: "build-timeline/reference/CallLogs.md"`, and ask for its `id`, `folder` and first day of service as that page's "Configuration" says. Its format is checked with the lawyer on the first import, not here.
+
 ### 2d: SyncoPaid Setup
 
 1. Check whether SyncoPaid's evidence capture is currently on: run `SyncoPaid.Diagnostics evidence status`.

@@ -79,8 +79,36 @@ async function setup(t) {
   ];
   writeFileSync(ingest, lines.map((l) => JSON.stringify(l)).join("\n") + "\n", "utf-8");
   await timecampingDataBulkUpsert(ingest, env);
-  return { store, env, client, counsel, nophone, stranger };
+  return { store, env, client, counsel, nophone, stranger, appData, root };
 }
+
+function recordService(appData, root, service) {
+  mkdirSync(join(appData, "Probanda"), { recursive: true });
+  writeFileSync(join(appData, "Probanda", "probanda.json"), JSON.stringify({
+    case_data_root: root,
+    time_tracking: { sources: [{ id: "acme", type: "telephony", enabled: true, service }, { id: "gcal", type: "calendar", service: [{ from: "2000-01-01", to: null }] }] },
+  }));
+}
+
+test("each call names its provider, Telus when its payload names none, and its source file", async (t) => {
+  const { store, env } = await setup(t);
+  const result = await timecampingCalls({ from: "2026-05-29", to: "2026-05-29", numbers: ["6045550105"] }, store, env);
+  assert.deepEqual(result.calls.map((c) => [c.provider, c.source_file]), [["telus", null]]);
+});
+
+test("dates outside every telephony source's service are no-provider dates, not uncovered", async (t) => {
+  const { store, env, appData, root } = await setup(t);
+  recordService(appData, root, [{ from: "2026-05-01", to: "2026-05-30" }, { from: "2026-06-01", to: null }]);
+  const result = await timecampingCalls({ from: "2026-05-28", to: "2026-06-02", matter: "L101" }, store, env);
+  assert.deepEqual(result.uncovered_dates, ["2026-05-30", "2026-06-01", "2026-06-02"]);
+  assert.deepEqual(result.no_provider_dates, ["2026-05-31"]);
+});
+
+test("with no service dates recorded every date counts as served", async (t) => {
+  const { store, env } = await setup(t);
+  const result = await timecampingCalls({ from: "2026-05-30", to: "2026-05-31", matter: "L101" }, store, env);
+  assert.deepEqual(result.no_provider_dates, []);
+});
 
 test("a matter's calls match its contacts' numbers across formats, with every outcome", async (t) => {
   const { store, env, client, counsel, nophone } = await setup(t);

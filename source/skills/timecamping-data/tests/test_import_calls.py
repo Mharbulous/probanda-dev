@@ -99,6 +99,13 @@ class ImportCallsTest(unittest.TestCase):
         self.assertEqual(payload["extension"], OWN)
         self.assertEqual(payload["contact_name"], "Jesse Marlowe")
 
+    def test_each_call_names_its_provider_and_source_zip(self):
+        self.write_zip(MAY, ARCHIVE_HEADER, [archive()])
+        self.run_script()
+        payload = json.loads(self.calls()[0]["raw_payload"])
+        self.assertEqual(payload["provider"], "telus")
+        self.assertEqual(payload["source_file"], str(self.folder / MAY))
+
     def test_archive_incoming_counterparty_is_from(self):
         self.write_zip(MAY, ARCHIVE_HEADER, [archive(direction="Incoming", caller="(604) 555-0102", called="(604) 555-0100")])
         self.run_script()
