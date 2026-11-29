@@ -2622,8 +2622,8 @@ class TestV41PartiesSnapshot(unittest.TestCase):
         INSERT INTO proceedings (id, matter_reference, forum, file_number) VALUES (1, 'L0000', 'CAN/BC/BCSC', 'S-1');
         INSERT INTO parties (id, proceeding_id, name, role, ordinal, is_client, address_for_service, counsel_name,
                              counsel_firm, counsel_phone, counsel_email)
-        VALUES (1, 1, 'Ada Client', 'Plaintiff', 1, 1, '1 Firm St', 'L. Lawyer', 'Logica Law', '604-555-0101', 'l@logica.example'),
-               (2, 1, 'Bert Other', 'Defendant', 2, 0, '2 X St', 'X. Counsel', 'X LLP', '604-555-0102', 'x@x.example');
+        VALUES (1, 1, 'Ada Client', 'Plaintiff', 1, 1, '1 Firm St', 'L. Lawyer', 'Logica Law', '555-555-5555', 'l@logica.example'),
+               (2, 1, 'Bert Other', 'Defendant', 2, 0, '2 X St', 'X. Counsel', 'X LLP', '555-0102', 'x@x.example');
         INSERT INTO filings (id, proceeding_id, kind, title, needs_forum_parts) VALUES
             (1, 1, 'letter_to_opposing_counsel', 'drafting', 0),
             (2, 1, 'letter_to_opposing_counsel', 'sent', 0),
@@ -2811,7 +2811,7 @@ class TestV43CounselCopyDropped(unittest.TestCase):
         INSERT INTO proceedings (id, matter_reference, forum, file_number) VALUES (1, 'L0000', 'CAN/BC/BCSC', 'S-1'), (2, 'L0000', NULL, NULL);
         INSERT INTO parties (id, proceeding_id, name, role, ordinal, is_client, address_for_service, counsel_name,
                              counsel_firm, counsel_phone, counsel_email, lower_court_role, case_party_id)
-        VALUES (1, 1, 'Ada Client', 'Plaintiff', 1, 1, '1 Firm St', 'L. Lawyer', 'Logica Law', '604-555-0101', 'l@logica.example', NULL, 11),
+        VALUES (1, 1, 'Ada Client', 'Plaintiff', 1, 1, '1 Firm St', 'L. Lawyer', 'Logica Law', '555-555-5555', 'l@logica.example', NULL, 11),
                (2, 1, 'Bert Other', 'Defendant', 2, 0, '2 X St', 'X. Counsel', 'X LLP', NULL, 'x@x.example', 'Plaintiff', 12),
                (3, 1, 'Cy Third', 'Defendant', 3, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
         INSERT INTO filings (id, proceeding_id, kind, title, needs_forum_parts) VALUES

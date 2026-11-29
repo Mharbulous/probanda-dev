@@ -354,7 +354,7 @@ def move_failures(moves, stmts):
 
 
 def revision_writes(script):
-    """(every row an INSERT INTO paragraph_revisions writes, the script's statements)."""
+    """Scan a SQL script for paragraph_revisions inserts, delegating each statement to revision_inserts."""
     if not re.search(r"(?i)\bparagraph_revisions\b", script):
         return [], []
     stmts = statements(tokens(script))

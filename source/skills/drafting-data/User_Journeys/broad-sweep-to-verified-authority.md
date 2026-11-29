@@ -39,7 +39,7 @@ The mockup is the practitioner's only review surface (#290), so a tier-3 lead **
 
 ## Why the data is shaped this way
 
-- `statements_of_law.verification` exists because the database holds support of two different natures — citable law and uncitable leads — and the renderer must tell them apart without judgment. A tier-3 lead reaching the filed face would be a citation of a law-firm blog.
+- `statements_of_law.verification` exists because the database holds support of two different natures — citable law and uncitable leads — and the renderer must tell them apart mechanically. A tier-3 lead reaching the filed face would be a citation of a law-firm blog.
 - `authorities.url_or_locator` exists because a lead is only useful if the next reader can open it.
 - The axis that measures precedential weight (`binding | persuasive`) cannot express "unverified lead", which is why the lead state needs a column of its own. (Flagged in #300, made firm in #301.) It was to be a third `tier` value; what shipped instead is `statements_of_law.verification` (`verified` ⊕ `lead`, NOT NULL, no default — schema v25, #502), seated on the statement rather than the authority so that one authority can support a verified statement and an unchecked one at once.
 - The legal-research gate (CLAUDE.md) remains the sole writer of `verification='verified'`. The sweep may write `verification='lead'`. This amends A13 in the requirements ledger.

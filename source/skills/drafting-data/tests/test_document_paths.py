@@ -14,7 +14,7 @@ sys.path.insert(0, str(SKILL_ROOT / "references" / "scripts"))
 import migrate_engine as engine  # noqa: E402
 
 REFERENCE = SKILL_ROOT / "references" / "document-paths.md"
-MATTER_ROOT = r"C:\Users\Test\Litigation - Documents\L9000 Test Matter"
+MATTER_ROOT = r"C:\path\to\Litigation - Documents\L9000 Test Matter"
 OLD = "2026-01-05 affidavit.pdf"
 NEW = r"5. COURT FILE#S-290001\2026-01-05 AFF Smith #1.pdf"
 

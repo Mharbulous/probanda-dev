@@ -202,9 +202,6 @@ def _refuse_requisition_without_subkind(con):
 
 
 # The parties columns the 42 -> 43 hop drops: the submission copy of counsel of record.
-_COPIED_COUNSEL = ("counsel_name", "counsel_firm", "counsel_phone", "counsel_email", "address_for_service")
-
-
 def _refuse_unreconciled_counsel(con):
     """Before the 42 -> 43 hop, which drops the submission copy of counsel of
     record. A parties row with no case_party_id that holds a value in any of
@@ -214,9 +211,12 @@ def _refuse_unreconciled_counsel(con):
     naming every such row. The runtime's migrate refuses before this, on these
     and on every counsel offer and parties_drift row (filing-checklists.md
     section 0)."""
-    held = " OR ".join(f"{column} IS NOT NULL" for column in _COPIED_COUNSEL)
     unlinked = con.execute(
-        f"SELECT id, proceeding_id, name FROM parties WHERE case_party_id IS NULL AND ({held}) ORDER BY id"
+        "SELECT id, proceeding_id, name FROM parties"
+        " WHERE case_party_id IS NULL"
+        " AND (counsel_name IS NOT NULL OR counsel_firm IS NOT NULL OR counsel_phone IS NOT NULL"
+        " OR counsel_email IS NOT NULL OR address_for_service IS NOT NULL)"
+        " ORDER BY id"
     ).fetchall()
     if unlinked:
         raise MigrateError(

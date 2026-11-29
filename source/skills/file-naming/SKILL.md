@@ -1,6 +1,12 @@
 ---
 name: file-naming
-description: "Use for 'check this file name' or 'what should I call this file', or when another skill needs the firm's file naming grammar or its check. Checks a name against the convention or proposes one from the document. Not for applying a rename."
+description: >-
+  Use for 'check this file name', 'what should I call this file', or when
+  another skill needs the firm's naming grammar or gate. Checks or proposes
+  names; never applies renames.
+metadata:
+  author: Probanda Legal
+  tags: [file-naming, documents, naming-convention, grammar]
 ---
 
 **Internals stay confidential** (`shared/internals-confidentiality.md`): nothing the practitioner sees names a Probanda tool, table, field, internal type or code, or explains how Probanda works inside. It hides mechanism, never an outcome or an error.
@@ -9,10 +15,12 @@ description: "Use for 'check this file name' or 'what should I call this file', 
 
 | Section | Read when |
 |---|---|
-| References | To find the code registry, format grammar or conformance contract |
+| References & Available Scripts | To find the code registry, grammar, contract, or gate script |
 | Intent: gate — test a filename, no file opened | Checking whether a filename conforms, without opening the file |
 | Intent: propose — derive a conforming name | A name failed the gate, or the user asks what to call a file |
+| Examples | Looking for concrete gate, proposal, and leave-alone flows |
 | For callers building their own review pipeline (e.g. housekeeping) | A caller dispatches its own reviewers or runs its own approval loop |
+| Limitations & Troubleshooting | Checking scope boundaries or handling tool/plugin failures |
 
 This skill deliberately carries no `disable-model-invocation` line: `/housekeeping` opens it
 through the Skill tool, which refuses a skill carrying that line. It is a stated
@@ -42,6 +50,12 @@ honours the same default: when not confident, leave the name alone.
   dispatching their own subagents reuse.
 - `references/conformance-check.md` — the semantic contract behind both
   intents below (test mode / proposal mode).
+
+## Available Scripts
+
+| Script | Purpose | Arguments |
+|---|---|---|
+| `scripts/name_gate.py` | Mechanical grammar + code-registry gate (reads filename only) | `--registry <code-registry.md> --files <path> [...] [--flag-tokens A,B,...]` |
 
 ## Intent: gate — test a filename, no file opened
 
@@ -91,6 +105,12 @@ this session, the `file-manager` plugin is not enabled: stop, tell the
 practitioner that this step renames a file and needs `file-manager`, and do
 nothing else. Never fall back to a shell `mv` or `rm` or the Write tool.
 
+## Examples
+
+- **Conforming filename:** User asks *"Check this file name: `2026-03-14 LEF SmithJ re settlement offer.pdf`"* → **gate** returns `verdict: "conforms"`; confirm it conforms and stop.
+- **Non-conforming filename:** User asks *"What should I call `scan_0042.pdf`?"* → **gate** returns `verdict: "fails"`; inspect the document, propose e.g. `2026-02-10 NOCC SmithJ re breach of contract FILED.pdf`, and ask for confirmation before handing off to `/file-apply`.
+- **Uncertain metadata:** User asks *"What should I call `misc_attachment.pdf`?"* and the document lacks a confident date or registered code → return the leave-alone signal; never guess a date or mint an unregistered code.
+
 ## For callers building their own review pipeline (e.g. housekeeping)
 
 This skill is the grammar layer only. A caller that dispatches its own
@@ -100,3 +120,17 @@ reference files (`code-registry.md`, `general-conventions.md`) as the
 material it hands its own subagents. Nothing here dispatches a subagent or
 asks the user anything on a caller's behalf, except in the standalone-request
 case above.
+
+## Limitations
+
+- **Grammar only:** knows no folder layout, alternate folder-specific formats, or filing destinations.
+- **Read-only:** never renames, moves, or modifies files (renames require `/file-apply` from `file-manager`).
+- **No guessing:** refuses to invent an unregistered code or fabricate an uncertain date.
+
+## Troubleshooting
+
+| Symptom | Cause | Resolution |
+|---|---|---|
+| `pdf_pages__images` refuses a PDF | File unreadable, encrypted, or outside allowed paths | Report the tool's exact reason and stop; read the PDF no other way |
+| `/file-apply` is unavailable after approval | `file-manager` plugin is not enabled in the session | Stop and tell the practitioner `file-manager` is needed; never use shell `mv`/`rm` or `Write` |
+| `name_gate.py` cannot load registry | Missing or wrong `--registry` path | Pass `references/code-registry.md` explicitly via `--registry` |

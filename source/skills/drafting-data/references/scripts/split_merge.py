@@ -68,14 +68,19 @@ def tables(con):
         "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")}
 
 
+def _quote_ident(name):
+    return '"' + str(name).replace('"', '""') + '"'
+
+
 def pk_columns(con, table):
-    info = con.execute(f'PRAGMA table_info("{table}")').fetchall()
+    info = con.execute(f"PRAGMA table_info({_quote_ident(table)})").fetchall()
     return [row[1] for row in sorted((r for r in info if r[5] > 0), key=lambda r: r[5])], [row[1] for row in info]
 
 
 def records(con, table, pk, cols):
     out = {}
-    for row in con.execute(f'SELECT {", ".join(f"[{c}]" for c in cols)} FROM "{table}"'):
+    col_list = ", ".join(_quote_ident(c) for c in cols)
+    for row in con.execute(f"SELECT {col_list} FROM {_quote_ident(table)}"):
         values = dict(zip(cols, row))
         key = tuple(values[c] for c in pk) if pk else row
         out[key] = values
@@ -157,12 +162,15 @@ def apply(con, b, differences, decisions):
         if decisions[str(d["id"])] == "a":
             continue
         table, pk, key, cols = d["table"], d["_pk"], d["_key"], d["_cols"]
+        qtable = _quote_ident(table)
+        col_list = ", ".join(_quote_ident(c) for c in cols)
         where_cols = pk or cols
-        where = " AND ".join(f"[{c}] IS ?" for c in where_cols)
-        con.execute(f'DELETE FROM "{table}" WHERE {where}', list(key))
+        where = " AND ".join(f"{_quote_ident(c)} IS ?" for c in where_cols)
+        placeholders = ", ".join("?" for _ in cols)
+        con.execute(f"DELETE FROM {qtable} WHERE {where}", list(key))
         if d["kind"] != "only_a":
-            row = b.execute(f'SELECT {", ".join(f"[{c}]" for c in cols)} FROM "{table}" WHERE {where}', list(key)).fetchone()
-            con.execute(f'INSERT INTO "{table}" ({", ".join(f"[{c}]" for c in cols)}) VALUES ({", ".join("?" for _ in cols)})', row)
+            row = b.execute(f"SELECT {col_list} FROM {qtable} WHERE {where}", list(key)).fetchone()
+            con.execute(f"INSERT INTO {qtable} ({col_list}) VALUES ({placeholders})", row)
         applied += 1
     revisions = [int(c.execute("SELECT value FROM db_meta WHERE key = 'revision'").fetchone()[0]) for c in (con, b)]
     con.execute("UPDATE db_meta SET value = ? WHERE key = 'revision'", (str(max(revisions)),))
@@ -198,7 +206,7 @@ def merge(req):
                 triggers = [sql for (sql,) in con.execute("SELECT sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name")]
                 con.execute("BEGIN")
                 for (name,) in con.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'").fetchall():
-                    con.execute(f'DROP TRIGGER "{name}"')
+                    con.execute(f"DROP TRIGGER {_quote_ident(name)}")
                 applied = apply(con, b, differences, decisions)
                 for sql in triggers:
                     con.execute(sql)

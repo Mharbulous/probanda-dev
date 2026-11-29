@@ -234,7 +234,7 @@ entered order that follows. Both may exist for one decision. Oral reasons take
 | `ICCF` | Identification & Conflict Check Form (LSBC client ID & conflict check) | 2 |
 | `ID` | Government-issued client identification scan (BCID, driver's licence, passport) | 2 |
 | `CCARD` | Credit/payment card scan kept on file (distinct from a government ID scan) | 2 |
-| `CCS` | Casemap Conflict Search with no approval stamp | 2 |
+| `CCS` | Casemap Conflict Search without an approval stamp | 2 |
 | `CONF` | Casemap Conflict Search bearing the supervising lawyer's approval stamp | 2 |
 | `RET` | Retainer / engagement agreement (signed retainer letter or engagement contract) | 2 |
 
