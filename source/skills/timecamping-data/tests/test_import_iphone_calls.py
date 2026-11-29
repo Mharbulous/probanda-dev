@@ -5,6 +5,7 @@ Run from the repo root:
     python -m unittest source/skills/timecamping-data/tests/test_import_iphone_calls.py
 """
 
+import csv
 import datetime
 import hashlib
 import json
@@ -169,10 +170,12 @@ class ImportIphoneCallsTest(unittest.TestCase):
         self.write_config(IPHONE_ID)
         self.bulk = self.temp / "probanda-iphone-calls.jsonl"
 
-    def write_config(self, device_id):
+    def write_config(self, device_id, export_folder=None):
         entry = {"id": "iphone", "type": "telephony", "auth": "none"}
         if device_id:
             entry["device_id"] = device_id
+        if export_folder:
+            entry["export_folder"] = str(export_folder)
         self.config.write_text(json.dumps({"time_tracking": {"sources": [entry]}}), encoding="utf-8")
 
     def run_script(self, *args, password=PASSWORD):
@@ -270,6 +273,67 @@ class ImportIphoneCallsTest(unittest.TestCase):
         done = self.run_script()
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("--list", done.stderr)
+
+    def month_rows(self, path):
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+    def test_no_export_folder_writes_no_month_file(self):
+        self.iphone_and_ipad()
+        result = self.summary()
+        self.assertNotIn("files_written", result)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()),
+                         sorted(["profile", "roaming", "temp", "scratch", "probanda.json"]))
+
+    def test_month_files_are_written_in_year_folders(self):
+        export = self.dir / "export"
+        export.mkdir()
+        foreign = export / "2026" / "2026-11-30 Rogers-Usage.xls"
+        foreign.parent.mkdir()
+        foreign.write_bytes(b"carrier bill")
+        self.write_config(IPHONE_ID, export)
+        self.iphone_and_ipad()
+        result = self.summary()
+        november = export / "2026" / "2026-11-30 CL iPhone re November 2026.csv"
+        self.assertEqual(result["export_folder"], str(export))
+        self.assertEqual(result["files_written"], [str(november)])
+        rows = self.month_rows(november)
+        self.assertEqual(len(rows), len(CALLS))
+        first = next(r for r in rows if r["call_id"] == "i2026-11-23T09:15+16045550101")
+        self.assertEqual((first["date"], first["time"], first["direction"], first["number"], first["seconds"],
+                          first["outcome"], first["apple_id"]),
+                         ("2026-11-23", "09:15:10", "Incoming", "+16045550101", "125", "answered", "A-1"))
+        self.assertEqual(foreign.read_bytes(), b"carrier bill")
+        self.assertEqual(sorted(p.name for p in export.rglob("*")),
+                         sorted(["2026", foreign.name, november.name]))
+
+    def test_a_later_shorter_backup_never_removes_a_call(self):
+        export = self.dir / "export"
+        export.mkdir()
+        self.write_config(IPHONE_ID, export)
+        self.iphone_and_ipad()
+        self.summary()
+        november = export / "2026" / "2026-11-30 CL iPhone re November 2026.csv"
+        later = [(at("2026-10-31T23:30:00"), 45.0, 1, 0, "6045550106", "B-1"),
+                 CALLS[-1], (at("2026-11-28T10:00:00"), 20.0, 0, 1, "6045550107", "B-2")]
+        scratch = self.scratch / "later"
+        scratch.mkdir()
+        make_backup(self.itunes, scratch, IPHONE_ID, "Work iPhone", at("2026-11-29T20:00:00"), later)
+        result = self.summary()
+        october = export / "2026" / "2026-10-31 CL iPhone re October 2026.csv"
+        self.assertEqual(sorted(result["files_written"]), sorted([str(october), str(november)]))
+        self.assertEqual(len(self.month_rows(november)), len(CALLS) + 1)
+        self.assertEqual([r["apple_id"] for r in self.month_rows(october)], ["B-1"])
+        again = self.summary()
+        self.assertEqual(again["files_written"], [])
+
+    def test_a_missing_export_folder_stops_before_writing(self):
+        self.write_config(IPHONE_ID, self.dir / "no-such-folder")
+        self.iphone_and_ipad()
+        result = self.summary()
+        self.assertFalse(result["usable"])
+        self.assertIn("no-such-folder", result["error"])
+        self.assertFalse(self.bulk.exists())
 
     def test_no_backup_of_the_device(self):
         make_backup(self.itunes, self.scratch, IPAD_ID, "iPad", MADE, CALLS)

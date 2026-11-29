@@ -224,6 +224,7 @@ entered order that follows. Both may exist for one decision. Oral reasons take
 | `DEP` | Trust deposit | 2, 9 |
 | `CASH` | Cash (scanned) | 9 |
 | `DTP` | Direction to Pay (client's signed instruction to disburse trust funds) | 2, 9 |
+| `CL` | Call log (one phone's calls for a period, dated the period's last day) | Time tracking |
 
 ---
 

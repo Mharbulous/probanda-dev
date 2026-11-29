@@ -15,6 +15,7 @@ The `iphone` entry in `time_tracking.sources` holds:
 | `auth` | `"none"` |
 | `device_id` | The iPhone's id, as `--list` prints it |
 | `service` | `[{"from": "YYYY-MM-DD", "to": null}]`, from the day the practitioner began forwarding calls to the iPhone |
+| `export_folder` | Optional. A folder the practitioner chose for monthly call files. Set only when the practitioner asks for them |
 
 Once only, the practitioner installs Apple Devices from the Microsoft Store, connects the iPhone by USB cable, turns on **Encrypt local backup** and sets the backup password.
 
@@ -76,6 +77,7 @@ Read the outcome from the printed summary:
 - `usable` false: tell the practitioner the `error` in plain words. Nothing was written. A wrong password, an unencrypted backup or no backup of the iPhone each say what to do next.
 - `earliest_call` is the oldest call the phone still holds. If it is less than about three months before `backup_made`, tell the practitioner: the phone keeps a short history, and dates before it cannot be read from any later backup.
 - `first_covered` and `last_covered` are the dates the backup covers: the day after the earliest call through the day before the backup was made. Both end days are left out, because each may be partial.
+- `files_written`, when the entry holds `export_folder`: the monthly files this run added calls to, each `<YYYY>\<last day of month> CL iPhone re <Month YYYY>.csv` under that folder. A call already in a file stays there, so a later backup that no longer holds it removes nothing. An empty list means every call was already filed. These files are the practitioner's own records: never delete one. If the folder does not exist, the run stops with `usable` false and writes nothing.
 
 ## What a result means
 

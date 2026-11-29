@@ -10,9 +10,12 @@ folder (%APPDATA%). It reads the backup password from the environment variable
 PROBANDA_IPHONE_BACKUP_PASSWORD, and decrypts the key bag, Manifest.db and
 CallHistory.storedata in memory only: no decrypted byte is written to disk.
 
-The one file it writes is the bulk-ingest file at BULK_FILE, which each
-successful run overwrites. A run that fails leaves any earlier copy in place, so
-load only the path a run's summary names in `out`. Every provider's calls go in the `telus_calls` table,
+It writes the bulk-ingest file at BULK_FILE, which each successful run
+overwrites. A run that fails leaves any earlier copy in place, so load only the
+path a run's summary names in `out`. When the entry holds `export_folder`, it
+also adds every call to one CSV file per month, `<YYYY>/<last day> CL iPhone re
+<Month YYYY>.csv` under that folder, and never removes a call from one. It
+writes no other file there. Every provider's calls go in the `telus_calls` table,
 whose name is historical; each iPhone call's payload names `provider: "iphone"`
 and `source_file`, the backup's folder name. Coverage lines use the source name
 `telus_calls:iphone`, so they never overwrite a carrier's line for the same date.
@@ -33,7 +36,9 @@ Usage:
 """
 
 import argparse
+import calendar
 import collections
+import csv
 import datetime
 import hashlib
 import json
@@ -56,6 +61,9 @@ BULK_FILE = os.path.join(tempfile.gettempdir(), "probanda-iphone-calls.jsonl")
 CALL_HISTORY = ("HomeDomain", "Library/CallHistoryDB/CallHistory.storedata")
 APPLE_EPOCH = datetime.datetime(2001, 1, 1, tzinfo=UTC)
 PREVIEW_CALLS = 10
+MONTH_COLUMNS = ("date", "time", "direction", "number", "seconds", "outcome", "service", "start_utc", "apple_id", "call_id")
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+               "October", "November", "December")
 WRAP_PASSCODE = 2
 CLASS_KEY_TAGS = ("CLAS", "WRAP", "WPKY", "KTYP", "PBKY")
 INT_TAGS = ("CLAS", "WRAP", "KTYP", "ITER", "DPIC", "DPWT", "TYPE", "VERS")
@@ -196,7 +204,8 @@ def backups():
     return sorted(found, key=lambda b: b["made"] or APPLE_EPOCH, reverse=True)
 
 
-def device_id():
+def iphone_entry():
+    """The `iphone` entry in time_tracking.sources, which must hold `device_id`."""
     path = config_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -207,11 +216,11 @@ def device_id():
     entry = next((s for s in sources if isinstance(s, dict) and s.get("id") == PROVIDER), None)
     if entry is None or not entry.get("device_id"):
         fail("the %r entry in time_tracking.sources has no `device_id`; run --list and save the iPhone's id" % PROVIDER)
-    return str(entry["device_id"]).lower()
+    return entry
 
 
-def chosen_backup():
-    wanted = device_id()
+def chosen_backup(entry):
+    wanted = str(entry["device_id"]).lower()
     match = next((b for b in backups() if b["device_id"] == wanted), None)
     if match is None:
         raise BackupError("no backup of device %s was found; back the iPhone up in Apple Devices first" % wanted)
@@ -393,6 +402,58 @@ def file_row(native_id, call, source_file, fetched_at, zone):
     return row
 
 
+# --- month files ----------------------------------------------------------------
+
+
+def month_path(folder, month):
+    """<folder>/<YYYY>/<YYYY-MM-DD> CL iPhone re <Month YYYY>.csv, dated the month's
+    last day, so a month's file keeps one name for good."""
+    year, number = int(month[:4]), int(month[5:7])
+    last = datetime.date(year, number, calendar.monthrange(year, number)[1])
+    title = "%s %d" % (MONTH_NAMES[number - 1], year)
+    return os.path.join(folder, "%04d" % year, "%s CL iPhone re %s.csv" % (last.isoformat(), title))
+
+
+def month_line(native_id, call, row):
+    return {"date": call["day"].isoformat(), "time": call["at"].strftime("%H:%M:%S"),
+            "direction": call["direction"], "number": call["phone"], "seconds": str(call["seconds"]),
+            "outcome": call["result"], "service": call["service"], "start_utc": row["start_ts"],
+            "apple_id": call["apple_id"], "call_id": native_id}
+
+
+def read_month(path):
+    """The calls already in a month file, by call_id; none when there is no file."""
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            return {line["call_id"]: line for line in csv.DictReader(fh)}
+    except FileNotFoundError:
+        return {}
+
+
+def write_months(folder, lines):
+    """Adds this backup's calls to each month's file. A call already in a file stays
+    there even when this backup no longer holds it, because the phone drops its
+    oldest calls. A file is written only when its calls change. Returns the paths
+    written."""
+    months = collections.defaultdict(dict)
+    for line in lines:
+        months[line["date"][:7]][line["call_id"]] = line
+    written = []
+    for month in sorted(months):
+        path = month_path(folder, month)
+        before = read_month(path)
+        after = dict(before, **months[month])
+        if after == before:
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8-sig", newline="") as fh:
+            out = csv.DictWriter(fh, fieldnames=MONTH_COLUMNS)
+            out.writeheader()
+            out.writerows(sorted(after.values(), key=lambda l: (l["start_utc"], l["call_id"])))
+        written.append(path)
+    return written
+
+
 # --- modes ----------------------------------------------------------------------
 
 
@@ -429,8 +490,13 @@ def run(args):
     password = os.environ.get(PASSWORD_VARIABLE)
     if not password:
         fail("%s is not set in this terminal; paste the password prompt first" % PASSWORD_VARIABLE)
+    entry = iphone_entry()
+    export_folder = entry.get("export_folder")
+    if export_folder and not args.preview and not os.path.isdir(export_folder):
+        return {"usable": False, "error": "the export folder %s does not exist; create it or correct "
+                                          "`export_folder` in the iphone entry" % export_folder}
     try:
-        backup = chosen_backup()
+        backup = chosen_backup(entry)
         con = call_history(backup, password)
         calls = read_calls(con, zone)
     except (BackupError, sqlite3.DatabaseError, KeyError) as exc:
@@ -441,14 +507,19 @@ def run(args):
     fetched_at = now_utc()
     source_file = os.path.basename(backup["folder"])
     made_on = backup["made"].astimezone(zone).date()
-    rows = {native_id: file_row(native_id, call, source_file, fetched_at, zone) for native_id, call in with_ids(calls)}
+    identified = with_ids(calls)
+    rows = {native_id: file_row(native_id, call, source_file, fetched_at, zone) for native_id, call in identified}
     covered = covered_dates(calls, made_on)
     per_day = collections.Counter(row["local_date"] for row in rows.values())
     lines = [source_line(TABLE, rows[native_id]) for native_id in sorted(rows)]
     for day in (d.isoformat() for d in covered):
         lines.append(fetch_log_line(COVERAGE_SOURCE, day, "fetched" if per_day[day] else "empty", per_day[day]))
     write_lines(BULK_FILE, lines)
-    return {
+    exported = {}
+    if export_folder:
+        month_lines = [month_line(native_id, call, rows[native_id]) for native_id, call in identified]
+        exported = {"export_folder": export_folder, "files_written": write_months(export_folder, month_lines)}
+    return dict(exported, **{
         "usable": True,
         "table": TABLE,
         "provider": PROVIDER,
@@ -461,7 +532,7 @@ def run(args):
         "dates_covered": len(covered),
         "first_covered": covered[0].isoformat() if covered else None,
         "last_covered": covered[-1].isoformat() if covered else None,
-    }
+    })
 
 
 def main(argv=None):
