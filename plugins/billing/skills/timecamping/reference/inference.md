@@ -211,6 +211,14 @@ carries):
    whose subject starts `Accepted:`, `Declined:`, `Tentative:`, `Canceled:`
    or a similar automatic reply may name a matter for context, but it never
    supports time on its own.
+   **A SyncoPaid match to exactly one matter is direct evidence of which
+   matter was on screen at that moment** (approved 2026-11-28), with the
+   same standing as a matter number in a window title. An `sc` line shows it
+   as `[matter: <matter>]`. It never shows that the time was billable or how
+   long the work took: those still come from the surrounding evidence. A
+   match to several candidates, `[matter?: <n> candidates]`, is a pointer
+   only, never evidence of the matter. Either way the reviewer still judges
+   every block.
 5. **Never conclude "email triage" from a bare Inbox window title alone.**
    Outlook reports reading-pane work — including reading or searching a
    specific client's correspondence — under the plain title `Inbox`; check

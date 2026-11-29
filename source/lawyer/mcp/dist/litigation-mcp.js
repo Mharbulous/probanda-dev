@@ -1,4 +1,4 @@
-// build-stamp: 3a58e1407ef0
+// build-stamp: 69c4613c8f53
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "3a58e1407ef0";
+var BUILD_STAMP = false ? null : "69c4613c8f53";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -117166,8 +117166,13 @@ function splitMerge(request2, env = process.env) {
   return result;
 }
 
-// src/timecamping/backend.ts
+// src/timecamping-db-path.ts
 import { join as join57 } from "node:path";
+function resolveTimecampingDbPath(env = process.env) {
+  if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
+  const root = resolveCaseDataRoot(env);
+  return join57(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
+}
 
 // src/timecamping/lock.ts
 var SITE4 = {
@@ -117183,11 +117188,6 @@ function acquireDataLock2(dbPath, env = process.env) {
 }
 
 // src/timecamping/backend.ts
-function resolveTimecampingDbPath(env = process.env) {
-  if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
-  const root = resolveCaseDataRoot(env);
-  return join57(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
-}
 var PY_HELPER5 = String.raw`
 import json, os, re, shutil, sqlite3, sys, tempfile
 

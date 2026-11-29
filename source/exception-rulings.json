@@ -298,5 +298,37 @@
         "content_sha256": "510a2071c5ca45f272e40662d17636d84fcfb813b1ed5251de96437cbb804783"
       }
     ]
+  },
+  {
+    "store": "timecamping-data",
+    "hop": "6 -> 7, splice.sql matter flag, day_save.sql",
+    "date": "2026-11-29",
+    "ruling": "Brahm, 2026-11-29, asked whether the 6 problems of the SyncoPaid matter-flag and day-save work may stand (hop 6 -> 7 in migrations.sql with its two ADD COLUMN lines on syncopaid_captures, the regenerated schema.sql, the changed splice.sql and the new day_save.sql, each in source/ and plugins/billing/), chose: \"Rule they stand (Recommended)\".",
+    "problems": [
+      {
+        "message": "forbidden file type",
+        "content_sha256": "4675dc171cd00db2d3b01cd306b29ca2b4ef9dbdf84baeacd8b9b8e589e5972f"
+      },
+      {
+        "message": "contains schema DDL",
+        "content_sha256": "d0a09da878414f7c4b5562c460718ad56a3e28db81e9328e29bbadfb0ae43a96"
+      },
+      {
+        "message": "contains schema DDL",
+        "content_sha256": "6b748debc03c9e7b9e5db8cd758f3260e57a1d91dd118321afcec322552105ab"
+      },
+      {
+        "message": "forbidden file type",
+        "content_sha256": "dfca3c82d46ea7b2c9082dbf024988dfc2c31ba5c16ce2305f7b0906b2998e9f"
+      },
+      {
+        "message": "forbidden file type",
+        "content_sha256": "cbc9c94930b76f0cd39d7f38823f86300b430eaf6d7fed64d3af33c77e59b22a"
+      },
+      {
+        "message": "forbidden file type",
+        "content_sha256": "627c949d8145b18535edfaa2d56efaf90f09297221abf6e551e59a3961ad5429"
+      }
+    ]
   }
 ]

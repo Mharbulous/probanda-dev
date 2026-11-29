@@ -62,7 +62,8 @@
 -- source_table, source_row_id, and a row joins the line before it only when
 -- all three hold against the row immediately before it in that order: the
 -- same source_table, a byte-identical summary (every flag -- '[OCR
--- available]', '[amber/work-queue]', the calendar flags, the TimeCamp
+-- available]', the SyncoPaid '[matter: ...]' and '[matter?: N candidates]',
+-- '[amber/work-queue]', the calendar flags, the TimeCamp
 -- '[tracked Ns]' and '[tte ...]'/'[untracked]' tags -- lives inside
 -- summary, so a flag appearing or disappearing breaks the run), and a
 -- start_ts no later than that row's end_ts (any gap, even one second, breaks
@@ -204,6 +205,18 @@ evidence AS (
     COALESCE(end_ts, captured_at),
     COALESCE(process_name, '') || ': ' || COALESCE(window_title, '')
       || CASE WHEN ocr_text IS NOT NULL AND ocr_text <> '' THEN ' [OCR available]' ELSE '' END
+      -- SyncoPaid's matter match (migration 6 -> 7). A match to exactly one
+      -- matter is direct evidence of the matter on screen; several candidates
+      -- are a pointer only (timecamping/reference/inference.md). The OCR text
+      -- itself never enters this read.
+      || CASE
+           WHEN syncopaid_matter_state = 'SingleMatter'
+                AND syncopaid_matter_display IS NOT NULL AND syncopaid_matter_display <> ''
+             THEN ' [matter: ' || syncopaid_matter_display || ']'
+           WHEN syncopaid_matter_state = 'MultipleCandidates'
+             THEN ' [matter?: ' || COALESCE(json_array_length(syncopaid_matter_candidates), 0) || ' candidates]'
+           ELSE ''
+         END
   FROM syncopaid_captures
   WHERE local_date = (SELECT local_date FROM target)
 
@@ -352,6 +365,8 @@ body(part, k, sort_text, line) AS MATERIALIZED (
       || ' | tte [tracked Ns] = seconds TimeCamp counts for the entry, not its span;'
       || ' tca [tte <id>] = the entry the row counts toward (it may be an entry dated another day),'
       || ' [tte ?<native id>] = entry not in the table, [untracked] = no entry'
+      || ' | sc [matter: <matter>] = SyncoPaid matched exactly one matter on screen;'
+      || ' [matter?: N candidates] = it matched N candidate matters'
 
   UNION ALL
 

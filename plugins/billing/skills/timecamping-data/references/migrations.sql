@@ -371,3 +371,22 @@ CREATE TABLE sent_mail (
 CREATE INDEX idx_sent_mail_date ON sent_mail(local_date);
 
 UPDATE db_meta SET value = '6' WHERE key = 'schema_version';
+
+-- MIGRATE 6 -> 7
+
+-- Keep SyncoPaid's whole matter match on each capture (2026-11-29). SyncoPaid
+-- now reads nearly every screenshot and matches client and matter numbers in
+-- the screen text and window title. Its `matterSignal` was stored only as
+-- resolvedMatterDisplay (syncopaid_matter_display). Purely additive:
+--   syncopaid_matter_state -- matterSignal.state verbatim: NoScreenshot,
+--     OcrFailed, NoMatterSignal, SingleMatter or MultipleCandidates. No CHECK,
+--     so a state SyncoPaid adds needs no migration.
+--   syncopaid_matter_candidates -- matterSignal.candidateMatterDisplays, a
+--     JSON array verbatim; NULL when the capture carried none.
+-- splice.sql turns them into a capture line's matter flag. A capture loaded
+-- before this hop has NULL in both and carries no flag.
+
+ALTER TABLE syncopaid_captures ADD COLUMN syncopaid_matter_state TEXT;
+ALTER TABLE syncopaid_captures ADD COLUMN syncopaid_matter_candidates TEXT;
+
+UPDATE db_meta SET value = '7' WHERE key = 'schema_version';

@@ -903,6 +903,41 @@ const ALL_TERMINAL = (day) =>
      ('icloud_events', '${day}', 'empty', 0, '2026-09-30T00:00:00Z'),
      ('sent_mail', '${day}', 'empty', 0, '2026-09-30T00:00:00Z');`;
 
+test("a capture line carries SyncoPaid's matter match as a flag, and never the OCR text", async (t) => {
+  const f = fixture(t);
+  await timecampingDataMigrate(f.env);
+  const day = "2026-09-15";
+  const cap = (n, start, end, state, display, candidates) =>
+    `('${n}', '${day}T${start}Z', '${day}T${end}Z', '${day}', 'WINWORD', 'Draft', 'secret screen words', ` +
+    `${state ? `'${state}'` : "NULL"}, ${display ? `'${display}'` : "NULL"}, ${candidates ? `'${candidates}'` : "NULL"}, '2026-09-16T00:00:00Z')`;
+  await timecampingDataExecute(
+    `${ALL_TERMINAL(day)}
+     INSERT INTO syncopaid_captures
+       (native_id, captured_at, end_ts, local_date, process_name, window_title, ocr_text,
+        syncopaid_matter_state, syncopaid_matter_display, syncopaid_matter_candidates, fetched_at)
+     VALUES
+       ${cap("a", "16:00:00", "16:01:00", "SingleMatter", "1234.005 Synthetic", '["1234.005 Synthetic"]')},
+       ${cap("b", "16:01:00", "16:02:00", "SingleMatter", "1234.005 Synthetic", '["1234.005 Synthetic"]')},
+       ${cap("c", "16:02:00", "16:03:00", "MultipleCandidates", null, '["1234.005 Synthetic","1234.006 Synthetic"]')},
+       ${cap("d", "16:03:00", "16:04:00", "NoMatterSignal", null, "[]")},
+       ${cap("e", "16:04:00", "16:05:00", null, null, null)};`,
+    f.env
+  );
+  const result = readDay(timecampingDataQuery(await readSplice(), [day], f.env));
+  const lines = result.evidence.filter((e) => e.source_table === "syncopaid_captures");
+  assert.deepEqual(
+    lines.map((e) => [e.ids.length, e.summary]),
+    [
+      // Two captures with the same match still merge into one line.
+      [2, "WINWORD: Draft [OCR available] [matter: 1234.005 Synthetic]"],
+      [1, "WINWORD: Draft [OCR available] [matter?: 2 candidates]"],
+      // A change of flag breaks the run: d and e merge with each other, not with c.
+      [2, "WINWORD: Draft [OCR available]"],
+    ]
+  );
+  assert.ok(!result.evidence.some((e) => e.line.includes("secret screen words")));
+});
+
 // Every run-breaking case beside one run that does merge. Captures carry
 // explicit end_ts values so each gap is exact.
 async function seedMergeDay(f) {

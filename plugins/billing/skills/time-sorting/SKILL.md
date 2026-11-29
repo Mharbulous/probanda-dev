@@ -90,7 +90,7 @@ All sources contribute context for task assignment regardless of hierarchy.
 Source-specific reconciliation and assignment context:
 
 - **TimeCamp activities:** `raw_payload.application` and `raw_payload.window_title` are the primary signals. `raw_payload.task_id` is respected if non-zero (pre-assigned in TimeCamp).
-- **SyncoPaid:** `raw_payload.processName` and `raw_payload.windowTitles` are the primary signals. `raw_payload.distinctWindowTitleCount` shows when `windowTitles` was capped at 10. `raw_payload.matterId` / `raw_payload.matterDisplay` are SyncoPaid's own machine inference, not a practitioner's assignment: when non-null they count as an assignment signal, but on their own they never support more than `confidence: "medium"` (see assignment rule 7).
+- **SyncoPaid:** `raw_payload.processName` and `raw_payload.windowTitles` are the primary signals. `raw_payload.distinctWindowTitleCount` shows when `windowTitles` was capped at 10. `raw_payload.matterId` / `raw_payload.matterDisplay` are SyncoPaid's match of a matter's number on the screen or in the window title, not a practitioner's assignment. A match to exactly one matter counts as a matter number in a window title does (see assignment rules 1 and 7).
 - **Google Calendar:** Event title and description are signals. GCal has no native `raw_type` — derive activity type during classification from event title keywords.
 - **iCloud calendar:** Event title and location are signals. `raw_payload.allDay` and `raw_payload.busy` are preserved in `raw_payload`. iCloud has no native `raw_type` — derive activity type during classification from event title keywords, as for Google Calendar.
 - **Telus Connect:** `raw_payload.phone_number`, `raw_payload.direction`, `raw_payload.contact_name`. `raw_type` is already set (`phone_call`, `voicemail`, `text`).
@@ -308,7 +308,7 @@ Build a combined lookup: matter numbers → TimeCamp Task IDs + client names. Wh
 
 For each activity, analyze the attribution signals:
 
-1. **Window title matching** — Look for matter numbers (e.g. "L8948"), client names (e.g. "Smith"), or matter descriptions in window titles. LEAP windows typically contain the client/matter name.
+1. **Window title matching** — Look for matter numbers (e.g. "L8948"), client names (e.g. "Smith"), or matter descriptions in window titles. LEAP windows typically contain the client/matter name. A SyncoPaid match to exactly one matter (rule 7) has the same standing as a matter number in a window title.
 
 2. **Application context** — LEAP indicates client work. Gmail/Outlook likely admin unless the subject line indicates a specific matter. Chrome depends on the URL/page title.
 
@@ -328,12 +328,12 @@ For each activity, analyze the attribution signals:
 
 6. **Pre-assigned activities** — If a TimeCamp activity's `raw_payload.task_id` is non-zero, respect that assignment. Set `confidence: "high"` and `assigned_from: "timecamp_preassigned"`.
 
-7. **SyncoPaid matter inference** — If a SyncoPaid activity's `raw_payload.matterId` or `raw_payload.matterDisplay` is non-null, treat it as a signal for that matter and set `assigned_from: "syncopaid_inferred"` when it decides the assignment. On its own it supports at most `confidence: "medium"`. Reach `high` only when an independent signal, such as a matter number in a window title, names the same matter.
+7. **SyncoPaid matter match** — When a SyncoPaid activity's `raw_payload.matterId` or `raw_payload.matterDisplay` names exactly one matter, SyncoPaid matched that matter's number on the screen or in the window title. That is direct evidence of which matter was on screen at that moment, with the same standing as a matter number in a window title (rule 1): it supports `confidence: "high"`, and sets `assigned_from: "syncopaid_inferred"` when it decides the assignment. It never shows that the time was billable or how long the work took. A match to several candidate matters is a pointer only: it never decides an assignment on its own.
 
 #### Confidence Levels
 
-- **high** — Unambiguous match: matter number in window title, LEAP window with exact client name matching a known Task, or pre-assigned in TimeCamp
-- **medium** — Likely but uncertain: client name appears in a non-LEAP window, phone call while client file is open, or SyncoPaid's inferred matter with no independent confirmation
+- **high** — Unambiguous match: matter number in window title, a SyncoPaid match to exactly one matter, LEAP window with exact client name matching a known Task, or pre-assigned in TimeCamp
+- **medium** — Likely but uncertain: client name appears in a non-LEAP window, or phone call while client file is open
 - **low** — Best guess: weak signals, multiple possible Tasks, or ambiguous context
 
 #### Confidence Scoring Examples

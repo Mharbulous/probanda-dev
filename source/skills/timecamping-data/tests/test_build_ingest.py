@@ -40,7 +40,7 @@ def load_schema():
         columns = {}
         for raw in body.splitlines():
             code = raw.split("--", 1)[0]
-            # SQLite writes columns added by ALTER TABLE on one line: ", a TEXT, b TEXT".
+            # SQLite writes columns added after the table was made on one line: ", a TEXT, b TEXT".
             for line in code.split(",") if code.lstrip().startswith(",") else [code]:
                 line = line.strip().strip(",").strip()
                 if not line:

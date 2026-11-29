@@ -179,13 +179,16 @@ SQL grouping rule — recognizing that one row is "that email's PDF
 attachment" takes reading the content, not applying a duration threshold.
 
 **Look at the screen before proposing** (Brahm, 2026-10-01, #942). OCR text
-and window titles are never enough to propose a block. For every block that
-rests on a stretch SyncoPaid covers, pick at least the first, a middle and
-the last capture, and more wherever the window title moves between matters.
-A stretch whose captures carry no OCR text is where the image matters most.
-`scripts/screenshot_pick.py pick --captures <the stretch's captures>` makes
-the pick: the first, a middle and the last capture, and each capture where the
-window title changes, grouped 5 to a dispatch. Decrypt them as
+and window titles are never enough to propose a block. The unit is a block:
+one TimeCamp entry span, or one run of captures that SyncoPaid matched to
+the same single matter (captures of that matter under 5 minutes apart join
+one run), with overlapping blocks merged into one. For each block pick the
+first, middle and last capture (ruled 2026-11-28), skipping a capture that
+shows the same screenshot as the previous one kept.
+`scripts/screenshot_pick.py pick --captures <the day's SyncoPaid response>
+--entries <the day's entry spans>` makes the pick, grouped 5 to a dispatch.
+`--entries` is a JSON array of `{"start", "end"}` UTC timestamps, one per
+`timecamp_time_entries` row of the saved day. Decrypt them as
 `reference/SyncoPaidCaptures.md` says. The reader looks first:
 `billing:screenshot-reader` views them, up to 5 per dispatch, passing no
 model or effort. `billing:day-reviewer` opens an image itself only after the
@@ -320,8 +323,8 @@ Given a matter's candidate-dates file, run Steps 0 to 7 once per date, in this o
 `/bill` calls this mode for a bill's candidate list. It judges the list's dates with `billing:day-reviewer` agents and puts no question to the practitioner. A date's blocks are staged by its reviewer through `time_review__stage_day`, and a question about one waits for the page that shows the staged day.
 
 1. **Order.** Export the matter's `candidate_date` records (`time_pipeline__export`, namespace `item`, prefix `candidate_date:<matter>:`) and call `review_date__status` for the dates. Run `scripts/day_plan.py order --records <export> --status <status reply>`. Its `order` is the days to review, strongest candidate first, then earliest. A day it lists under `judged` is read from the stored blocks. A judged day with no stored block was judged in chat before the page existed: call `time_review__read_day` to tell, and for each such day call `review_date__rejudge` with the date and the holder, which opens it for one more judgment and answers like `review_date__claim`. Keep its token and put the day in `order` with the others. `has_blocks` means it is staged after all. Name these days in the run's report. Never build blocks from the old chat answers. A day under `held` is skipped now and asked for again, with `review_date__claim`, once the holder has judged it.
-2. **Gather, one date at a time.** For each day in `order`, in order, call `review_date__claim` (holder as above) and keep the token. Run `/build-timeline` for that one date, through the seven-source gate. Then call `time_review__save_evidence` with every source's outcome and the day's rows. A day whose gate does not pass is released with `review_date__release` and reported.
-3. **Pick and read screenshots.** For each stretch of the day that SyncoPaid covers, run Step 5's pick and have `billing:screenshot-reader` read it, saving each reading as Step 5 says. Write the day's readings to a file for the reviewer.
+2. **Gather, one date at a time.** For each day in `order`, in order, call `review_date__claim` (holder as above) and keep the token. Run `/build-timeline` for that one date, through the seven-source gate. Then call `time_review__save_evidence` with the date alone: the server reads the day's evidence and each source's outcome itself. A day it answers `gate_violation`, or whose gate does not pass, is released with `review_date__release` and reported.
+3. **Pick and read screenshots.** Run Step 5's pick once for the day, with the day's SyncoPaid response and its entry spans, and have `billing:screenshot-reader` read each dispatch, saving each reading as Step 5 says. Then write the readings file for the reviewer: JSON lines, one per capture id the pick chose, each line the `capture_reading` record of that capture as `time-pipeline-data` defines it (`kind`, `capture_id`, `read_at`, `reading` with `on_screen`, `identifiers`, `unchanged` and `unreadable`, and `answers`).
 4. **Dispatch.** Start at most 10 `billing:day-reviewer` agents at once, in the background, one per claimed and gathered day. The brief names the date, the token, the paths of `reference/inference.md` and `reference/presumptions.md`, the readings file, and the standing presumptions approved when the run began. Run `scripts/day_plan.py next --order <plan> --in-flight <dates running> --done <dates returned> --limit 10` each time a reviewer returns, and start the days it names.
 5. **Renew** each running day's claim with `review_date__renew` when its reviewer is dispatched and every 20 minutes after.
 6. **Judge.** A reviewer's first line is `status: staged ...` when its blocks are staged. Then call `review_date__judge` with the date and its token. Any other status is reported for that date with no judge call: `held`, `judged` or `claim_lost` mean another run has the day, and `evidence_missing`, `evidence_short` or `failed` release the claim.
