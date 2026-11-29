@@ -31,8 +31,11 @@
 // without changing its status; the function refuses a different issue once
 // one is recorded.
 //
-// The secret key comes from the environment variable POOL_SECRET_KEY, set by
-// the person running this in their own terminal. This script prints no key.
+// The secret key comes from POOL_SECRET_KEY in the environment or Windows
+// Credential Manager (saved once with cloud/save-pool-secret.ps1). This script
+// prints no key.
+
+import { requirePoolSecret } from "../../pool-secret.mjs";
 
 const BASE = "https://nbzkuhgiqscjkypedqff.supabase.co/functions/v1/";
 const USAGE = 'usage: node triage.mjs list [--all]' +
@@ -89,8 +92,7 @@ if (command === "list") {
   throw new Error(USAGE);
 }
 
-const key = process.env.POOL_SECRET_KEY;
-if (!key) throw new Error("set POOL_SECRET_KEY first");
+const key = await requirePoolSecret();
 
 const res = await fetch(BASE + fn, {
   method: "POST",

@@ -14,17 +14,19 @@
 // each distinct wording once. The whole principle is then written in one call
 // of contribute_decomposition, so it is still saved whole or not at all.
 //
-// The secret key comes from the environment variable POOL_SECRET_KEY, set by the
-// person running this in their own terminal. This script prints no key.
+// The secret key comes from POOL_SECRET_KEY in the environment or Windows
+// Credential Manager (saved once with cloud/save-pool-secret.ps1). This script
+// prints no key.
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { requirePoolSecret } from "../../pool-secret.mjs";
+
 const BASE = "https://nbzkuhgiqscjkypedqff.supabase.co";
 const BATCH = 4;
-const key = process.env.POOL_SECRET_KEY;
-if (!key) throw new Error("set POOL_SECRET_KEY first");
+const key = await requirePoolSecret();
 const [file, contributor] = process.argv.slice(2);
 if (!file || !contributor) throw new Error("usage: node contribute.mjs <payloads.json> <contributor>");
 

@@ -4,4 +4,4 @@
 
 Apply it to the project `nbzkuhgiqscjkypedqff` the way `../items/README.md` applies `ledger.sql`. It is idempotent and safe to re-run.
 
-The schema is not exposed through the API and grants nothing to `public`, `anon` or `authenticated`. Only edge functions, connecting as `postgres`, read it (`../legal-commons/supabase/functions/_shared/caller.ts`). Keys are minted by a private script that writes each key straight into one machine's credential file and never prints it.
+The schema is not exposed through the API and grants nothing to `public`, `anon` or `authenticated`. Only edge functions, connecting as `postgres`, read it (`../legal-commons/supabase/functions/_shared/caller.ts`). Keys for the maintainer's own machines are minted by `scripts/mint_install_key.mjs`, which inserts only the SHA-256 hash into `access.install_key`, writes the key straight into Windows Credential Manager (`Probanda/cloud-key`) through `source/mcp-shared/commons-key.js`, and never prints it.

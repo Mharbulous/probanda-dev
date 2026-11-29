@@ -17,15 +17,16 @@
 // and rank 3 or better in at least 95%. Over the queries with expect_exact
 // true: every one comes back as `exact`.
 //
-// The secret key comes from the environment variable POOL_SECRET_KEY, set by the
-// person running this in their own terminal. This script prints no key and no
-// clause text.
+// The secret key comes from POOL_SECRET_KEY in the environment or Windows
+// Credential Manager (saved once with cloud/save-pool-secret.ps1). This script
+// prints no key and no clause text.
 
 import fs from "node:fs";
 
+import { requirePoolSecret } from "../../pool-secret.mjs";
+
 const ENDPOINT = "https://nbzkuhgiqscjkypedqff.supabase.co/functions/v1/commons-search";
-const key = process.env.POOL_SECRET_KEY;
-if (!key) throw new Error("set POOL_SECRET_KEY first");
+const key = await requirePoolSecret();
 const [file, out] = process.argv.slice(2);
 if (!file || !out) throw new Error("usage: node recall_check.mjs <queries.json> <output.json>");
 

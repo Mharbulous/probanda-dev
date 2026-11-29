@@ -7,7 +7,7 @@ description: Use only when Brahm invokes /view-suggestions in a Claude Code sess
 
 Maintainer-only. It ships in the `developer` plugin, which is never public and installs only on Brahm's machines, and runs in a Claude Code session opened in the probanda-dev checkout, often driven from Brahm's iPhone through Remote Control. Every path below is relative to that checkout's root.
 
-Preconditions: the session's working directory is the probanda-dev checkout (`git remote get-url origin` names `Mharbulous/probanda-dev`; otherwise say this skill runs only there, and stop), and `POOL_SECRET_KEY` is set in the environment (`node cloud/suggestions/tools/triage.mjs list --all` prints `set POOL_SECRET_KEY first` when it is not: tell Brahm and stop).
+Preconditions: the session's working directory is the probanda-dev checkout (`git remote get-url origin` names `Mharbulous/probanda-dev`; otherwise say this skill runs only there, and stop), and `POOL_SECRET_KEY` is available from the environment or Windows Credential Manager (`Probanda/pool-secret-key`). When neither is set, `node cloud/suggestions/tools/triage.mjs list --all` prints `set POOL_SECRET_KEY first`: tell Brahm to run `powershell -ExecutionPolicy Bypass -File cloud/save-pool-secret.ps1` once in his own terminal (never paste the key in chat), then stop until he has saved it.
 
 Read-only. You never run `set-review`, `set-item` or `set-issue`, and never change a suggestion. Triage stays in /hitl-triage.
 

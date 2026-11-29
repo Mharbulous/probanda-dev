@@ -5,12 +5,14 @@
 //
 //   node reembed.mjs [batch size, 10 unless told otherwise]
 //
-// The secret key comes from the environment variable POOL_SECRET_KEY, set by the
-// person running this in their own terminal. This script reads no file.
+// The secret key comes from POOL_SECRET_KEY in the environment or Windows
+// Credential Manager (saved once with cloud/save-pool-secret.ps1). This script
+// reads no file.
 
-const ENDPOINT ="https://nbzkuhgiqscjkypedqff.supabase.co/functions/v1/commons-reembed";
-const key = process.env.POOL_SECRET_KEY;
-if (!key) throw new Error("set POOL_SECRET_KEY first");
+import { requirePoolSecret } from "../../pool-secret.mjs";
+
+const ENDPOINT = "https://nbzkuhgiqscjkypedqff.supabase.co/functions/v1/commons-reembed";
+const key = await requirePoolSecret();
 const limit = Number(process.argv[2] ?? 10);
 
 async function call(body) {

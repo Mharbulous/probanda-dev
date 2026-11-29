@@ -2,7 +2,7 @@
 
 For an issue step 1 of `SKILL.md` sent here: one with the label `suggestion` and a `Suggestion <id>` line. These steps carry on from that step 1.
 
-Precondition: `POOL_SECRET_KEY` is set in the environment (`node cloud/suggestions/tools/triage.mjs list` prints `set POOL_SECRET_KEY first` when it is not: tell Brahm and stop).
+Precondition: `POOL_SECRET_KEY` is available from the environment or Windows Credential Manager (`Probanda/pool-secret-key`). When neither is set, `node cloud/suggestions/tools/triage.mjs list` prints `set POOL_SECRET_KEY first`: tell Brahm to run `powershell -ExecutionPolicy Bypass -File cloud/save-pool-secret.ps1` once in his own terminal (never paste the key in chat), then stop until he has saved it.
 
 You relay. You read no source and give no opinion on the suggestion. Only Brahm approves or declines an item (design decisions 17 and 20).
 

@@ -4,8 +4,9 @@
 //
 //   node check_functions.mjs <output.json>
 //
-// The keys come from the environment variables POOL_SECRET_KEY and
-// POOL_PUBLISHABLE_KEY, set by the person running this in their own terminal.
+// The secret key comes from POOL_SECRET_KEY in the environment or Windows
+// Credential Manager (saved once with cloud/save-pool-secret.ps1), and the
+// publishable key from POOL_PUBLISHABLE_KEY.
 // This script reads no file but tests/embedding_cases.json, and prints no key.
 //
 // It writes to <output.json> the hosted model's embedding of each string in
@@ -18,6 +19,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
+import { requirePoolSecret } from "../../pool-secret.mjs";
+
 const BASE = "https://nbzkuhgiqscjkypedqff.supabase.co/functions/v1/";
 const FUNCTIONS = ["commons-search", "commons-contribute", "commons-reembed"];
 // The sizes of the requests the strings are embedded in. The first request
@@ -25,9 +28,9 @@ const FUNCTIONS = ["commons-search", "commons-contribute", "commons-reembed"];
 // the last is the size of the largest pilot decomposition with its fingerprint.
 const GROUPS = [1, 1, 2, 4, 12];
 
-const secret = process.env.POOL_SECRET_KEY;
+const secret = await requirePoolSecret();
 const publishable = process.env.POOL_PUBLISHABLE_KEY;
-if (!secret || !publishable) throw new Error("set POOL_SECRET_KEY and POOL_PUBLISHABLE_KEY first");
+if (!publishable) throw new Error("set POOL_PUBLISHABLE_KEY first");
 const [out] = process.argv.slice(2);
 if (!out) throw new Error("usage: node check_functions.mjs <output.json>");
 

@@ -10,14 +10,16 @@
 // A file that was saved is not sent again: the function has no duplicate check
 // and would store every verdict a second time.
 //
-// The secret key comes from the environment variable POOL_SECRET_KEY, set by the
-// person running this in their own terminal. This script prints no key.
+// The secret key comes from POOL_SECRET_KEY in the environment or Windows
+// Credential Manager (saved once with cloud/save-pool-secret.ps1). This script
+// prints no key.
 
 import fs from "node:fs";
 
+import { requirePoolSecret } from "../../pool-secret.mjs";
+
 const ENDPOINT = "https://nbzkuhgiqscjkypedqff.supabase.co/rest/v1/rpc/contribute_verdicts";
-const key = process.env.POOL_SECRET_KEY;
-if (!key) throw new Error("set POOL_SECRET_KEY first");
+const key = await requirePoolSecret();
 const [file, contributor] = process.argv.slice(2);
 if (!file || !contributor) throw new Error("usage: node contribute_verdicts.mjs <verdicts.json> <contributor>");
 
