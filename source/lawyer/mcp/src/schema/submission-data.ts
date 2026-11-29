@@ -448,7 +448,7 @@ export function submissionDataToolDefinitions(): ToolDefinition[] {
         "whose lock has lapsed (no activity for 60 minutes, so every board reads it as released): taking a lapsed lock " +
         "records the lapse in the job's history and needs no take-over. takeover: true " +
         "admits a wip job held by another session, on the practitioner's yes to the take-over form or their instruction to take it over. takeover: true needs " +
-        "expected_holder and expected_last_activity, the `holder:` tag and the `last activity:` minute off the job's card " +
+        "expected_holder and expected_last_activity, the `holder:` tag (its 8 characters, without any ` on <computer>` after them) and the `last activity:` minute off the job's card " +
         "(drafting_forms__board_card with jobs), and the write lands only while the row still shows both. A shelved or superseded job is never assigned, and a " +
         "completed one only with reopen: true, on the practitioner's bare yes to reopening it (a hook refuses it otherwise), never with takeover: " +
         "it returns to wip under this session with its plan and done steps kept, and its history records the completion it lifts. A session that created any job (tickets.created_by, schema v72) is assigned only a job it " +
@@ -456,7 +456,7 @@ export function submissionDataToolDefinitions(): ToolDefinition[] {
         "v74), a start date and never a deadline; a take-over does not read it. Every claim (an assign, a take-over, a re-take " +
         "after a release or a lapse, even by the same session) raises the job's claim number in the same transaction, " +
         "returned as claim_no on assigned (null on every other outcome, and on a job held since before claims were " +
-        "numbered); every holder-guarded job tool then takes it. session_token is the one drafting_forms__open_session or drafting_forms__bootstrap returned; this " +
+        "numbered); every holder-guarded job tool then takes it. The same write records the name of the computer it ran on, which the job's card shows after its holder tag. session_token is the one drafting_forms__open_session or drafting_forms__bootstrap returned; this " +
         "tool mints none. The outcome is read off the confirm-read: assigned (the row carries this session's token; changes " +
         "is 0 when it already did), lost_race (another session's token is on the row: re-render and say the job was just " +
         "taken), holder_changed (a take-over found another holder than expected_holder: nothing was written; re-render and " +
@@ -715,7 +715,7 @@ export function submissionDataToolDefinitions(): ToolDefinition[] {
         "Return a wip job (a tickets row) to Ready in one call: the guarded releasing write followed by its confirm-read. " +
         "Only the status (back to queued) and the lock change; the plan, its approval, the steps and their stamps, scope " +
         "and proposals stay. By default the write matches only a wip job holding this session's token. expected_holder, " +
-        "the `holder:` tag off the job's card (drafting_forms__board_card with jobs), releases another session's job " +
+        "the `holder:` tag off the job's card (its 8 characters, without any ` on <computer>` after them; drafting_forms__board_card with jobs), releases another session's job " +
         "instead, and the write lands only while that holder is still on the row and the job is not shelved; pass it only " +
         "after the practitioner chose Return it to Ready on /draft's take-over form. " +
         HOLDER +

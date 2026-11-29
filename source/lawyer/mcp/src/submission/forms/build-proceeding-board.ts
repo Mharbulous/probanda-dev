@@ -1,6 +1,7 @@
 // One proceeding's tickets, each classified, with its open loose threads and its Proposal holders.
 
 import { rows } from "../query-rows.js";
+import { hasTable } from "../schema-capabilities.js";
 import { isResearchWriting, ticketAnswersHeld } from "./query.js";
 import { ticketSourcesHeld } from "./track-source.js";
 import {
@@ -123,6 +124,12 @@ export function buildProceedingBoard(dbPath: string, proceedingId: number, rende
   const activeById = new Map(
     rows<{ key: string; value: string }>(dbPath, "SELECT key, value FROM db_meta WHERE key LIKE 'job_active:%'").map((r) => [Number(r.key.slice("job_active:".length)), r.value]),
   );
+  // The computer each held job was taken on (#327), a kv_store row assign_job writes with the claim.
+  const holderDevice = new Map(
+    hasTable(dbPath, "kv_store")
+      ? rows<{ key: string; value: string }>(dbPath, "SELECT key, value FROM kv_store WHERE namespace = 'holder_device'").map((r) => [Number(r.key.slice("tickets:".length)), deviceText(r.value)])
+      : [],
+  );
   const filingRows = rows<FilingRetiredRow & { kind: string }>(dbPath, "SELECT id, retired_on, kind FROM filings WHERE proceeding_id = ?", [proceedingId]);
   const retiredOn = new Map(filingRows.map((f) => [f.id, f.retired_on]));
   // A research Writing has no board, live or retired, so a job on one, deleted or not, is drawn as a proceeding-scoped job is.
@@ -191,6 +198,7 @@ export function buildProceedingBoard(dbPath: string, proceedingId: number, rende
       sources: (sourcesByTicket.get(t.id) ?? []).map((s) => ({ kind: s.kind, label: s.label, outcome: s.outcome, reason: s.reason })),
       last_activity_at: lastActivity(t),
       active_at: activeAt(t, activeById.get(t.id)),
+      holder_device: t.locked_by === null ? null : (holderDevice.get(t.id) ?? null),
     };
     return t.filing_id !== null && researchWritings.has(t.filing_id) ? { filing_id: null, ticket: { ...ticket, research_writing: t.filing_id } } : { filing_id: t.filing_id, ticket };
   });
@@ -222,4 +230,14 @@ export function buildProceedingBoard(dbPath: string, proceedingId: number, rende
  * filing's board in its proceeding, by design. */
 export function onFilingBoard(rowFilingId: number | null, filingId: number): boolean {
   return rowFilingId === filingId || rowFilingId === null;
+}
+
+/** A stored holder_device value (a JSON string) as text, or null when it is not one. */
+function deviceText(value: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return typeof parsed === "string" && parsed.trim() !== "" ? parsed : null;
+  } catch {
+    return null;
+  }
 }

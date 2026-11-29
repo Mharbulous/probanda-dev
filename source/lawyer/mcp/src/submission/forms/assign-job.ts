@@ -24,6 +24,7 @@ import { NotFoundError, ValidationError } from "../../errors.js";
 import { submissionDataQuery, submissionDataWriteAll } from "../backend.js";
 import { LAPSE_AFTER_MINUTES, claimSql, lapsedClause, lastActivitySql, nextClaimSql, recordLapseSql, recordReopenSql, touchStatements } from "./job-activity.js";
 import { hasTable } from "../schema-capabilities.js";
+import { deviceIdentity } from "../../device-identity.js";
 import { bfOnHeld, createdByHeld, deletedAtHeld, liveTicketClause } from "./query.js";
 import { nowMinuteSql, todaySql } from "./timings.js";
 
@@ -125,6 +126,7 @@ export async function submissionDataAssignJob(args: AssignJobArgs, env: NodeJS.P
       ...claim,
       { sql: `UPDATE tickets SET status = 'wip',${reopen ? " completed_at = NULL," : ""} locked_by = ?, locked_at = ${nowMinuteSql()} WHERE id = ? AND ${guard}`, params: [args.session_token, args.ticket_id, ...guardParams] },
       ...touchStatements(args.db_path, args.ticket_id, { sql: "locked_by = ?", params: [args.session_token] }),
+      ...holderDeviceStatements(kv, args.ticket_id, args.session_token, env),
     ],
     env
   );
@@ -189,4 +191,26 @@ export async function submissionDataAssignJob(args: AssignJobArgs, env: NodeJS.P
 /** Whether any job records this session as its creator (tickets.created_by, schema v72). */
 function createdAny(dbPath: string, sessionToken: string): boolean {
   return submissionDataQuery(dbPath, "SELECT 1 FROM tickets WHERE created_by = ? LIMIT 1", [sessionToken]).rows.length > 0;
+}
+
+/** The statement that records which computer the job is held from (#327): the kv_store row
+ * `holder_device` / `tickets:<id>`, this computer's device_name as a JSON string, written only while
+ * the caller's token holds the job, so it lands exactly when the assigning write does. With no device
+ * name known here, an earlier holder's row is removed instead, so the board never names the wrong
+ * computer. None on a database below v80. */
+function holderDeviceStatements(kv: boolean, ticketId: number, token: string, env: NodeJS.ProcessEnv): { sql: string; params: unknown[] }[] {
+  if (!kv) return [];
+  const name = deviceIdentity(env).device_name;
+  const held = "EXISTS (SELECT 1 FROM tickets WHERE id = ? AND locked_by = ? AND status = 'wip')";
+  return [
+    name === null
+      ? { sql: `DELETE FROM kv_store WHERE namespace = 'holder_device' AND key = 'tickets:' || ? AND ${held}`, params: [ticketId, ticketId, token] }
+      : {
+          sql:
+            "INSERT INTO kv_store (namespace, key, value, updated_at) " +
+            `SELECT 'holder_device', 'tickets:' || id, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now') FROM tickets WHERE id = ? AND locked_by = ? AND status = 'wip' ` +
+            "ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+          params: [JSON.stringify(name), ticketId, token],
+        },
+  ];
 }

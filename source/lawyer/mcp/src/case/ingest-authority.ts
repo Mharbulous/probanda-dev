@@ -9,6 +9,8 @@
 // matter_data__execute's own path (backend.ts): the case lock, one transaction, the trigger layer and
 // the evidence.sql dump.
 
+import { existsSync } from "node:fs";
+
 import { DataServerError } from "../errors.js";
 import { pythonDriverFile } from "../python-driver.js";
 import { runPythonDriver } from "../python-spawn.js";
@@ -77,6 +79,13 @@ export type AuthorityIngest =
 
 export async function ingestAuthority(request: AuthorityIngestRequest, env: NodeJS.ProcessEnv = process.env): Promise<AuthorityIngest> {
   const { result_id, ...rest } = request;
+  // A staged result stays on the computer that staged it (#327): say so rather than fail on a missing file.
+  if (!existsSync(stagedResultPath(result_id, env))) {
+    throw new DataServerError(
+      "matter_data__ingest_authority: no staged result with that id is kept on this computer. A staged result stays on the computer that read the decision, for 7 days, so after a switch to another computer read the decision again here. Nothing was written.",
+      "unknown_result"
+    );
+  }
   const parsed = runPythonDriver({
     label: "matter-data authority ingest planner",
     driver: pythonDriverFile("case-ingest-authority-driver", DRIVER),

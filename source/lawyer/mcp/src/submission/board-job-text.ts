@@ -135,7 +135,7 @@ export function jobCardLines(t: WorkBoardTicket, derived: Map<string, BoardPropo
     return [head, `  superseded by: ${t.superseded_by === null ? "—" : `#${t.superseded_by.id}`} · reason: ${t.superseded_reason ?? "—"}`];
   }
   // The holder tag's 8 matches assign-job.ts's substr(locked_by, -8). A wip job always has a holder.
-  const holder = t.locked_by === null ? "" : ` · holder: ${t.locked_by.slice(-8)}`;
+  const holder = t.locked_by === null ? "" : ` · holder: ${t.locked_by.slice(-8)}${t.holder_device ? ` on ${t.holder_device}` : ""}`;
   const locked =
     t.category === "wip"
       ? ` · taken: ${t.locked_at ?? "(unknown time)"}${holder} · last activity: ${t.last_activity_at ?? "(unknown time)"}${t.active_at === null ? "" : ` · session active: ${t.active_at}`}`

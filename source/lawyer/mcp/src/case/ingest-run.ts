@@ -23,6 +23,7 @@ import { classifyPdfPages, pdfPageImages } from "../files/extract/page-images.js
 import { caseDataFolder } from "./locate.js";
 import { runCaseScript } from "./case-script.js";
 import { dropStagedResults, stagedResultPath } from "./stage-result.js";
+import { dropMarkers, markersElsewhere, ownStaleMarkers, startedElsewhere, writeMarker } from "./ingest-marker.js";
 
 const SITE: LockSite = {
   envVar: "COCLERK_INGEST_RUN_ROOT",
@@ -181,7 +182,7 @@ const PICKED_UP = (names: string[]) => `An earlier ingest of ${names.join(", ")}
 const TAKEN = (name: string) => `${name} was taken into another session's ingest while this one was stopped, so nothing more was recorded for it here.`;
 const SAVING = (name: string) => `Another session is saving to this matter. ${name} will be saved once it finishes.`;
 
-export type Refusal = { ok: false; refused: keyof typeof SAY | "taken"; say: string };
+export type Refusal = { ok: false; refused: keyof typeof SAY | "taken" | "started_elsewhere"; say: string };
 const refusal = (code: keyof typeof SAY): Refusal => ({ ok: false, refused: code, say: SAY[code] });
 
 /** Each folder left behind is reported once by this server, not at every begin or end (n-4). */
@@ -1463,6 +1464,7 @@ function finishRun(dir: string, lease: Lease, runId: string, matterRoot: string,
   }
   writeLease(dir, { ...lease, ended: lease.heartbeat });
   journal(dir, "end", runId, imagesLeft.length > 0 ? { images_left: true } : {});
+  dropMarkers(matterRoot, [pathWin32.basename(dir)], env);
   // Privileged wording staged for a question still open is not needed once the run has ended, so it
   // never waits out the 7-day window (G4, round 5, 7). Nor is an exhibit's reading, one the reply's cap
   // held back with its privilege question included (round 6, N2); one this computer cannot delete now
@@ -1520,16 +1522,26 @@ export async function ingestRun(args: IngestRunArgs, env: NodeJS.ProcessEnv = pr
         keys.push(...unreadable.keys);
         const now = new Date().toISOString();
         const runId = randomUUID();
+        // This computer's markers of runs that ended or are gone, removed before any is read (#327).
+        const liveRuns = new Set(runFolders(matterDir).filter((dir) => { const l = leaseOrNull(dir); return l !== null && l.ended === null; }).map((dir) => pathWin32.basename(dir)));
+        dropMarkers(args.matter_root, ownStaleMarkers(args.matter_root, liveRuns, env), env);
+        const elsewhere = markersElsewhere(args.matter_root, env);
         if (args.resume !== undefined) {
           // A run left unended by plugin_changed (R7) is resumed here; one that ended is not.
           const dir = findRun(matterDir, args.resume);
           const current = dir === null ? null : leaseOrNull(dir);
-          if (dir === null || current === null || current.ended !== null) return { keys, reply: reply(refusal("unknown_run")) };
+          if (dir === null || current === null || current.ended !== null) {
+            // A run another computer began is named, so the practitioner knows where to finish it (#327).
+            const there = dir === null ? elsewhere.find((m) => m.run_id === args.resume) : undefined;
+            if (there !== undefined) return { keys, reply: reply({ ok: false, refused: "started_elsewhere", say: `${startedElsewhere(there)} Nothing was written.` } satisfies Refusal) };
+            return { keys, reply: reply(refusal("unknown_run")) };
+          }
           // A new id for the resuming session, so the displaced one is refused at its next call. The
           // orchestrator resuming a single-document or unattended run makes it its own (n-2). The run's
           // claims move with it, except any another run took while it was stale (group locking spec 5.5).
           writeLease(dir, { ...current, run_id: runId, heartbeat: now, build_stamp: BUILD_STAMP, mode, matter_root: args.matter_root, ...(args.orchestrator === true ? { orchestrator: true } : {}) });
           journal(dir, "takeover", runId, { displaced: current.run_id });
+          writeMarker(args.matter_root, pathWin32.basename(dir), runId, current.started, env);
           const events = runEvents(dir);
           const taken = takenHashes(events);
           for (const route of ledger(events).routes) if (taken.has(route.file_hash)) report.push(TAKEN(shortName(route.file_path)));
@@ -1556,6 +1568,9 @@ export async function ingestRun(args: IngestRunArgs, env: NodeJS.ProcessEnv = pr
           orchestrator: args.orchestrator === true, matter_root: args.matter_root,
         });
         journal(dir, "begin", runId, { mode });
+        writeMarker(args.matter_root, runId, runId, now, env);
+        // An unfinished ingest of this matter on the other computer is said at every begin (#327).
+        report.push(...elsewhere.map(startedElsewhere));
         return { keys, reply: reply({ ok: true, run_id: runId, resumed: false, next: [] }) };
       });
       out.keys.forEach((key) => reported.add(key));

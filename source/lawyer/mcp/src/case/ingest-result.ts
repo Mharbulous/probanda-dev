@@ -118,7 +118,7 @@ const SAY_REFUSED: Record<string, string> = {
   store_change: "This document is already recorded in a different place, so it was not recorded again. It will be checked on its own once the run ends.",
   race: "Another copy of this document was recorded at the same moment, so this reading was not recorded. It will be checked on its own once the run ends.",
   invalid: "The reading of this document could not be used and will be read again.",
-  unknown_result: "The reading of this document could not be found and will be read again.",
+  unknown_result: "The reading of this document could not be found on this computer and will be read again. A reading stays on the computer that made it.",
   path_b: "This document may be privileged, so nothing was recorded from its reading. It will be read here instead, once its privilege is decided.",
   set_aside: "This document is a legal authority, so it was not recorded in this run. It will be ingested on its own once the run ends.",
   already_held: "This document has already been recorded in another session, so it was not recorded again.",
