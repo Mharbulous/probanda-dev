@@ -346,5 +346,17 @@
         "content_sha256": "675662f0509c6696f1a2740c5bb1c1d8e795480d8ff216a68729b9a55f65a15c"
       }
     ]
+  },
+  {
+    "store": "timecamping-data",
+    "hop": "none, day_save.sql TimeCamp entry rows",
+    "date": "2026-11-29",
+    "ruling": "Brahm, 2026-11-29, asked whether the 2 problems of the day-save TimeCamp entry work may stand (the changed day_save.sql, in source/ and plugins/billing/, adding an `entry` row kind with each TimeCamp entry's own id, times, task and note), chose: \"Rule they stand\".",
+    "problems": [
+      {
+        "message": "forbidden file type",
+        "content_sha256": "2941598acc172e7502490b828c57c0d6562422e90ae52394b2a70d72b5052fde"
+      }
+    ]
   }
 ]

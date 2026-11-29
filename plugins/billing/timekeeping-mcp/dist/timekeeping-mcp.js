@@ -1,4 +1,4 @@
-// build-stamp: 9909e3899b45
+// build-stamp: 125d01e39a18
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15698,7 +15698,7 @@ function timeReviewToolDefinitions() {
   return [
     {
       name: "time_review__save_evidence",
-      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. Returns { status: "saved", sha256, complete, short, rows } -- short lists the sources with no outcome, rows counts the rows saved -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
+      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. Returns { status: "saved", sha256, complete, short, rows } -- short lists the sources with no outcome, rows counts the rows saved -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
@@ -17091,6 +17091,17 @@ function readDayEvidence(date3, seams) {
   const { value } = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), envOf(seams));
   return value === null ? null : JSON.parse(value);
 }
+var ID_FIELDS = ["id", "native_id", "capture_id", "entry_id"];
+var listHas = (value, ref) => Array.isArray(value) && value.some((v) => v !== null && String(v) === ref);
+function rowFor(day, source, ref) {
+  const rows = day?.rows ?? [];
+  const byId = rows.find(
+    (r) => r.source === source && (ID_FIELDS.some((f) => r[f] !== void 0 && String(r[f]) === ref) || listHas(r.ids, ref) || listHas(r.capture_ids, ref))
+  );
+  if (byId) return byId;
+  const byPosition = /^\d+$/.test(ref) ? rows[Number(ref)] : void 0;
+  return byPosition?.source === source ? byPosition : null;
+}
 function putRecord(tool, key, value, seams) {
   const attempts = 5;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -17135,14 +17146,30 @@ function fingerprintOf(entries, takenAt) {
 function fingerprintOfEvidence(evidenceValue, takenAt) {
   if (evidenceValue === null) return null;
   const day = JSON.parse(evidenceValue);
-  const entries = day.rows.filter((r) => r.source === ENTRY_SOURCE).map((r, i) => normalizeEntry(`day_evidence row ${i}`, r));
+  const entries = day.rows.flatMap((r, i) => {
+    if (r.source !== ENTRY_SOURCE) return [];
+    if (r.kind !== "line") return [normalizeEntry(`day_evidence row ${i}`, r)];
+    if (!Array.isArray(r.entries)) {
+      throw new DataServerError(
+        `the evidence saved for ${day.date} lists TimeCamp entries without their TimeCamp ids: save the day's evidence again (time_review__save_evidence with the date), then judge it`,
+        "evidence_outdated"
+      );
+    }
+    return r.entries.map((e, j) => normalizeEntry(`day_evidence row ${i} entry ${j}`, e));
+  });
   return fingerprintOf(entries, takenAt);
+}
+function entryIdsOf(day, ref) {
+  const row = rowFor(day, ENTRY_SOURCE, ref);
+  if (!row || !Array.isArray(row.entries)) return [ref];
+  const at = listHas(row.ids, ref) ? row.ids.findIndex((id) => String(id) === ref) : -1;
+  return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
 }
 function fingerprintForJudge(date3, seams) {
   const { value } = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), envOf(seams));
   return fingerprintOfEvidence(value, nowOf(seams).toISOString());
 }
-var cites = (b, id) => b.evidence.some((e) => e.source === ENTRY_SOURCE && e.ref === id);
+var cites = (b, id, day) => b.evidence.some((e) => e.source === ENTRY_SOURCE && entryIdsOf(day, e.ref).includes(id));
 function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
   const tool = "time_review__compare_day";
   const date3 = typeof dateIn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateIn) ? dateIn : null;
@@ -17176,10 +17203,11 @@ function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
     const reasons = /* @__PURE__ */ new Map();
     for (const id of changed) reasons.set(id, "recheck:entry_changed");
     for (const id of removed) reasons.set(id, "recheck:entry_removed");
+    const day = readDayEvidence(date3, seams);
     const touched = /* @__PURE__ */ new Map();
     const uncited = [];
     for (const [id, reason] of reasons) {
-      const live2 = blocks.filter(({ block }) => block.state !== "merged" && block.state !== "split" && cites(block, id));
+      const live2 = blocks.filter(({ block }) => block.state !== "merged" && block.state !== "split" && cites(block, id, day));
       if (live2.length === 0) uncited.push(id);
       for (const { block } of live2) {
         const next2 = touched.get(block.id) ?? { ...block };
@@ -17831,7 +17859,7 @@ function referenceSql(name, env) {
 function fullEnd(start2, end) {
   return /^\d{2}:\d{2}:\d{2}$/.test(end) ? start2.slice(0, 11) + end + start2.slice(19) : end;
 }
-function rowsFromLines(lines, captures) {
+function rowsFromLines(lines, captures, entries = /* @__PURE__ */ new Map()) {
   const header = /^DAY \S+ \| lines (\d+) \| chars \d+$/.exec(lines[0] ?? "");
   if (!header) throw new DataServerError(`the day read did not start with its DAY line: ${JSON.stringify((lines[0] ?? "").slice(0, 80))}`, "day_read_malformed");
   if (Number(header[1]) !== lines.length - 1) {
@@ -17867,6 +17895,13 @@ function rowsFromLines(lines, captures) {
       summary: fields.slice(6).join("	")
     };
     if (source === "syncopaid_captures") row.capture_ids = ids.map((id) => captures.get(id) ?? null);
+    if (source === ENTRY_SOURCE) {
+      row.entries = ids.map((id) => {
+        const entry = entries.get(id);
+        if (!entry) throw new DataServerError(`the day read names TimeCamp entry row ${id}, which day_save.sql did not return`, "day_read_malformed");
+        return entry;
+      });
+    }
     rows.push(row);
   }
   return rows;
@@ -17883,12 +17918,14 @@ function readDayFromStore(date3, env) {
   if (violation) return { gate: "violation", missing: violation.slice("GATE VIOLATION: missing ".length).split(", ") };
   const outcomes = /* @__PURE__ */ new Map();
   const captures = /* @__PURE__ */ new Map();
+  const entries = /* @__PURE__ */ new Map();
   for (const [kind, key, value] of reply.extra) {
     if (kind === "outcome" && value !== null) outcomes.set(key, value);
     if (kind === "capture" && value !== null) captures.set(key, value);
+    if (kind === "entry" && value !== null) entries.set(key, normalizeEntry(`TimeCamp entry row ${key}`, JSON.parse(value)));
   }
   const sources = GATE_SOURCES.map((source) => ({ source, status: outcomes.get(source) ?? "missing" }));
-  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures) };
+  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries) };
 }
 
 // src/time-review/templates/review.css.ts
@@ -17902,7 +17939,6 @@ var review_js_default = '// The time review page\'s script (build plan slices 7 
 
 // src/time-review/page.ts
 var SHOT_SOURCE = "syncopaid_captures";
-var ID_FIELDS = ["id", "native_id", "capture_id", "entry_id"];
 var MAX_FIELDS = 8;
 var MAX_VALUE = 200;
 function loadReviewModel(seams = {}) {
@@ -17961,16 +17997,6 @@ function startValue(text3) {
   return Number.isFinite(instant) ? instant : Number.POSITIVE_INFINITY;
 }
 var escapeHtml = (text3) => text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-var listHas = (value, ref) => Array.isArray(value) && value.some((v) => v !== null && String(v) === ref);
-function rowFor(day, source, ref) {
-  const rows = day?.rows ?? [];
-  const byId = rows.find(
-    (r) => r.source === source && (ID_FIELDS.some((f) => r[f] !== void 0 && String(r[f]) === ref) || listHas(r.ids, ref) || listHas(r.capture_ids, ref))
-  );
-  if (byId) return byId;
-  const byPosition = /^\d+$/.test(ref) ? rows[Number(ref)] : void 0;
-  return byPosition?.source === source ? byPosition : null;
-}
 function captureId(day, ref) {
   const row = rowFor(day, SHOT_SOURCE, ref);
   if (row && typeof row.capture_id === "string" && row.capture_id !== "") return row.capture_id;
@@ -18623,7 +18649,7 @@ import { existsSync as existsSync9, realpathSync, statSync as statSync3 } from "
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "9909e3899b45";
+var BUILD_STAMP = false ? null : "125d01e39a18";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync4, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync2, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";

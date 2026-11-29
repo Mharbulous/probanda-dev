@@ -12,6 +12,7 @@ import {
   timePipelineWriteIf,
 } from "../time-pipeline/backend.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
+import type { Entry } from "./fingerprint.js";
 import type { BillBasis, BlockState, MatterBasis } from "./flags.js";
 import { GATE_SOURCES, type GateSource, TERMINAL_STATUSES } from "./sources.js";
 
@@ -25,12 +26,14 @@ export interface SourceStatus {
 }
 
 /** One evidence row. Rows the server read itself (day-read.ts) have one of two shapes:
- *   { source, kind: "line", ids, count, start, end, abuts, summary, capture_ids? }  one line of the
- *     consolidated day: its member row ids, their count, the UTC span, the abuts marker and the
- *     summary; a syncopaid_captures line also holds SyncoPaid's capture id of each member, in order
+ *   { source, kind: "line", ids, count, start, end, abuts, summary, capture_ids?, entries? }  one
+ *     line of the consolidated day: its member row ids, their count, the UTC span, the abuts marker
+ *     and the summary; a syncopaid_captures line also holds SyncoPaid's capture id of each member,
+ *     and a timecamp_time_entries line each member's entry { id, start, end, task, note } in
+ *     TimeCamp's own form (id being TimeCamp's entry id), both in the order of `ids`
  *   { source, kind: "fact", detail, summary }  a standing fact, not an event of the day
  * Rows a caller passed inline keep whatever fields it gave. */
-export type DayEvidenceRow = { source: GateSource } & Record<string, unknown>;
+export type DayEvidenceRow = { source: GateSource; entries?: Entry[] } & Record<string, unknown>;
 
 export interface DayEvidenceRecord {
   kind: "day_evidence";
@@ -111,6 +114,22 @@ export function sourcesShort(record: DayEvidenceRecord): GateSource[] {
 export function readDayEvidence(date: string, seams: ReviewDateSeams): DayEvidenceRecord | null {
   const { value } = timePipelineGet(NAMESPACE, dayEvidenceKey(date), envOf(seams));
   return value === null ? null : (JSON.parse(value) as DayEvidenceRecord);
+}
+
+const ID_FIELDS = ["id", "native_id", "capture_id", "entry_id"];
+
+export const listHas = (value: unknown, ref: string): boolean => Array.isArray(value) && value.some((v) => v !== null && String(v) === ref);
+
+/** The evidence row a block's reference points at, or null: by an id field, by a member id or
+ * capture id of a consolidated line, else by the row's position in the day's rows. */
+export function rowFor(day: DayEvidenceRecord | null | undefined, source: string, ref: string): DayEvidenceRow | null {
+  const rows = day?.rows ?? [];
+  const byId = rows.find(
+    (r) => r.source === source && (ID_FIELDS.some((f) => r[f] !== undefined && String(r[f]) === ref) || listHas(r.ids, ref) || listHas(r.capture_ids, ref))
+  );
+  if (byId) return byId;
+  const byPosition = /^\d+$/.test(ref) ? rows[Number(ref)] : undefined;
+  return byPosition?.source === source ? byPosition : null;
 }
 
 /** Replace a record whole: read its hash, write if unchanged, and on a lost race read again. */

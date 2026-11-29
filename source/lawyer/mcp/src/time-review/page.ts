@@ -5,7 +5,7 @@
 
 import { timePipelineGet, timePipelineList } from "../time-pipeline/backend.js";
 import { dayIsClear } from "./act.js";
-import { BLOCK_PREFIX, type BlockRecord, type DayEvidenceRecord, NAMESPACE, readDayEvidence } from "./records.js";
+import { BLOCK_PREFIX, type BlockRecord, type DayEvidenceRecord, NAMESPACE, listHas, readDayEvidence, rowFor } from "./records.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
 import CSS from "./templates/review.css.js";
 import HTML from "./templates/review.html.js";
@@ -26,7 +26,6 @@ export interface ReviewModel {
 }
 
 const SHOT_SOURCE = "syncopaid_captures";
-const ID_FIELDS = ["id", "native_id", "capture_id", "entry_id"];
 const MAX_FIELDS = 8;
 const MAX_VALUE = 200;
 
@@ -98,20 +97,6 @@ function startValue(text: string): number {
 
 export const escapeHtml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
-const listHas = (value: unknown, ref: string): boolean => Array.isArray(value) && value.some((v) => v !== null && String(v) === ref);
-
-/** The evidence row a block's reference points at, or null: by an id field, by a member id or
- * capture id of a consolidated line, else by the row's position in the day's rows. */
-function rowFor(day: DayEvidenceRecord | null | undefined, source: string, ref: string): Record<string, unknown> | null {
-  const rows = day?.rows ?? [];
-  const byId = rows.find(
-    (r) => r.source === source && (ID_FIELDS.some((f) => r[f] !== undefined && String(r[f]) === ref) || listHas(r.ids, ref) || listHas(r.capture_ids, ref))
-  );
-  if (byId) return byId;
-  const byPosition = /^\d+$/.test(ref) ? rows[Number(ref)] : undefined;
-  return byPosition?.source === source ? byPosition : null;
-}
 
 /** The id a screenshot's file and saved reading go by: the row's capture id, else the reference. */
 export function captureId(day: DayEvidenceRecord | null | undefined, ref: string): string {

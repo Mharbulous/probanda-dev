@@ -16,6 +16,7 @@ import { READ_TIMEOUT_MS, pythonTimeoutMs } from "../python-timeout.js";
 import { resolveShippedRoot } from "../repo-root.js";
 import { SYNC_GUARD_PY } from "../sync-guard.js";
 import { resolveTimecampingDbPath } from "../timecamping-db-path.js";
+import { ENTRY_SOURCE, type Entry, normalizeEntry } from "./fingerprint.js";
 import type { DayEvidenceRow, SourceStatus } from "./records.js";
 import { GATE_SOURCES, type GateSource } from "./sources.js";
 
@@ -62,8 +63,9 @@ function fullEnd(start: string, end: string): string {
 }
 
 /** The lines splice.sql printed, as saved rows. `captures` maps a syncopaid_captures member id to
- * SyncoPaid's capture id. Exported for the unit test. */
-export function rowsFromLines(lines: string[], captures: Map<string, string>): DayEvidenceRow[] {
+ * SyncoPaid's capture id, `entries` a timecamp_time_entries member id to the entry in TimeCamp's
+ * form. Exported for the unit test. */
+export function rowsFromLines(lines: string[], captures: Map<string, string>, entries: Map<string, Entry> = new Map()): DayEvidenceRow[] {
   const header = /^DAY \S+ \| lines (\d+) \| chars \d+$/.exec(lines[0] ?? "");
   if (!header) throw new DataServerError(`the day read did not start with its DAY line: ${JSON.stringify((lines[0] ?? "").slice(0, 80))}`, "day_read_malformed");
   // The header counts every line after it: fewer means the read was cut short.
@@ -101,6 +103,13 @@ export function rowsFromLines(lines: string[], captures: Map<string, string>): D
       summary: fields.slice(6).join("\t"),
     };
     if (source === "syncopaid_captures") row.capture_ids = ids.map((id) => captures.get(id) ?? null);
+    if (source === ENTRY_SOURCE) {
+      row.entries = ids.map((id) => {
+        const entry = entries.get(id);
+        if (!entry) throw new DataServerError(`the day read names TimeCamp entry row ${id}, which day_save.sql did not return`, "day_read_malformed");
+        return entry;
+      });
+    }
     rows.push(row);
   }
   return rows;
@@ -122,10 +131,12 @@ export function readDayFromStore(date: string, env: NodeJS.ProcessEnv): DayRead 
 
   const outcomes = new Map<string, string>();
   const captures = new Map<string, string>();
+  const entries = new Map<string, Entry>();
   for (const [kind, key, value] of reply.extra) {
     if (kind === "outcome" && value !== null) outcomes.set(key, value);
     if (kind === "capture" && value !== null) captures.set(key, value);
+    if (kind === "entry" && value !== null) entries.set(key, normalizeEntry(`TimeCamp entry row ${key}`, JSON.parse(value)));
   }
   const sources = GATE_SOURCES.map((source) => ({ source, status: outcomes.get(source) ?? "missing" }));
-  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures) };
+  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries) };
 }

@@ -9,7 +9,10 @@ import test from "node:test";
 
 const { timecampingDataBulkUpsert } = await import("../build/timecamping/backend.js");
 const { timecampingDataMigrate } = await import("../build/timecamping/migrate.js");
-const { timeReviewSaveEvidence, timeReviewReadDay } = await import("../build/time-review/tools.js");
+const { timeReviewSaveEvidence, timeReviewReadDay, timeReviewStageDay } = await import("../build/time-review/tools.js");
+const { timeReviewCompareDay } = await import("../build/time-review/fingerprint.js");
+const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
+const { timePipelineGet } = await import("../build/time-pipeline/backend.js");
 const { captureId } = await import("../build/time-review/page.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { buildTimekeepingToolDefinitions } = await import("../build/schema-gen.js");
@@ -138,4 +141,68 @@ test("sources and rows go together: one without the other is refused", async (t)
 test("the tool asks only for the date", () => {
   const def = buildTimekeepingToolDefinitions().find((d) => d.name === "time_review__save_evidence");
   assert.deepEqual(def.inputSchema.required, ["date"]);
+});
+
+/** A TimeCamp entry as the store holds it, its raw payload being TimeCamp's own row. */
+function tcEntry(n) {
+  const raw = { id: `90000000${n}`, date: DAY, start_time: `0${n}:00:00`, end_time: `0${n}:30:00`, task_id: `T${n}`, description: `Synthetic note ${n}` };
+  return {
+    table: "timecamp_time_entries",
+    key: ["native_id"],
+    row: {
+      native_id: raw.id, start_ts: `${DAY}T1${n}:00:00Z`, end_ts: `${DAY}T1${n}:30:00Z`, local_date: DAY, duration_seconds: 1800,
+      timecamp_task_id: raw.task_id, task_display: `Synthetic task ${n}`, task_color: null, description: raw.description,
+      billable: 1, locked: 0, raw_payload: JSON.stringify(raw), fetched_at: FETCHED,
+    },
+  };
+}
+
+/** The entry as TimeCamp's connector reports it now, in the form compare_day takes. */
+const nowEntry = (n, extra = {}) => ({ id: `90000000${n}`, start: `0${n}:00:00`, end: `0${n}:30:00`, task: `T${n}`, note: `Synthetic note ${n}`, ...extra });
+
+const blockCiting = (ref, n) => ({
+  start: `0${n}:00`, end: `0${n}:30`, matter: "Synthetic Matter A", description: `Synthetic work ${n}`,
+  matter_basis: "evidence_names_matter", bill_basis: [], evidence: [{ source: "timecamp_time_entries", ref }],
+});
+
+/** Two entries saved by date and judged: block 1 cites its line by position, as the reviewer does,
+ * block 2 by the line's member row id. */
+async function lineSavedJudgedDay(t) {
+  const f = await fixture(t);
+  await load(f, [tcEntry(1), tcEntry(2), ...GATE_SOURCES.map((s) => fetchLog(s, "fetched"))]);
+  assert.equal(timeReviewSaveEvidence(DAY, undefined, undefined, f.seams).status, "saved");
+  const rows = timeReviewReadDay(DAY, f.seams).evidence.rows;
+  const at = (n) => rows.findIndex((r) => r.entries?.[0]?.id === `90000000${n}`);
+  const claim = reviewDateClaim(DAY, "test:line-saved", f.seams);
+  const blocks = [blockCiting(String(at(1)), 1), blockCiting(rows[at(2)].ids[0], 2)];
+  assert.equal(timeReviewStageDay(DAY, claim.token, blocks, f.seams).status, "staged");
+  assert.equal(reviewDateJudge(DAY, claim.token, f.seams).status, "judged");
+  return { ...f, rows };
+}
+
+test("a day saved by date carries each line's TimeCamp entries and judges with their TimeCamp ids", async (t) => {
+  const f = await lineSavedJudgedDay(t);
+  const line = f.rows.find((r) => r.source === "timecamp_time_entries" && r.entries[0].id === "900000001");
+  assert.deepEqual(line.entries, [{ id: "900000001", start: "01:00:00", end: "01:30:00", task: "T1", note: "Synthetic note 1" }]);
+  const record = JSON.parse(timePipelineGet("item", `review_date:${DAY}`, f.env).value);
+  assert.deepEqual(record.fingerprint.entries.map((e) => e.id), ["900000001", "900000002"]);
+});
+
+test("compare_day on a line-saved day: unchanged for the same entries, the citing block flagged for a changed one", async (t) => {
+  const f = await lineSavedJudgedDay(t);
+  assert.equal(timeReviewCompareDay(DAY, [nowEntry(1), nowEntry(2)], f.seams).status, "unchanged");
+  for (const n of [1, 2]) {
+    const g = n === 1 ? f : await lineSavedJudgedDay(t);
+    const current = [1, 2].map((m) => (m === n ? nowEntry(m, { note: "Synthetic note changed" }) : nowEntry(m)));
+    const result = timeReviewCompareDay(DAY, current, g.seams);
+    assert.deepEqual([result.changed, result.flagged, result.new_blocks], [[`90000000${n}`], [`${DAY}:00${n}`], []]);
+  }
+});
+
+test("a line saved before entries were kept is a clear error naming the date, never a crash on row 0", async (t) => {
+  const f = await fixture(t);
+  const old = { source: "timecamp_time_entries", kind: "line", ids: ["1"], count: 1, start: `${DAY}T11:00:00Z`, end: `${DAY}T11:30:00Z`, abuts: "", summary: "Synthetic task 1 [tracked 1800s]" };
+  assert.equal(timeReviewSaveEvidence(DAY, GATE_SOURCES.map((source) => ({ source, status: "fetched" })), [old], f.seams).status, "saved");
+  const claim = reviewDateClaim(DAY, "test:old-line", f.seams);
+  assert.throws(() => reviewDateJudge(DAY, claim.token, f.seams), (e) => e.message.includes(DAY) && /save the day's evidence again/.test(e.message));
 });

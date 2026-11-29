@@ -29,7 +29,10 @@ import {
   blockKey,
   dayEvidenceKey,
   envOf,
+  listHas,
   nowOf,
+  readDayEvidence,
+  rowFor,
 } from "./records.js";
 
 export const ENTRY_SOURCE = "timecamp_time_entries";
@@ -87,8 +90,28 @@ export function fingerprintOf(entries: Entry[], takenAt: string): Fingerprint {
 export function fingerprintOfEvidence(evidenceValue: string | null, takenAt: string): Fingerprint | null {
   if (evidenceValue === null) return null;
   const day = JSON.parse(evidenceValue) as DayEvidenceRecord;
-  const entries = day.rows.filter((r) => r.source === ENTRY_SOURCE).map((r, i) => normalizeEntry(`day_evidence row ${i}`, r));
+  const entries = day.rows.flatMap((r, i) => {
+    if (r.source !== ENTRY_SOURCE) return [];
+    if (r.kind !== "line") return [normalizeEntry(`day_evidence row ${i}`, r)];
+    // A line saved by billing 0.12.0 holds only the store's row ids, not TimeCamp's entries.
+    if (!Array.isArray(r.entries)) {
+      throw new DataServerError(
+        `the evidence saved for ${day.date} lists TimeCamp entries without their TimeCamp ids: save the day's evidence again (time_review__save_evidence with the date), then judge it`,
+        "evidence_outdated"
+      );
+    }
+    return r.entries.map((e, j) => normalizeEntry(`day_evidence row ${i} entry ${j}`, e));
+  });
   return fingerprintOf(entries, takenAt);
+}
+
+/** The TimeCamp entry ids a block's reference names: the reference itself, and where it points at a
+ * consolidated line, that line's entries (a member row id names its own entry, a position all). */
+function entryIdsOf(day: DayEvidenceRecord | null, ref: string): string[] {
+  const row = rowFor(day, ENTRY_SOURCE, ref);
+  if (!row || !Array.isArray(row.entries)) return [ref];
+  const at = listHas(row.ids, ref) ? (row.ids as unknown[]).findIndex((id) => String(id) === ref) : -1;
+  return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
 }
 
 /** The fingerprint to save on judge: from the date's saved evidence, or null if it has none. */
@@ -103,7 +126,8 @@ export type CompareResult =
   | { status: "unchanged"; date: string }
   | { status: "changed"; date: string; changed: string[]; added: string[]; removed: string[]; flagged: string[]; new_blocks: string[]; clear: false };
 
-const cites = (b: BlockRecord, id: string): boolean => b.evidence.some((e) => e.source === ENTRY_SOURCE && e.ref === id);
+const cites = (b: BlockRecord, id: string, day: DayEvidenceRecord | null): boolean =>
+  b.evidence.some((e) => e.source === ENTRY_SOURCE && entryIdsOf(day, e.ref).includes(id));
 
 /** Compare a judged day's current TimeCamp entries with its fingerprint. Writes nothing when they
  * match. Otherwise, in one transaction: the block of each changed or removed entry goes back to
@@ -147,10 +171,11 @@ export function timeReviewCompareDay(dateIn: unknown, entriesIn: unknown, seams:
     for (const id of changed) reasons.set(id, "recheck:entry_changed");
     for (const id of removed) reasons.set(id, "recheck:entry_removed");
 
+    const day = readDayEvidence(date, seams);
     const touched = new Map<string, BlockRecord>();
     const uncited: string[] = [];
     for (const [id, reason] of reasons) {
-      const live = blocks.filter(({ block }) => block.state !== "merged" && block.state !== "split" && cites(block, id));
+      const live = blocks.filter(({ block }) => block.state !== "merged" && block.state !== "split" && cites(block, id, day));
       if (live.length === 0) uncited.push(id);
       for (const { block } of live) {
         const next: BlockRecord = touched.get(block.id) ?? { ...block };

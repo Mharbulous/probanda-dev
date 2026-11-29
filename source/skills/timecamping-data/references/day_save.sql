@@ -6,8 +6,15 @@
 --   outcome  k = source_name, v = its source_fetch_log status for the date
 --   capture  k = syncopaid_captures.id (the member id splice.sql's sc lines
 --            name), v = SyncoPaid's own capture id, from raw_payload's `id`
+--   entry    k = timecamp_time_entries.id (the member id splice.sql's tte
+--            lines name), v = a JSON object {id, start, end, task, note}:
+--            TimeCamp's own entry id, start_time, end_time, task_id and
+--            description, as TimeCamp's entries read gives them
 -- The capture id is what a screenshot's PNG and its capture_reading record go
 -- by. It stays out of splice.sql's summary, where it would break every merge.
+-- An entry's TimeCamp form is what a judged day's fingerprint keeps and what
+-- the session compares against on resume. start_ts and end_ts are converted to
+-- UTC, so the times come from raw_payload, TimeCamp's row verbatim.
 
 WITH target(local_date) AS (
   SELECT ?
@@ -20,4 +27,15 @@ UNION ALL
 
 SELECT 'capture', CAST(id AS TEXT), CAST(json_extract(raw_payload, '$.id') AS TEXT)
 FROM syncopaid_captures
+WHERE local_date = (SELECT local_date FROM target)
+
+UNION ALL
+
+SELECT 'entry', CAST(id AS TEXT), json_object(
+  'id', native_id,
+  'start', json_extract(raw_payload, '$.start_time'),
+  'end', json_extract(raw_payload, '$.end_time'),
+  'task', timecamp_task_id,
+  'note', description)
+FROM timecamp_time_entries
 WHERE local_date = (SELECT local_date FROM target);
