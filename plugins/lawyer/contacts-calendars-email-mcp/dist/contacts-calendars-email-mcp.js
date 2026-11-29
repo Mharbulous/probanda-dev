@@ -1,4 +1,4 @@
-// build-stamp: 3d3cd6e63064
+// build-stamp: bf06d041d3ad
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -40,9 +40,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/ajv/dist/compile/codegen/code.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/codegen/code.js
 var require_code = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/code.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/codegen/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -194,9 +194,9 @@ var require_code = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/scope.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/codegen/scope.js
 var require_scope = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/codegen/scope.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ValueScope = exports.ValueScopeName = exports.Scope = exports.varKinds = exports.UsedValueState = void 0;
@@ -339,9 +339,9 @@ var require_scope = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/codegen/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/codegen/index.js
 var require_codegen = __commonJS({
-  "node_modules/ajv/dist/compile/codegen/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/codegen/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.or = exports.and = exports.not = exports.CodeGen = exports.operators = exports.varKinds = exports.ValueScopeName = exports.ValueScope = exports.Scope = exports.Name = exports.regexpCode = exports.stringify = exports.getProperty = exports.nil = exports.strConcat = exports.str = exports._ = void 0;
@@ -1059,9 +1059,9 @@ var require_codegen = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/util.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/util.js
 var require_util = __commonJS({
-  "node_modules/ajv/dist/compile/util.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/util.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.checkStrictMode = exports.getErrorPath = exports.Type = exports.useFunc = exports.setEvaluated = exports.evaluatedPropsToName = exports.mergeEvaluated = exports.eachItem = exports.unescapeJsonPointer = exports.escapeJsonPointer = exports.escapeFragment = exports.unescapeFragment = exports.schemaRefOrVal = exports.schemaHasRulesButRef = exports.schemaHasRules = exports.checkUnknownRules = exports.alwaysValidSchema = exports.toHash = void 0;
@@ -1226,9 +1226,9 @@ var require_util = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/names.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/names.js
 var require_names = __commonJS({
-  "node_modules/ajv/dist/compile/names.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/names.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -1265,9 +1265,9 @@ var require_names = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/errors.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/errors.js
 var require_errors = __commonJS({
-  "node_modules/ajv/dist/compile/errors.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/errors.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendErrors = exports.resetErrorsCount = exports.reportExtraError = exports.reportError = exports.keyword$DataError = exports.keywordError = void 0;
@@ -1387,9 +1387,9 @@ var require_errors = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/boolSchema.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/boolSchema.js
 var require_boolSchema = __commonJS({
-  "node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/boolSchema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.boolOrEmptySchema = exports.topBoolOrEmptySchema = void 0;
@@ -1438,9 +1438,9 @@ var require_boolSchema = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/rules.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/rules.js
 var require_rules = __commonJS({
-  "node_modules/ajv/dist/compile/rules.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/rules.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getRules = exports.isJSONType = void 0;
@@ -1469,9 +1469,9 @@ var require_rules = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/applicability.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/applicability.js
 var require_applicability = __commonJS({
-  "node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/applicability.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.shouldUseRule = exports.shouldUseGroup = exports.schemaHasRulesForType = void 0;
@@ -1492,9 +1492,9 @@ var require_applicability = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/dataType.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/dataType.js
 var require_dataType = __commonJS({
-  "node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/dataType.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.reportTypeError = exports.checkDataTypes = exports.checkDataType = exports.coerceAndCheckDataType = exports.getJSONTypes = exports.getSchemaTypes = exports.DataType = void 0;
@@ -1676,9 +1676,9 @@ var require_dataType = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/defaults.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/defaults.js
 var require_defaults = __commonJS({
-  "node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/defaults.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assignDefaults = void 0;
@@ -1713,9 +1713,9 @@ var require_defaults = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/code.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/code.js
 var require_code2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/code.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/code.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateUnion = exports.validateArray = exports.usePattern = exports.callValidateCode = exports.schemaProperties = exports.allSchemaProperties = exports.noPropertyInData = exports.propertyInData = exports.isOwnProperty = exports.hasPropFunc = exports.reportMissingProp = exports.checkMissingProp = exports.checkReportMissingProp = void 0;
@@ -1846,9 +1846,9 @@ var require_code2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/keyword.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/keyword.js
 var require_keyword = __commonJS({
-  "node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/keyword.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateKeywordUsage = exports.validSchemaType = exports.funcKeywordCode = exports.macroKeywordCode = void 0;
@@ -1964,9 +1964,9 @@ var require_keyword = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/subschema.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/subschema.js
 var require_subschema = __commonJS({
-  "node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/subschema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.extendSubschemaMode = exports.extendSubschemaData = exports.getSubschema = void 0;
@@ -2047,9 +2047,9 @@ var require_subschema = __commonJS({
   }
 });
 
-// node_modules/fast-deep-equal/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/fast-deep-equal/index.js
 var require_fast_deep_equal = __commonJS({
-  "node_modules/fast-deep-equal/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/fast-deep-equal/index.js"(exports, module) {
     "use strict";
     module.exports = function equal(a3, b3) {
       if (a3 === b3) return true;
@@ -2082,9 +2082,9 @@ var require_fast_deep_equal = __commonJS({
   }
 });
 
-// node_modules/json-schema-traverse/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/json-schema-traverse/index.js
 var require_json_schema_traverse = __commonJS({
-  "node_modules/json-schema-traverse/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/json-schema-traverse/index.js"(exports, module) {
     "use strict";
     var traverse = module.exports = function(schema, opts, cb) {
       if (typeof opts == "function") {
@@ -2170,9 +2170,9 @@ var require_json_schema_traverse = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/resolve.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/resolve.js
 var require_resolve = __commonJS({
-  "node_modules/ajv/dist/compile/resolve.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/resolve.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getSchemaRefs = exports.resolveUrl = exports.normalizeId = exports._getFullPath = exports.getFullPath = exports.inlineRef = void 0;
@@ -2326,9 +2326,9 @@ var require_resolve = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/validate/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/index.js
 var require_validate = __commonJS({
-  "node_modules/ajv/dist/compile/validate/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/validate/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getData = exports.KeywordCxt = exports.validateFunctionCode = void 0;
@@ -2834,9 +2834,9 @@ var require_validate = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/validation_error.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/validation_error.js
 var require_validation_error = __commonJS({
-  "node_modules/ajv/dist/runtime/validation_error.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/validation_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var ValidationError2 = class extends Error {
@@ -2850,9 +2850,9 @@ var require_validation_error = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/ref_error.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/ref_error.js
 var require_ref_error = __commonJS({
-  "node_modules/ajv/dist/compile/ref_error.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/ref_error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
@@ -2867,9 +2867,9 @@ var require_ref_error = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/compile/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/index.js
 var require_compile = __commonJS({
-  "node_modules/ajv/dist/compile/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/compile/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.resolveSchema = exports.getCompilingSchema = exports.resolveRef = exports.compileSchema = exports.SchemaEnv = void 0;
@@ -3091,9 +3091,9 @@ var require_compile = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/refs/data.json
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/refs/data.json
 var require_data = __commonJS({
-  "node_modules/ajv/dist/refs/data.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/refs/data.json"(exports, module) {
     module.exports = {
       $id: "https://raw.githubusercontent.com/ajv-validator/ajv/master/lib/refs/data.json#",
       description: "Meta-schema for $data reference (JSON AnySchema extension proposal)",
@@ -3110,9 +3110,9 @@ var require_data = __commonJS({
   }
 });
 
-// node_modules/fast-uri/lib/utils.js
+// ../../../../../../source/lawyer/mcp/node_modules/fast-uri/lib/utils.js
 var require_utils = __commonJS({
-  "node_modules/fast-uri/lib/utils.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/fast-uri/lib/utils.js"(exports, module) {
     "use strict";
     var isUUID = RegExp.prototype.test.bind(/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu);
     var isIPv4 = RegExp.prototype.test.bind(/^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]\d|\d)$/u);
@@ -3423,9 +3423,9 @@ var require_utils = __commonJS({
   }
 });
 
-// node_modules/fast-uri/lib/schemes.js
+// ../../../../../../source/lawyer/mcp/node_modules/fast-uri/lib/schemes.js
 var require_schemes = __commonJS({
-  "node_modules/fast-uri/lib/schemes.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/fast-uri/lib/schemes.js"(exports, module) {
     "use strict";
     var { isUUID } = require_utils();
     var URN_REG = /([\da-z][\d\-a-z]{0,31}):((?:[\w!$'()*+,\-.:;=@]|%[\da-f]{2})+)/iu;
@@ -3633,9 +3633,9 @@ var require_schemes = __commonJS({
   }
 });
 
-// node_modules/fast-uri/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/fast-uri/index.js
 var require_fast_uri = __commonJS({
-  "node_modules/fast-uri/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/fast-uri/index.js"(exports, module) {
     "use strict";
     var { normalizeIPv6, removeDotSegments, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, escapePreservingEscapes, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
@@ -3919,9 +3919,9 @@ var require_fast_uri = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/uri.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/uri.js
 var require_uri = __commonJS({
-  "node_modules/ajv/dist/runtime/uri.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/uri.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var uri = require_fast_uri();
@@ -3930,9 +3930,9 @@ var require_uri = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/core.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/core.js
 var require_core = __commonJS({
-  "node_modules/ajv/dist/core.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/core.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = void 0;
@@ -4541,9 +4541,9 @@ var require_core = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/id.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/core/id.js
 var require_id = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/core/id.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var def = {
@@ -4556,9 +4556,9 @@ var require_id = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/ref.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/core/ref.js
 var require_ref = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/core/ref.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.callRef = exports.getValidate = void 0;
@@ -4678,9 +4678,9 @@ var require_ref = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/core/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/core/index.js
 var require_core2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/core/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var id_1 = require_id();
@@ -4699,9 +4699,9 @@ var require_core2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitNumber.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitNumber.js
 var require_limitNumber = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitNumber.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4731,9 +4731,9 @@ var require_limitNumber = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/multipleOf.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/multipleOf.js
 var require_multipleOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/multipleOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4759,9 +4759,9 @@ var require_multipleOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/ucs2length.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/ucs2length.js
 var require_ucs2length = __commonJS({
-  "node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function ucs2length(str) {
@@ -4785,9 +4785,9 @@ var require_ucs2length = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitLength.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitLength.js
 var require_limitLength = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitLength.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4817,9 +4817,9 @@ var require_limitLength = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/pattern.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/pattern.js
 var require_pattern = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/pattern.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -4854,9 +4854,9 @@ var require_pattern = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitProperties.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitProperties.js
 var require_limitProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4883,9 +4883,9 @@ var require_limitProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/required.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/required.js
 var require_required = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/required.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -4965,9 +4965,9 @@ var require_required = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/limitItems.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitItems.js
 var require_limitItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/limitItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -4994,9 +4994,9 @@ var require_limitItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/runtime/equal.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/equal.js
 var require_equal = __commonJS({
-  "node_modules/ajv/dist/runtime/equal.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/runtime/equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var equal = require_fast_deep_equal();
@@ -5005,9 +5005,9 @@ var require_equal = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js
 var require_uniqueItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/uniqueItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var dataType_1 = require_dataType();
@@ -5072,9 +5072,9 @@ var require_uniqueItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/const.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/const.js
 var require_const = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/const.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5101,9 +5101,9 @@ var require_const = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/enum.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/enum.js
 var require_enum = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/enum.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5150,9 +5150,9 @@ var require_enum = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/validation/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/index.js
 var require_validation = __commonJS({
-  "node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/validation/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var limitNumber_1 = require_limitNumber();
@@ -5188,9 +5188,9 @@ var require_validation = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js
 var require_additionalItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/additionalItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateAdditionalItems = void 0;
@@ -5241,9 +5241,9 @@ var require_additionalItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/items.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/items.js
 var require_items = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/items.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateTuple = void 0;
@@ -5298,9 +5298,9 @@ var require_items = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js
 var require_prefixItems = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/prefixItems.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var items_1 = require_items();
@@ -5315,9 +5315,9 @@ var require_prefixItems = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/items2020.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/items2020.js
 var require_items2020 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/items2020.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5350,9 +5350,9 @@ var require_items2020 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/contains.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/contains.js
 var require_contains = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/contains.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5444,9 +5444,9 @@ var require_contains = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/dependencies.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/dependencies.js
 var require_dependencies = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/dependencies.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateSchemaDeps = exports.validatePropertyDeps = exports.error = void 0;
@@ -5538,9 +5538,9 @@ var require_dependencies = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js
 var require_propertyNames = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/propertyNames.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5581,9 +5581,9 @@ var require_propertyNames = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js
 var require_additionalProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/additionalProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5687,9 +5687,9 @@ var require_additionalProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/properties.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/properties.js
 var require_properties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/properties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var validate_1 = require_validate();
@@ -5745,9 +5745,9 @@ var require_properties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js
 var require_patternProperties = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/patternProperties.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5819,9 +5819,9 @@ var require_patternProperties = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/not.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/not.js
 var require_not = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/not.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -5850,9 +5850,9 @@ var require_not = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/anyOf.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/anyOf.js
 var require_anyOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/anyOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var code_1 = require_code2();
@@ -5867,9 +5867,9 @@ var require_anyOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/oneOf.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/oneOf.js
 var require_oneOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/oneOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -5925,9 +5925,9 @@ var require_oneOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/allOf.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/allOf.js
 var require_allOf = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/allOf.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -5952,9 +5952,9 @@ var require_allOf = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/if.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/if.js
 var require_if = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/if.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6021,9 +6021,9 @@ var require_if = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/thenElse.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/thenElse.js
 var require_thenElse = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/thenElse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var util_1 = require_util();
@@ -6039,9 +6039,9 @@ var require_thenElse = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/applicator/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/index.js
 var require_applicator = __commonJS({
-  "node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/applicator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var additionalItems_1 = require_additionalItems();
@@ -6087,9 +6087,9 @@ var require_applicator = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/format/format.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/format/format.js
 var require_format = __commonJS({
-  "node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/format/format.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6177,9 +6177,9 @@ var require_format = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/format/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/format/index.js
 var require_format2 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/format/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var format_1 = require_format();
@@ -6188,9 +6188,9 @@ var require_format2 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/metadata.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/metadata.js
 var require_metadata = __commonJS({
-  "node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/metadata.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.contentVocabulary = exports.metadataVocabulary = void 0;
@@ -6211,9 +6211,9 @@ var require_metadata = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/draft7.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/draft7.js
 var require_draft7 = __commonJS({
-  "node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/draft7.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var core_1 = require_core2();
@@ -6233,9 +6233,9 @@ var require_draft7 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/discriminator/types.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/discriminator/types.js
 var require_types = __commonJS({
-  "node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/discriminator/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DiscrError = void 0;
@@ -6247,9 +6247,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/vocabularies/discriminator/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/discriminator/index.js
 var require_discriminator = __commonJS({
-  "node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/vocabularies/discriminator/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var codegen_1 = require_codegen();
@@ -6352,9 +6352,9 @@ var require_discriminator = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/refs/json-schema-draft-07.json
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/refs/json-schema-draft-07.json
 var require_json_schema_draft_07 = __commonJS({
-  "node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/refs/json-schema-draft-07.json"(exports, module) {
     module.exports = {
       $schema: "http://json-schema.org/draft-07/schema#",
       $id: "http://json-schema.org/draft-07/schema#",
@@ -6509,9 +6509,9 @@ var require_json_schema_draft_07 = __commonJS({
   }
 });
 
-// node_modules/ajv/dist/ajv.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv/dist/ajv.js
 var require_ajv = __commonJS({
-  "node_modules/ajv/dist/ajv.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv/dist/ajv.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MissingRefError = exports.ValidationError = exports.CodeGen = exports.Name = exports.nil = exports.stringify = exports.str = exports._ = exports.KeywordCxt = exports.Ajv = void 0;
@@ -6579,9 +6579,9 @@ var require_ajv = __commonJS({
   }
 });
 
-// node_modules/ajv-formats/dist/formats.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv-formats/dist/formats.js
 var require_formats = __commonJS({
-  "node_modules/ajv-formats/dist/formats.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv-formats/dist/formats.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatNames = exports.fastFormats = exports.fullFormats = void 0;
@@ -6782,9 +6782,9 @@ var require_formats = __commonJS({
   }
 });
 
-// node_modules/ajv-formats/dist/limit.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv-formats/dist/limit.js
 var require_limit = __commonJS({
-  "node_modules/ajv-formats/dist/limit.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv-formats/dist/limit.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatLimitDefinition = void 0;
@@ -6854,9 +6854,9 @@ var require_limit = __commonJS({
   }
 });
 
-// node_modules/ajv-formats/dist/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ajv-formats/dist/index.js
 var require_dist = __commonJS({
-  "node_modules/ajv-formats/dist/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/ajv-formats/dist/index.js"(exports, module) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var formats_1 = require_formats();
@@ -6896,7 +6896,7 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs
+// ../../../../../../source/lawyer/mcp/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs
 var pdf_worker_min_exports = {};
 __export(pdf_worker_min_exports, {
   WorkerMessageHandler: () => Rc
@@ -11317,7 +11317,7 @@ async function incrementalUpdate({ originalData: e3, xrefInfo: t3, changes: r3, 
 }
 var e, t, __webpack_exports__, r, a, n, i, s, o, c, l, h, u, d, f, g, p, m, b, y, w, x, S, k, C, v2, O, T, D, M, R, E, N, _, L, j, U, q, X, H, W, z, $, G, V, K, J, Y, Z, Q, ee, te, re, ae, ne, ie, se, oe, ce, le, he, ue, de, fe, ge, pe, me, be, ye, we, xe, Se, Ae, ke, Ce, ve, Fe, Ie, Oe, Te, De, Me, Be, Re, Ee, Ne, Pe, _e, Le, je, Ue, qe, Xe, He, We, ze, $e, Ge, Ve, Ke, Je, Ye, Ze, Qe, et, tt, rt, nt, it, st, ot, ct, lt, ht, ut, dt, ft, gt, pt, mt, bt, yt, wt, xt, St, At, kt, Ct, vt, Ft, It, Ot, Tt, Dt, Mt, Bt, Rt, Et, Nt, Pt, _t, Lt, jt, Ut, qt, Xt, Ht, Wt, zt, $t, Gt, Vt, Kt, Jt, Yt, Zt, Qt, er, tr, rr, ar, nr, ir, sr, or, cr, lr, hr, ur, dr, fr, gr, pr, mr, br, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, yr, Util, wr, xr, Sr, Ar, kr, Cr, vr, Fr, Name, Cmd, Ir, Dict, Ref, RefSet, RefSetCache, BaseStream, Or, Tr, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, Dr, Mr, QCMS, Rr, Er, Nr, Pr, _r, Lr, ColorSpace, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, CalRGBCS, LabCS, IccColorSpace, CmykICCBasedCS, Stream, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, ImageResizer, jr, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Ur, qr, Xr, Hr, Wr, zr, $r, Gr, Vr, JpegImage, JpegStream, Kr, Jr, Yr, JpxError, JpxImage, Zr, BinaryCMapStream, BinaryCMapReader, Ascii85Stream, AsciiHexStream, Qr, ea, ta, ra, aa, na, ia, CCITTFaxDecoder, CCITTFaxStream, sa, oa, ca, la, ha, FlateStream, ua, ArithmeticDecoder, Jbig2Error, ContextCache, DecodingContext, da, fa, ga, pa, ma, ba, SimpleSegmentVisitor, HuffmanLine, HuffmanTreeNode, HuffmanTable, ya, Reader, Jbig2Image, Jbig2Stream, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser, wa, Lexer, Linearization, xa, Sa, CMap, IdentityCMap, CMapFactory, Aa, ka, Ca, va, Fa, Ia, Oa, Ta, Da, Ma, Ba, Ra, Ea, Na, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Pa, CFFTopDict, _a3, CFFPrivateDict, La, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, CFFCompiler, ja, Ua, qa, Xa, Ha, Wa, za, $a, Ga, Va, Ka, Ja, Ya, Za, Qa, en, tn, rn, an, nn, sn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, Commands, CompiledFont, TrueTypeCompiled, Type2Compiled, FontRendererFactory, on, cn, GlyfTable, Glyph, GlyphHeader, Contour, SimpleGlyph, CompositeGlyph, OpenTypeFileBuilder, ln, hn, un, dn, fn, gn, pn, mn, bn, yn, wn, Type1CharString, Type1Parser, Type1Font, xn, Sn, An, kn, fonts_Glyph, Font, ErrorFont, Cn, vn, Fn, In, On, Tn, Pattern, BaseShading, RadialAxialShading, MeshStreamReader, Dn, MeshShading, DummyShading, Mn, Bn, Rn, En, Nn, Pn, _n, Ln, jn, Un, qn, Xn, Hn, Wn, zn, $n, Gn, Vn, Kn, Jn, Yn, Zn, Qn, ei, ti, ri, ai, ni, ii, si, oi, ci, li, hi, ui, di, fi, gi, pi, mi, bi, PostScriptParser, yi, PostScriptToken, PostScriptLexer, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, GlobalImageCache, PDFFunctionFactory, PDFFunction, PostScriptStack, PostScriptEvaluator, AstNode, AstArgument, AstLiteral, AstBinaryOperation, AstMin, AstVariable, AstVariableDefinition, ExpressionBuilderVisitor, PostScriptCompiler, wi, xi, Si, Ai, ki, Ci, vi, Fi, Ii, Oi, Ti, Di, Mi, MurmurHash3_64, Bi, NullOptimizer, QueueOptimizer, OperatorList, PDFImage, Ri, Ei, Ni, Pi, TimeSlotManager, PartialEvaluator, TranslatedFont, StateManager, TextState, EvalState, EvaluatorPreprocessor, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, FakeUnicodeFont, NameOrNumberTree, NameTree, NumberTree, FileSpec, _i, ji, qi, Xi, Hi, Wi, zi, XMLParserBase, SimpleDOMNode, SimpleXMLParser, MetadataParser, $i, Gi, Vi, Ki, Ji, StructTreeRoot, StructElementNode, StructElement, StructTreePage, Yi, Catalog, ObjectLoader, Zi, Qi, es, ts, rs, as, ns, is, ss, os, cs, ls, hs, us, ds, fs, gs, ps, ms, bs, ys, ws, xs, Ss, As, ks, Cs, vs, Fs, Is, Os, Ts, Ds, Ms, Bs, Rs, Es, Ns, _s, Ls, js, Us, qs, Xs, Hs, Ws, zs, $s, Gs, Vs, Ks, Js, Ys, Zs, Qs, eo, to, ro, ao, no, io, so, oo, co, lo, ho, uo, fo, go, po, mo, bo, HTMLResult, FontFinder, FontInfo, FontSelector, TextMeasure, yo, wo, xo, So, Ao, ko, Co, vo, Fo, Io, Oo, Do, Mo, Bo, Ro, Eo, No, Po, _o, Lo, jo, Uo, qo, Xo, Ho, Wo, zo, $o, XFAObject, XFAObjectArray, XFAAttribute, XmlObject, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Go, Vo, Ko, Jo, Yo, Zo, AppearanceFilter, Arc, Area, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt, EncryptData, Encryption, EncryptionMethod, EncryptionMethods, Event2, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, template_Font, Format, Handler, Hyphenation, Image2, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, PageSet, Para, PasswordEdit, template_Pattern, Picture, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script, SetProperty, SignData, Signature, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate, Value, Variables, TemplateNamespace, Qo, Binder, DataHandler, ec, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, config_Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, config_Encrypt, config_Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, config_FontInfo, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale, LocaleSet, Log, MapElement, MediumInfo, config_Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, config_Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range2, Record, Relevant, Rename, RenderPolicy, RunScripts, config_Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, config_Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri, config_Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp, Xsl, Zpl, ConfigNamespace, tc, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, connection_set_Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, ConnectionSetNamespace, rc, datasets_Data, Datasets, DatasetsNamespace, ac, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, locale_set_Locale, locale_set_LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, LocaleSetNamespace, nc, signature_Signature, SignatureNamespace, ic, Stylesheet, StylesheetNamespace, sc, xdp_Xdp, XdpNamespace, oc, cc, lc, hc, uc, dc, fc, gc, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, XhtmlNamespace, pc, UnknownNamespace, Root, Empty, Builder, XFAParser, XFAFactory, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, WidgetAnnotation, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, mc, DatasetXMLParser, DatasetReader, Word64, bc, yc, DecryptStream, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, CipherTransformFactory, XRef, wc, Page, xc, Sc, Ac, PDFDocument, BasePdfManager, LocalPdfManager, NetworkPdfManager, kc, Cc, vc, Fc, Ic, Oc, Tc, Dc, Mc, Bc, MessageHandler, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, Rc;
 var init_pdf_worker_min = __esm({
-  "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"() {
+  "../../../../../../source/lawyer/mcp/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"() {
     "use strict";
     e = { 34: (e3, t3, r3) => {
       var a3 = r3(4901);
@@ -49762,7 +49762,7 @@ var init_pdf_worker_min = __esm({
   }
 });
 
-// node_modules/pdfjs-dist/legacy/build/pdf.min.mjs
+// ../../../../../../source/lawyer/mcp/node_modules/pdfjs-dist/legacy/build/pdf.min.mjs
 var pdf_min_exports = {};
 __export(pdf_min_exports, {
   AbortException: () => Dt2,
@@ -50518,7 +50518,7 @@ function scaleAndClamp(t3) {
 }
 var t2, e2, __webpack_exports__2, i2, s2, n2, r2, a2, o2, l2, h2, c2, d2, u2, p2, g2, f2, m2, b2, v3, w2, y2, A2, _2, x2, E2, S2, C2, T2, M2, D2, P2, k2, I2, R2, L2, O2, N2, B2, U2, H2, PasswordException2, UnknownErrorException2, InvalidPDFException2, ResponseException2, FormatError2, AbortException2, util_FeatureTest, z2, Util2, j2, G2, V2, W2, PixelsPerInch, PageViewport, RenderingCancelledException, StatTimer, PDFDateString, OutputScale, $2, EditorToolbar, HighlightToolbar, IdManager, ImageManager, CommandManager, KeyboardManager, ColorManager, AnnotationEditorUIManager, AltText, TouchManager, AnnotationEditor, FakeEditor, q2, X2, K2, MurmurHash3_642, Y2, AnnotationStorage, PrintAnnotationStorage, FontLoader, FontFaceObject, Q2, J2, Z2, tt2, et2, it2, st2, nt2, rt2, ot2, MessageHandler2, BaseCanvasFactory, DOMCanvasFactory, BaseCMapReaderFactory, DOMCMapReaderFactory, BaseFilterFactory, DOMFilterFactory, BaseStandardFontDataFactory, DOMStandardFontDataFactory, BaseWasmFactory, DOMWasmFactory, NodeFilterFactory, NodeCanvasFactory, NodeCMapReaderFactory, NodeStandardFontDataFactory, NodeWasmFactory, lt2, ht2, ct2, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, dt2, ut2, TilingPattern, pt2, gt2, CachedCanvases, CanvasExtraState, ft2, mt2, bt2, vt2, CanvasGraphics, GlobalWorkerOptions, Metadata, wt2, OptionalContentGroup, OptionalContentConfig, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, NetworkManager, PDFNetworkStream, PDFNetworkStreamFullRequestReader, PDFNetworkStreamRangeRequestReader, yt2, PDFNodeStream, PDFNodeStreamFsFullReader, PDFNodeStreamFsRangeReader, TextLayer, XfaText, At2, isRefProxy, _t2, PDFDocumentLoadingTask, PDFDataRangeTransport, PDFDocumentProxy, PDFPageProxy, LoopbackPort, PDFWorker, WorkerTransport, xt2, PDFObjects, RenderTask, InternalRenderTask, Et2, St2, ColorConverters, BaseSVGFactory, DOMSVGFactory, XfaLayer, Ct2, Tt2, AnnotationElementFactory, AnnotationElement, LinkAnnotationElement, TextAnnotationElement, WidgetAnnotationElement, TextWidgetAnnotationElement, SignatureWidgetAnnotationElement, CheckboxWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, PushButtonWidgetAnnotationElement, ChoiceWidgetAnnotationElement, PopupAnnotationElement, PopupElement, FreeTextAnnotationElement, LineAnnotationElement, SquareAnnotationElement, CircleAnnotationElement, PolylineAnnotationElement, PolygonAnnotationElement, CaretAnnotationElement, InkAnnotationElement, HighlightAnnotationElement, UnderlineAnnotationElement, SquigglyAnnotationElement, StrikeOutAnnotationElement, StampAnnotationElement, FileAttachmentAnnotationElement, AnnotationLayer, Mt2, FreeTextEditor, Outline, FreeDrawOutliner, FreeDrawOutline, HighlightOutliner, HighlightOutline, FreeHighlightOutliner, FreeHighlightOutline, ColorPicker, HighlightEditor, DrawingOptions, DrawingEditor, InkDrawOutliner, InkDrawOutline, InkDrawingOptions, InkEditor, ContourDrawOutline, SignatureExtractor, SignatureOptions, DrawnSignatureOptions, SignatureEditor, StampEditor, AnnotationEditorLayer, DrawLayer, Dt2, Pt2, kt2, It2, Rt2, Ft2, Lt2, Ot2, Nt2, Bt2, Ut2, Ht2, zt2, jt2, Gt2, Vt2, Wt2, $t2, qt2, Xt2, Kt2, Yt2, Qt2, Jt2, Zt2, te2, ee2, ie2, se2, ne2, re2, ae2, oe2, le2, he2, ce2, de2, ue2, pe2, ge2, fe2, me2, be2, ve2, we2, ye2, Ae2, _e2, xe2, Ee2;
 var init_pdf_min = __esm({
-  "node_modules/pdfjs-dist/legacy/build/pdf.min.mjs"() {
+  "../../../../../../source/lawyer/mcp/node_modules/pdfjs-dist/legacy/build/pdf.min.mjs"() {
     "use strict";
     t2 = { 34: (t3, e3, i3) => {
       var s3 = i3(4901);
@@ -66359,9 +66359,9 @@ var init_pdf_min = __esm({
   }
 });
 
-// node_modules/safer-buffer/safer.js
+// ../../../../../../source/lawyer/mcp/node_modules/safer-buffer/safer.js
 var require_safer = __commonJS({
-  "node_modules/safer-buffer/safer.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/safer-buffer/safer.js"(exports, module) {
     "use strict";
     var buffer = __require("buffer");
     var Buffer2 = buffer.Buffer;
@@ -66427,9 +66427,9 @@ var require_safer = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/lib/bom-handling.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/bom-handling.js
 var require_bom_handling = __commonJS({
-  "node_modules/iconv-lite/lib/bom-handling.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/bom-handling.js"(exports) {
     "use strict";
     var BOMChar = "\uFEFF";
     exports.PrependBOM = PrependBOMWrapper;
@@ -66473,9 +66473,9 @@ var require_bom_handling = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/lib/helpers/merge-exports.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/helpers/merge-exports.js
 var require_merge_exports = __commonJS({
-  "node_modules/iconv-lite/lib/helpers/merge-exports.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/helpers/merge-exports.js"(exports, module) {
     "use strict";
     var hasOwn = typeof Object.hasOwn === "undefined" ? Function.call.bind(Object.prototype.hasOwnProperty) : Object.hasOwn;
     function mergeModules(target, module2) {
@@ -66489,9 +66489,9 @@ var require_merge_exports = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/internal.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/internal.js
 var require_internal = __commonJS({
-  "node_modules/iconv-lite/encodings/internal.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/internal.js"(exports, module) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     module.exports = {
@@ -66670,9 +66670,9 @@ var require_internal = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/utf32.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/utf32.js
 var require_utf32 = __commonJS({
-  "node_modules/iconv-lite/encodings/utf32.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/utf32.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports._utf32 = Utf32Codec;
@@ -66905,9 +66905,9 @@ var require_utf32 = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/utf16.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/utf16.js
 var require_utf16 = __commonJS({
-  "node_modules/iconv-lite/encodings/utf16.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/utf16.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports.utf16be = Utf16BECodec;
@@ -67048,9 +67048,9 @@ var require_utf16 = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/utf7.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/utf7.js
 var require_utf7 = __commonJS({
-  "node_modules/iconv-lite/encodings/utf7.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/utf7.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports.utf7 = Utf7Codec;
@@ -67266,9 +67266,9 @@ var require_utf7 = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/sbcs-codec.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/sbcs-codec.js
 var require_sbcs_codec = __commonJS({
-  "node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports._sbcs = SBCSCodec;
@@ -67328,9 +67328,9 @@ var require_sbcs_codec = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/sbcs-data.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/sbcs-data.js
 var require_sbcs_data = __commonJS({
-  "node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
     "use strict";
     module.exports = {
       // Not supported by iconv, not sure why.
@@ -67483,9 +67483,9 @@ var require_sbcs_data = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/sbcs-data-generated.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/sbcs-data-generated.js
 var require_sbcs_data_generated = __commonJS({
-  "node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
     "use strict";
     module.exports = {
       "437": "cp437",
@@ -67938,9 +67938,9 @@ var require_sbcs_data_generated = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/dbcs-codec.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/dbcs-codec.js
 var require_dbcs_codec = __commonJS({
-  "node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports._dbcs = DBCSCodec;
@@ -68398,9 +68398,9 @@ var require_dbcs_codec = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/shiftjis.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/shiftjis.json
 var require_shiftjis = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
     module.exports = [
       ["0", "\0", 128],
       ["a1", "\uFF61", 62],
@@ -68529,9 +68529,9 @@ var require_shiftjis = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/eucjp.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/eucjp.json
 var require_eucjp = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127],
       ["8ea1", "\uFF61", 62],
@@ -68717,9 +68717,9 @@ var require_eucjp = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/cp936.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/cp936.json
 var require_cp936 = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127, "\u20AC"],
       ["8140", "\u4E02\u4E04\u4E05\u4E06\u4E0F\u4E12\u4E17\u4E1F\u4E20\u4E21\u4E23\u4E26\u4E29\u4E2E\u4E2F\u4E31\u4E33\u4E35\u4E37\u4E3C\u4E40\u4E41\u4E42\u4E44\u4E46\u4E4A\u4E51\u4E55\u4E57\u4E5A\u4E5B\u4E62\u4E63\u4E64\u4E65\u4E67\u4E68\u4E6A", 5, "\u4E72\u4E74", 9, "\u4E7F", 6, "\u4E87\u4E8A"],
@@ -68987,9 +68987,9 @@ var require_cp936 = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/gbk-added.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/gbk-added.json
 var require_gbk_added = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
     module.exports = [
       ["a140", "\uE4C6", 62],
       ["a180", "\uE505", 32],
@@ -69049,16 +69049,16 @@ var require_gbk_added = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
 var require_gb18030_ranges = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
     module.exports = { uChars: [128, 165, 169, 178, 184, 216, 226, 235, 238, 244, 248, 251, 253, 258, 276, 284, 300, 325, 329, 334, 364, 463, 465, 467, 469, 471, 473, 475, 477, 506, 594, 610, 712, 716, 730, 930, 938, 962, 970, 1026, 1104, 1106, 8209, 8215, 8218, 8222, 8231, 8241, 8244, 8246, 8252, 8365, 8452, 8454, 8458, 8471, 8482, 8556, 8570, 8596, 8602, 8713, 8720, 8722, 8726, 8731, 8737, 8740, 8742, 8748, 8751, 8760, 8766, 8777, 8781, 8787, 8802, 8808, 8816, 8854, 8858, 8870, 8896, 8979, 9322, 9372, 9548, 9588, 9616, 9622, 9634, 9652, 9662, 9672, 9676, 9680, 9702, 9735, 9738, 9793, 9795, 11906, 11909, 11913, 11917, 11928, 11944, 11947, 11951, 11956, 11960, 11964, 11979, 12284, 12292, 12312, 12319, 12330, 12351, 12436, 12447, 12535, 12543, 12586, 12842, 12850, 12964, 13200, 13215, 13218, 13253, 13263, 13267, 13270, 13384, 13428, 13727, 13839, 13851, 14617, 14703, 14801, 14816, 14964, 15183, 15471, 15585, 16471, 16736, 17208, 17325, 17330, 17374, 17623, 17997, 18018, 18212, 18218, 18301, 18318, 18760, 18811, 18814, 18820, 18823, 18844, 18848, 18872, 19576, 19620, 19738, 19887, 40870, 59244, 59336, 59367, 59413, 59417, 59423, 59431, 59437, 59443, 59452, 59460, 59478, 59493, 63789, 63866, 63894, 63976, 63986, 64016, 64018, 64021, 64025, 64034, 64037, 64042, 65074, 65093, 65107, 65112, 65127, 65132, 65375, 65510, 65536], gbChars: [0, 36, 38, 45, 50, 81, 89, 95, 96, 100, 103, 104, 105, 109, 126, 133, 148, 172, 175, 179, 208, 306, 307, 308, 309, 310, 311, 312, 313, 341, 428, 443, 544, 545, 558, 741, 742, 749, 750, 805, 819, 820, 7922, 7924, 7925, 7927, 7934, 7943, 7944, 7945, 7950, 8062, 8148, 8149, 8152, 8164, 8174, 8236, 8240, 8262, 8264, 8374, 8380, 8381, 8384, 8388, 8390, 8392, 8393, 8394, 8396, 8401, 8406, 8416, 8419, 8424, 8437, 8439, 8445, 8482, 8485, 8496, 8521, 8603, 8936, 8946, 9046, 9050, 9063, 9066, 9076, 9092, 9100, 9108, 9111, 9113, 9131, 9162, 9164, 9218, 9219, 11329, 11331, 11334, 11336, 11346, 11361, 11363, 11366, 11370, 11372, 11375, 11389, 11682, 11686, 11687, 11692, 11694, 11714, 11716, 11723, 11725, 11730, 11736, 11982, 11989, 12102, 12336, 12348, 12350, 12384, 12393, 12395, 12397, 12510, 12553, 12851, 12962, 12973, 13738, 13823, 13919, 13933, 14080, 14298, 14585, 14698, 15583, 15847, 16318, 16434, 16438, 16481, 16729, 17102, 17122, 17315, 17320, 17402, 17418, 17859, 17909, 17911, 17915, 17916, 17936, 17939, 17961, 18664, 18703, 18814, 18962, 19043, 33469, 33470, 33471, 33484, 33485, 33490, 33497, 33501, 33505, 33513, 33520, 33536, 33550, 37845, 37921, 37948, 38029, 38038, 38064, 38065, 38066, 38069, 38075, 38076, 38078, 39108, 39109, 39113, 39114, 39115, 39116, 39265, 39394, 189e3] };
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/cp949.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/cp949.json
 var require_cp949 = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127],
       ["8141", "\uAC02\uAC03\uAC05\uAC06\uAC0B", 4, "\uAC18\uAC1E\uAC1F\uAC21\uAC22\uAC23\uAC25", 6, "\uAC2E\uAC32\uAC33\uAC34"],
@@ -69335,9 +69335,9 @@ var require_cp949 = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/cp950.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/cp950.json
 var require_cp950 = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127],
       ["a140", "\u3000\uFF0C\u3001\u3002\uFF0E\u2027\uFF1B\uFF1A\uFF1F\uFF01\uFE30\u2026\u2025\uFE50\uFE51\uFE52\xB7\uFE54\uFE55\uFE56\uFE57\uFF5C\u2013\uFE31\u2014\uFE33\u2574\uFE34\uFE4F\uFF08\uFF09\uFE35\uFE36\uFF5B\uFF5D\uFE37\uFE38\u3014\u3015\uFE39\uFE3A\u3010\u3011\uFE3B\uFE3C\u300A\u300B\uFE3D\uFE3E\u3008\u3009\uFE3F\uFE40\u300C\u300D\uFE41\uFE42\u300E\u300F\uFE43\uFE44\uFE59\uFE5A"],
@@ -69518,9 +69518,9 @@ var require_cp950 = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/tables/big5-added.json
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/big5-added.json
 var require_big5_added = __commonJS({
-  "node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
     module.exports = [
       ["8740", "\u43F0\u4C32\u4603\u45A6\u4578\u{27267}\u4D77\u45B3\u{27CB1}\u4CE2\u{27CC5}\u3B95\u4736\u4744\u4C47\u4C40\u{242BF}\u{23617}\u{27352}\u{26E8B}\u{270D2}\u4C57\u{2A351}\u474F\u45DA\u4C85\u{27C6C}\u4D07\u4AA4\u46A1\u{26B23}\u7225\u{25A54}\u{21A63}\u{23E06}\u{23F61}\u664D\u56FB"],
       ["8767", "\u7D95\u591D\u{28BB9}\u3DF4\u9734\u{27BEF}\u5BDB\u{21D5E}\u5AA4\u3625\u{29EB0}\u5AD1\u5BB7\u5CFC\u676E\u8593\u{29945}\u7461\u749D\u3875\u{21D53}\u{2369E}\u{26021}\u3EEC"],
@@ -69646,9 +69646,9 @@ var require_big5_added = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/dbcs-data.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/dbcs-data.js
 var require_dbcs_data = __commonJS({
-  "node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
     "use strict";
     module.exports = {
       // == Japanese/ShiftJIS ====================================================
@@ -69893,9 +69893,9 @@ var require_dbcs_data = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/encodings/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/index.js
 var require_encodings = __commonJS({
-  "node_modules/iconv-lite/encodings/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/encodings/index.js"(exports, module) {
     "use strict";
     var mergeModules = require_merge_exports();
     var modules = [
@@ -69918,9 +69918,9 @@ var require_encodings = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/lib/streams.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/streams.js
 var require_streams = __commonJS({
-  "node_modules/iconv-lite/lib/streams.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/streams.js"(exports, module) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     module.exports = function(streamModule) {
@@ -70015,9 +70015,9 @@ var require_streams = __commonJS({
   }
 });
 
-// node_modules/iconv-lite/lib/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/index.js
 var require_lib = __commonJS({
-  "node_modules/iconv-lite/lib/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/iconv-lite/lib/index.js"(exports, module) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     var bomHandling = require_bom_handling();
@@ -70147,9 +70147,9 @@ var require_lib = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/util.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/util.js
 var require_util2 = __commonJS({
-  "node_modules/encoding-japanese/src/util.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/util.js"(exports) {
     "use strict";
     var config2 = require_config();
     var fromCharCode = String.fromCharCode;
@@ -70603,9 +70603,9 @@ var require_util2 = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/utf8-to-jis-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/utf8-to-jis-table.js
 var require_utf8_to_jis_table = __commonJS({
-  "node_modules/encoding-japanese/src/utf8-to-jis-table.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/utf8-to-jis-table.js"(exports, module) {
     "use strict";
     module.exports = {
       15711649: 33,
@@ -78007,9 +78007,9 @@ var require_utf8_to_jis_table = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/utf8-to-jis-alias-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/utf8-to-jis-alias-table.js
 var require_utf8_to_jis_alias_table = __commonJS({
-  "node_modules/encoding-japanese/src/utf8-to-jis-alias-table.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/utf8-to-jis-alias-table.js"(exports, module) {
     "use strict";
     module.exports = {
       14846098: 8541,
@@ -78024,9 +78024,9 @@ var require_utf8_to_jis_alias_table = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/utf8-to-jisx0212-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/utf8-to-jisx0212-table.js
 var require_utf8_to_jisx0212_table = __commonJS({
-  "node_modules/encoding-japanese/src/utf8-to-jisx0212-table.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/utf8-to-jisx0212-table.js"(exports, module) {
     "use strict";
     module.exports = {
       52120: 8751,
@@ -84100,27 +84100,27 @@ var require_utf8_to_jisx0212_table = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/jis-to-utf8-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/jis-to-utf8-table.js
 var require_jis_to_utf8_table = __commonJS({
-  "node_modules/encoding-japanese/src/jis-to-utf8-table.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/jis-to-utf8-table.js"(exports, module) {
     "use strict";
     var JIS_TO_UTF8_TABLE = null;
     module.exports = JIS_TO_UTF8_TABLE;
   }
 });
 
-// node_modules/encoding-japanese/src/jisx0212-to-utf8-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/jisx0212-to-utf8-table.js
 var require_jisx0212_to_utf8_table = __commonJS({
-  "node_modules/encoding-japanese/src/jisx0212-to-utf8-table.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/jisx0212-to-utf8-table.js"(exports, module) {
     "use strict";
     var JISX0212_TO_UTF8_TABLE = null;
     module.exports = JISX0212_TO_UTF8_TABLE;
   }
 });
 
-// node_modules/encoding-japanese/src/encoding-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/encoding-table.js
 var require_encoding_table = __commonJS({
-  "node_modules/encoding-japanese/src/encoding-table.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/encoding-table.js"(exports) {
     "use strict";
     exports.UTF8_TO_JIS_TABLE = require_utf8_to_jis_table();
     exports.UTF8_TO_JIS_ALIAS_TABLE = require_utf8_to_jis_alias_table();
@@ -84130,9 +84130,9 @@ var require_encoding_table = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/config.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/config.js
 var require_config = __commonJS({
-  "node_modules/encoding-japanese/src/config.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/config.js"(exports) {
     "use strict";
     var util = require_util2();
     var EncodingTable = require_encoding_table();
@@ -84253,9 +84253,9 @@ var require_config = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/encoding-detect.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/encoding-detect.js
 var require_encoding_detect = __commonJS({
-  "node_modules/encoding-japanese/src/encoding-detect.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/encoding-detect.js"(exports) {
     "use strict";
     function isBINARY(data) {
       var i3 = 0;
@@ -84623,9 +84623,9 @@ var require_encoding_detect = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/sjis-ext.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/sjis-ext.js
 var require_sjis_ext = __commonJS({
-  "node_modules/encoding-japanese/src/sjis-ext.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/sjis-ext.js"(exports) {
     "use strict";
     var CP932_IBM_EXT_SYMBOL_MAP = [
       // 0xFA40 - 0xFA49 [ⅰ-ⅹ]
@@ -84726,9 +84726,9 @@ var require_sjis_ext = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/encoding-convert.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/encoding-convert.js
 var require_encoding_convert = __commonJS({
-  "node_modules/encoding-japanese/src/encoding-convert.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/encoding-convert.js"(exports) {
     "use strict";
     var config2 = require_config();
     var util = require_util2();
@@ -86012,9 +86012,9 @@ var require_encoding_convert = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/kana-case-table.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/kana-case-table.js
 var require_kana_case_table = __commonJS({
-  "node_modules/encoding-japanese/src/kana-case-table.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/kana-case-table.js"(exports) {
     "use strict";
     exports.HANKANA_TABLE = {
       12289: 65380,
@@ -86155,9 +86155,9 @@ var require_kana_case_table = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/package.json
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/package.json
 var require_package = __commonJS({
-  "node_modules/encoding-japanese/package.json"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/package.json"(exports, module) {
     module.exports = {
       name: "encoding-japanese",
       version: "2.4.0",
@@ -86237,9 +86237,9 @@ var require_package = __commonJS({
   }
 });
 
-// node_modules/encoding-japanese/src/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/index.js
 var require_src = __commonJS({
-  "node_modules/encoding-japanese/src/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/encoding-japanese/src/index.js"(exports, module) {
     "use strict";
     var config2 = require_config();
     var util = require_util2();
@@ -86754,9 +86754,9 @@ var require_src = __commonJS({
   }
 });
 
-// node_modules/libmime/lib/charsets.js
+// ../../../../../../source/lawyer/mcp/node_modules/libmime/lib/charsets.js
 var require_charsets = __commonJS({
-  "node_modules/libmime/lib/charsets.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/libmime/lib/charsets.js"(exports, module) {
     "use strict";
     module.exports = {
       "866": "IBM866",
@@ -86969,9 +86969,9 @@ var require_charsets = __commonJS({
   }
 });
 
-// node_modules/libmime/lib/charset.js
+// ../../../../../../source/lawyer/mcp/node_modules/libmime/lib/charset.js
 var require_charset = __commonJS({
-  "node_modules/libmime/lib/charset.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/libmime/lib/charset.js"(exports, module) {
     "use strict";
     var { Buffer: Buffer2 } = __require("node:buffer");
     var iconv2 = require_lib();
@@ -87066,9 +87066,9 @@ var require_charset = __commonJS({
   }
 });
 
-// node_modules/libbase64/lib/libbase64.js
+// ../../../../../../source/lawyer/mcp/node_modules/libbase64/lib/libbase64.js
 var require_libbase64 = __commonJS({
-  "node_modules/libbase64/lib/libbase64.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/libbase64/lib/libbase64.js"(exports, module) {
     "use strict";
     var { Buffer: Buffer2 } = __require("node:buffer");
     var stream = __require("node:stream");
@@ -87241,9 +87241,9 @@ var require_libbase64 = __commonJS({
   }
 });
 
-// node_modules/libqp/lib/libqp.js
+// ../../../../../../source/lawyer/mcp/node_modules/libqp/lib/libqp.js
 var require_libqp = __commonJS({
-  "node_modules/libqp/lib/libqp.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/libqp/lib/libqp.js"(exports, module) {
     "use strict";
     var { Buffer: Buffer2 } = __require("node:buffer");
     var stream = __require("node:stream");
@@ -87448,9 +87448,9 @@ var require_libqp = __commonJS({
   }
 });
 
-// node_modules/libmime/lib/mimetypes.js
+// ../../../../../../source/lawyer/mcp/node_modules/libmime/lib/mimetypes.js
 var require_mimetypes = __commonJS({
-  "node_modules/libmime/lib/mimetypes.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/libmime/lib/mimetypes.js"(exports, module) {
     "use strict";
     module.exports = {
       list: {
@@ -89499,9 +89499,9 @@ var require_mimetypes = __commonJS({
   }
 });
 
-// node_modules/libmime/lib/libmime.js
+// ../../../../../../source/lawyer/mcp/node_modules/libmime/lib/libmime.js
 var require_libmime = __commonJS({
-  "node_modules/libmime/lib/libmime.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/libmime/lib/libmime.js"(exports, module) {
     "use strict";
     var { Buffer: Buffer2 } = __require("node:buffer");
     var libcharset = require_charset();
@@ -90246,9 +90246,9 @@ var require_libmime = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/headers.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/headers.js
 var require_headers = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/headers.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/headers.js"(exports, module) {
     "use strict";
     var libmime3 = require_libmime();
     var Libmime = (
@@ -90605,9 +90605,9 @@ var require_headers = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/mime-node.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/mime-node.js
 var require_mime_node = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/mime-node.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/mime-node.js"(exports, module) {
     "use strict";
     var Headers3 = require_headers();
     var libmime3 = require_libmime();
@@ -90904,9 +90904,9 @@ var require_mime_node = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/message-splitter.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/message-splitter.js
 var require_message_splitter = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/message-splitter.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/message-splitter.js"(exports, module) {
     "use strict";
     var Transform5 = __require("stream").Transform;
     var MimeNode = require_mime_node();
@@ -91381,9 +91381,9 @@ var require_message_splitter = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/message-joiner.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/message-joiner.js
 var require_message_joiner = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/message-joiner.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/message-joiner.js"(exports, module) {
     "use strict";
     var Transform5 = __require("stream").Transform;
     var MessageJoiner = class extends Transform5 {
@@ -91425,9 +91425,9 @@ var require_message_joiner = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/flowed-decoder.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/flowed-decoder.js
 var require_flowed_decoder = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/flowed-decoder.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/flowed-decoder.js"(exports, module) {
     "use strict";
     var Transform5 = __require("stream").Transform;
     var libmime3 = require_libmime();
@@ -91483,9 +91483,9 @@ var require_flowed_decoder = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/node-rewriter.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/node-rewriter.js
 var require_node_rewriter = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/node-rewriter.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/node-rewriter.js"(exports, module) {
     "use strict";
     var Transform5 = __require("stream").Transform;
     var FlowedDecoder2 = require_flowed_decoder();
@@ -91671,9 +91671,9 @@ var require_node_rewriter = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/node-streamer.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/node-streamer.js
 var require_node_streamer = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/node-streamer.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/node-streamer.js"(exports, module) {
     "use strict";
     var Transform5 = __require("stream").Transform;
     var FlowedDecoder2 = require_flowed_decoder();
@@ -91807,9 +91807,9 @@ var require_node_streamer = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/lib/chunked-passthrough.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/chunked-passthrough.js
 var require_chunked_passthrough = __commonJS({
-  "node_modules/@zone-eu/mailsplit/lib/chunked-passthrough.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/lib/chunked-passthrough.js"(exports, module) {
     "use strict";
     var { Transform: Transform5 } = __require("stream");
     var ChunkedPassthrough = class extends Transform5 {
@@ -91855,9 +91855,9 @@ var require_chunked_passthrough = __commonJS({
   }
 });
 
-// node_modules/@zone-eu/mailsplit/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/index.js
 var require_mailsplit = __commonJS({
-  "node_modules/@zone-eu/mailsplit/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/@zone-eu/mailsplit/index.js"(exports, module) {
     "use strict";
     var MessageSplitter = require_message_splitter();
     var MessageJoiner = require_message_joiner();
@@ -91878,9 +91878,9 @@ var require_mailsplit = __commonJS({
   }
 });
 
-// node_modules/smart-buffer/build/utils.js
+// ../../../../../../source/lawyer/mcp/node_modules/smart-buffer/build/utils.js
 var require_utils2 = __commonJS({
-  "node_modules/smart-buffer/build/utils.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/smart-buffer/build/utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var buffer_1 = __require("buffer");
@@ -91947,9 +91947,9 @@ var require_utils2 = __commonJS({
   }
 });
 
-// node_modules/smart-buffer/build/smartbuffer.js
+// ../../../../../../source/lawyer/mcp/node_modules/smart-buffer/build/smartbuffer.js
 var require_smartbuffer = __commonJS({
-  "node_modules/smart-buffer/build/smartbuffer.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/smart-buffer/build/smartbuffer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var utils_1 = require_utils2();
@@ -93105,9 +93105,9 @@ var require_smartbuffer = __commonJS({
   }
 });
 
-// node_modules/socks/build/common/constants.js
+// ../../../../../../source/lawyer/mcp/node_modules/socks/build/common/constants.js
 var require_constants = __commonJS({
-  "node_modules/socks/build/common/constants.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/socks/build/common/constants.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SOCKS5_NO_ACCEPTABLE_AUTH = exports.SOCKS5_CUSTOM_AUTH_END = exports.SOCKS5_CUSTOM_AUTH_START = exports.SOCKS_INCOMING_PACKET_SIZES = exports.SocksClientState = exports.Socks5Response = exports.Socks5HostType = exports.Socks5Auth = exports.Socks4Response = exports.SocksCommand = exports.ERRORS = exports.DEFAULT_TIMEOUT = void 0;
@@ -93222,9 +93222,9 @@ var require_constants = __commonJS({
   }
 });
 
-// node_modules/socks/build/common/util.js
+// ../../../../../../source/lawyer/mcp/node_modules/socks/build/common/util.js
 var require_util3 = __commonJS({
-  "node_modules/socks/build/common/util.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/socks/build/common/util.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SocksClientError = void 0;
@@ -93245,9 +93245,9 @@ var require_util3 = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/address-error.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/address-error.js
 var require_address_error = __commonJS({
-  "node_modules/ip-address/dist/address-error.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/address-error.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AddressError = void 0;
@@ -93262,9 +93262,9 @@ var require_address_error = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/common.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/common.js
 var require_common = __commonJS({
-  "node_modules/ip-address/dist/common.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/common.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isInSubnet = isInSubnet;
@@ -93325,9 +93325,9 @@ var require_common = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/v4/constants.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v4/constants.js
 var require_constants2 = __commonJS({
-  "node_modules/ip-address/dist/v4/constants.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v4/constants.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RE_SUBNET_STRING = exports.RE_ADDRESS = exports.GROUPS = exports.BITS = void 0;
@@ -93338,9 +93338,9 @@ var require_constants2 = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/ipv4.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/ipv4.js
 var require_ipv4 = __commonJS({
-  "node_modules/ip-address/dist/ipv4.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/ipv4.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o3, m3, k3, k22) {
       if (k22 === void 0) k22 = k3;
@@ -93809,9 +93809,9 @@ var require_ipv4 = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/v6/constants.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v6/constants.js
 var require_constants3 = __commonJS({
-  "node_modules/ip-address/dist/v6/constants.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v6/constants.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RE_URL_WITH_PORT = exports.RE_URL = exports.RE_ZONE_STRING = exports.RE_SUBNET_STRING = exports.RE_BAD_ADDRESS = exports.RE_BAD_CHARACTERS = exports.TYPES = exports.SCOPES = exports.GROUPS = exports.BITS = void 0;
@@ -93865,9 +93865,9 @@ var require_constants3 = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/v6/helpers.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v6/helpers.js
 var require_helpers = __commonJS({
-  "node_modules/ip-address/dist/v6/helpers.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v6/helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.escapeHtml = escapeHtml2;
@@ -93904,9 +93904,9 @@ var require_helpers = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/v6/regular-expressions.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v6/regular-expressions.js
 var require_regular_expressions = __commonJS({
-  "node_modules/ip-address/dist/v6/regular-expressions.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/v6/regular-expressions.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o3, m3, k3, k22) {
       if (k22 === void 0) k22 = k3;
@@ -93996,9 +93996,9 @@ var require_regular_expressions = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/ipv6.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/ipv6.js
 var require_ipv6 = __commonJS({
-  "node_modules/ip-address/dist/ipv6.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/ipv6.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o3, m3, k3, k22) {
       if (k22 === void 0) k22 = k3;
@@ -95113,9 +95113,9 @@ var require_ipv6 = __commonJS({
   }
 });
 
-// node_modules/ip-address/dist/ip-address.js
+// ../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/ip-address.js
 var require_ip_address = __commonJS({
-  "node_modules/ip-address/dist/ip-address.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/ip-address/dist/ip-address.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o3, m3, k3, k22) {
       if (k22 === void 0) k22 = k3;
@@ -95163,9 +95163,9 @@ var require_ip_address = __commonJS({
   }
 });
 
-// node_modules/socks/build/common/helpers.js
+// ../../../../../../source/lawyer/mcp/node_modules/socks/build/common/helpers.js
 var require_helpers2 = __commonJS({
-  "node_modules/socks/build/common/helpers.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/socks/build/common/helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.validateSocksClientOptions = validateSocksClientOptions;
@@ -95269,9 +95269,9 @@ var require_helpers2 = __commonJS({
   }
 });
 
-// node_modules/socks/build/common/receivebuffer.js
+// ../../../../../../source/lawyer/mcp/node_modules/socks/build/common/receivebuffer.js
 var require_receivebuffer = __commonJS({
-  "node_modules/socks/build/common/receivebuffer.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/socks/build/common/receivebuffer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ReceiveBuffer = void 0;
@@ -95317,9 +95317,9 @@ var require_receivebuffer = __commonJS({
   }
 });
 
-// node_modules/socks/build/client/socksclient.js
+// ../../../../../../source/lawyer/mcp/node_modules/socks/build/client/socksclient.js
 var require_socksclient = __commonJS({
-  "node_modules/socks/build/client/socksclient.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/socks/build/client/socksclient.js"(exports) {
     "use strict";
     var __awaiter = exports && exports.__awaiter || function(thisArg, _arguments, P3, generator) {
       function adopt(value) {
@@ -95996,9 +95996,9 @@ var require_socksclient = __commonJS({
   }
 });
 
-// node_modules/socks/build/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/socks/build/index.js
 var require_build = __commonJS({
-  "node_modules/socks/build/index.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/socks/build/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o3, m3, k3, k22) {
       if (k22 === void 0) k22 = k3;
@@ -96021,9 +96021,9 @@ var require_build = __commonJS({
   }
 });
 
-// node_modules/ms/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/ms/index.js
 var require_ms = __commonJS({
-  "node_modules/ms/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/ms/index.js"(exports, module) {
     "use strict";
     var s3 = 1e3;
     var m3 = s3 * 60;
@@ -96138,9 +96138,9 @@ var require_ms = __commonJS({
   }
 });
 
-// node_modules/debug/src/common.js
+// ../../../../../../source/lawyer/mcp/node_modules/debug/src/common.js
 var require_common2 = __commonJS({
-  "node_modules/debug/src/common.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/debug/src/common.js"(exports, module) {
     "use strict";
     function setup(env) {
       createDebug.debug = createDebug;
@@ -96316,9 +96316,9 @@ var require_common2 = __commonJS({
   }
 });
 
-// node_modules/debug/src/browser.js
+// ../../../../../../source/lawyer/mcp/node_modules/debug/src/browser.js
 var require_browser = __commonJS({
-  "node_modules/debug/src/browser.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/debug/src/browser.js"(exports, module) {
     "use strict";
     exports.formatArgs = formatArgs;
     exports.save = save;
@@ -96487,9 +96487,9 @@ var require_browser = __commonJS({
   }
 });
 
-// node_modules/debug/src/node.js
+// ../../../../../../source/lawyer/mcp/node_modules/debug/src/node.js
 var require_node = __commonJS({
-  "node_modules/debug/src/node.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/debug/src/node.js"(exports, module) {
     "use strict";
     var tty = __require("tty");
     var util = __require("util");
@@ -96662,9 +96662,9 @@ var require_node = __commonJS({
   }
 });
 
-// node_modules/debug/src/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/debug/src/index.js
 var require_src2 = __commonJS({
-  "node_modules/debug/src/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/debug/src/index.js"(exports, module) {
     "use strict";
     if (typeof process === "undefined" || process.type === "renderer" || process.browser === true || process.__nwjs) {
       module.exports = require_browser();
@@ -96674,9 +96674,9 @@ var require_src2 = __commonJS({
   }
 });
 
-// node_modules/sax/lib/sax.js
+// ../../../../../../source/lawyer/mcp/node_modules/sax/lib/sax.js
 var require_sax = __commonJS({
-  "node_modules/sax/lib/sax.js"(exports) {
+  "../../../../../../source/lawyer/mcp/node_modules/sax/lib/sax.js"(exports) {
     "use strict";
     (function(sax) {
       sax.parser = function(strict, opt) {
@@ -98269,9 +98269,9 @@ var require_sax = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/array-helper.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/array-helper.js
 var require_array_helper = __commonJS({
-  "node_modules/xml-js/lib/array-helper.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/array-helper.js"(exports, module) {
     "use strict";
     module.exports = {
       isArray: function(value) {
@@ -98284,9 +98284,9 @@ var require_array_helper = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/options-helper.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/options-helper.js
 var require_options_helper = __commonJS({
-  "node_modules/xml-js/lib/options-helper.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/options-helper.js"(exports, module) {
     "use strict";
     var isArray = require_array_helper().isArray;
     module.exports = {
@@ -98326,9 +98326,9 @@ var require_options_helper = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/xml2js.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/xml2js.js
 var require_xml2js = __commonJS({
-  "node_modules/xml-js/lib/xml2js.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/xml2js.js"(exports, module) {
     "use strict";
     var sax = require_sax();
     var expat = { on: function() {
@@ -98667,9 +98667,9 @@ var require_xml2js = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/xml2json.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/xml2json.js
 var require_xml2json = __commonJS({
-  "node_modules/xml-js/lib/xml2json.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/xml2json.js"(exports, module) {
     "use strict";
     var helper = require_options_helper();
     var xml2js = require_xml2js();
@@ -98695,9 +98695,9 @@ var require_xml2json = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/js2xml.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/js2xml.js
 var require_js2xml = __commonJS({
-  "node_modules/xml-js/lib/js2xml.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/js2xml.js"(exports, module) {
     "use strict";
     var helper = require_options_helper();
     var isArray = require_array_helper().isArray;
@@ -99034,9 +99034,9 @@ var require_js2xml = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/json2xml.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/json2xml.js
 var require_json2xml = __commonJS({
-  "node_modules/xml-js/lib/json2xml.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/json2xml.js"(exports, module) {
     "use strict";
     var js2xml = require_js2xml();
     module.exports = function(json2, options) {
@@ -99058,9 +99058,9 @@ var require_json2xml = __commonJS({
   }
 });
 
-// node_modules/xml-js/lib/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/index.js
 var require_lib2 = __commonJS({
-  "node_modules/xml-js/lib/index.js"(exports, module) {
+  "../../../../../../source/lawyer/mcp/node_modules/xml-js/lib/index.js"(exports, module) {
     "use strict";
     var xml2js = require_xml2js();
     var xml2json = require_xml2json();
@@ -99075,7 +99075,7 @@ var require_lib2 = __commonJS({
   }
 });
 
-// node_modules/zod/v4/core/core.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/core.js
 var _a;
 // @__NO_SIDE_EFFECTS__
 function $constructor(name2, initializer3, params) {
@@ -99148,7 +99148,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/util.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -99844,7 +99844,7 @@ var Class = class {
   }
 };
 
-// node_modules/zod/v4/core/errors.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/errors.js
 var initializer = (inst, def) => {
   inst.name = "$ZodError";
   Object.defineProperty(inst, "_zod", {
@@ -99913,7 +99913,7 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/parse.js
 var _parse = (_Err) => (schema, value, _ctx, _params) => {
   const ctx = _ctx ? { ..._ctx, async: false } : { async: false };
   const result = schema._zod.run({ value, issues: [] }, ctx);
@@ -99991,7 +99991,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
   return _safeParseAsync(_Err)(schema, value, _ctx);
 };
 
-// node_modules/zod/v4/core/regexes.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][0-9a-z]{6,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}$/;
@@ -100049,7 +100049,7 @@ var _null = /^null$/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// node_modules/zod/v4/core/checks.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a4;
   inst._zod ?? (inst._zod = {});
@@ -100439,7 +100439,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// node_modules/zod/v4/core/doc.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = []) {
     this.content = [];
@@ -100475,14 +100475,14 @@ var Doc = class {
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 4,
   patch: 3
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a4;
   inst ?? (inst = {});
@@ -101962,7 +101962,7 @@ function handleRefineResult(result, payload, input, inst) {
   }
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/locales/en.js
 var error = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -102075,7 +102075,7 @@ function en_default() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/registries.js
 var _a2;
 var $ZodRegistry = class {
   constructor() {
@@ -102123,7 +102123,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// node_modules/zod/v4/core/api.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/api.js
 // @__NO_SIDE_EFFECTS__
 function _string(Class2, params) {
   return new Class2({
@@ -102651,7 +102651,7 @@ function _check(fn2, params) {
   return ch2;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/to-json-schema.js
 function initializeContext(params) {
   let target = params?.target ?? "draft-2020-12";
   if (target === "draft-4")
@@ -103010,7 +103010,7 @@ var createStandardJSONSchemaMethod = (schema, io2, processors = {}) => (params) 
   return finalize(ctx, schema);
 };
 
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/core/json-schema-processors.js
 var formatMap = {
   guid: "uuid",
   url: "uri",
@@ -103343,7 +103343,7 @@ var optionalProcessor = (schema, ctx, _json, params) => {
   seen.ref = def.innerType;
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-compat.js
 function isZ4Schema(s3) {
   const schema = s3;
   return !!schema._zod;
@@ -103406,7 +103406,7 @@ function getLiteralValue(schema) {
   return void 0;
 }
 
-// node_modules/zod/v4/classic/iso.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -103447,7 +103447,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/zod/v4/classic/errors.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/classic/errors.js
 var initializer2 = (inst, issues) => {
   $ZodError.init(inst, issues);
   inst.name = "ZodError";
@@ -103486,7 +103486,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, {
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse3 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -103500,7 +103500,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/classic/schemas.js
 var _installedGroups = /* @__PURE__ */ new WeakMap();
 function _installLazyMethods(inst, group, methods) {
   const proto = Object.getPrototypeOf(inst);
@@ -104342,10 +104342,10 @@ function preprocess(fn2, schema) {
   });
 }
 
-// node_modules/zod/v4/classic/external.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod/v4/classic/external.js
 config(en_default());
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
 var RELATED_TASK_META_KEY = "io.modelcontextprotocol/related-task";
@@ -105864,15 +105864,15 @@ var UrlElicitationRequiredError = class extends McpError {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/interfaces.js
 function isTerminal(status2) {
   return status2 === "completed" || status2 === "failed" || status2 === "cancelled";
 }
 
-// node_modules/zod-to-json-schema/dist/esm/parsers/string.js
+// ../../../../../../source/lawyer/mcp/node_modules/zod-to-json-schema/dist/esm/parsers/string.js
 var ALPHA_NUMERIC = new Set("ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvxyz0123456789");
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/zod-json-schema-compat.js
 function getMethodLiteral(schema) {
   const shape = getObjectShape(schema);
   const methodSchema = shape?.method;
@@ -105893,7 +105893,7 @@ function parseWithCompat(schema, data) {
   return result.data;
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/protocol.js
 var DEFAULT_REQUEST_TIMEOUT_MSEC = 6e4;
 var Protocol = class {
   constructor(_options) {
@@ -106847,7 +106847,7 @@ function mergeCapabilities(base, additional) {
   return result;
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/validation/ajv-provider.js
 var import_ajv = __toESM(require_ajv(), 1);
 var import_ajv_formats = __toESM(require_dist(), 1);
 function createDefaultAjvInstance() {
@@ -106915,7 +106915,7 @@ var AjvJsonSchemaValidator = class {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/server.js
 var ExperimentalServerTasks = class {
   constructor(_server) {
     this._server = _server;
@@ -107128,7 +107128,7 @@ var ExperimentalServerTasks = class {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/experimental/tasks/helpers.js
 function assertToolsCallTaskCapability(requests, method, entityName) {
   if (!requests) {
     throw new Error(`${entityName} does not support task creation (required for ${method})`);
@@ -107163,7 +107163,7 @@ function assertClientRequestTaskCapability(requests, method, entityName) {
   }
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js
 var Server = class extends Protocol {
   /**
    * Initializes this server with the given name and version information.
@@ -107543,10 +107543,10 @@ var Server = class extends Protocol {
   }
 };
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 import process3 from "node:process";
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/stdio.js
 var ReadBuffer = class {
   append(chunk) {
     this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk]) : chunk;
@@ -107574,7 +107574,7 @@ function serializeMessage(message) {
   return JSON.stringify(message) + "\n";
 }
 
-// node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
+// ../../../../../../source/lawyer/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js
 var StdioServerTransport = class {
   constructor(_stdin = process3.stdin, _stdout = process3.stdout) {
     this._stdin = _stdin;
@@ -108576,7 +108576,7 @@ function pluginManifest(installRoot) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "3d3cd6e63064";
+var BUILD_STAMP = false ? null : "bf06d041d3ad";
 
 // src/local-page/listener.ts
 import { createServer, get } from "node:http";
@@ -109641,7 +109641,7 @@ import { createHash as createHash3, randomUUID } from "node:crypto";
 import { mkdirSync as mkdirSync3, readdirSync as readdirSync3, readFileSync as readFileSync5, renameSync, rmSync, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
 import { join as join6 } from "node:path";
 
-// node_modules/imapflow/dist/esm/imap-flow.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/imap-flow.js
 var import_libmime2 = __toESM(require_libmime(), 1);
 var import_libqp = __toESM(require_libqp(), 1);
 var import_libbase64 = __toESM(require_libbase64(), 1);
@@ -109672,16 +109672,16 @@ function pino() {
 }
 var pino_shim_default = pino;
 
-// node_modules/imapflow/dist/esm/logger.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/logger.js
 var logger2 = pino_shim_default();
 logger2.level = "trace";
 var logger_default = logger2;
 
-// node_modules/imapflow/dist/esm/package-info.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/package-info.js
 var name = "imapflow";
 var version2 = "2.0.5";
 
-// node_modules/imapflow/dist/esm/limited-passthrough.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/limited-passthrough.js
 import { Transform as Transform2 } from "node:stream";
 var normalizeByteLimit = (value) => {
   let bytes = Number(value);
@@ -109715,10 +109715,10 @@ var LimitedPassthrough = class extends Transform2 {
   }
 };
 
-// node_modules/imapflow/dist/esm/handler/imap-stream.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/imap-stream.js
 import { Transform as Transform3 } from "node:stream";
 
-// node_modules/imapflow/dist/esm/handler/limits.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/limits.js
 var MAX_LITERAL_SIZE = 1024 * 1024 * 1024;
 var MAX_LINE_SIZE = MAX_LITERAL_SIZE;
 var MAX_RESPONSE_SIZE = 2 * MAX_LITERAL_SIZE;
@@ -109731,7 +109731,7 @@ var createLiteralTooLargeError = (literalSize, maxSize, reason) => {
   return err;
 };
 
-// node_modules/imapflow/dist/esm/handler/imap-stream.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/imap-stream.js
 var LINE = 1;
 var LITERAL = 2;
 var LF = 10;
@@ -110097,7 +110097,7 @@ var ImapStream = class extends Transform3 {
   }
 };
 
-// node_modules/imapflow/dist/esm/handler/imap-formal-syntax.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/imap-formal-syntax.js
 function expandRange(start2, end) {
   let chars = [];
   for (let i3 = start2; i3 <= end; i3++) {
@@ -110162,7 +110162,7 @@ var imapFormalSyntax = {
 };
 var imap_formal_syntax_default = imapFormalSyntax;
 
-// node_modules/imapflow/dist/esm/handler/token-parser.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/token-parser.js
 var STATE_ATOM = 1;
 var STATE_LITERAL = 2;
 var STATE_NORMAL = 3;
@@ -110723,7 +110723,7 @@ var TokenParser = class {
   }
 };
 
-// node_modules/imapflow/dist/esm/handler/parser-instance.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/parser-instance.js
 var ParserInstance = class {
   /**
    * Creates a new ParserInstance for parsing an IMAP response line.
@@ -110910,7 +110910,7 @@ var ParserInstance = class {
   }
 };
 
-// node_modules/imapflow/dist/esm/handler/imap-parser.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/imap-parser.js
 async function parser(command2, options) {
   options = options || {};
   let nullBytesRemoved = 0;
@@ -110964,7 +110964,7 @@ async function parser(command2, options) {
   return response;
 }
 
-// node_modules/imapflow/dist/esm/handler/imap-compiler.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/handler/imap-compiler.js
 var SEQ_RANGE = /^(\d+|\*)(:(\d+|\*))?$/;
 var isValidSequenceSet = (value) => value === "$" || value.split(",").every((part) => SEQ_RANGE.test(part));
 var safeNumber = (value) => {
@@ -111147,16 +111147,16 @@ async function compiler(response, options) {
 }
 var imap_compiler_default = compiler;
 
-// node_modules/imapflow/dist/esm/proxy-connection.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/proxy-connection.js
 var import_socks = __toESM(require_build(), 1);
 import dns from "node:dns";
 import net from "node:net";
 import tls from "node:tls";
 
-// node_modules/imapflow/dist/esm/tools.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/tools.js
 var import_libmime = __toESM(require_libmime(), 1);
 
-// node_modules/imapflow/dist/esm/charsets.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/charsets.js
 var CHARACTER_SETS = [
   "US-ASCII",
   "ISO-8859-1",
@@ -111430,10 +111430,10 @@ var resolveCharset = (charset) => {
   return CHARSET_MAP.get(key) ?? null;
 };
 
-// node_modules/imapflow/dist/esm/tools.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/tools.js
 import { createHash as createHash2 } from "node:crypto";
 
-// node_modules/imapflow/dist/esm/jp-decoder.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/jp-decoder.js
 var import_encoding_japanese = __toESM(require_src(), 1);
 import { Transform as Transform4 } from "node:stream";
 var JPDecoder = class extends Transform4 {
@@ -111492,10 +111492,10 @@ var JPDecoder = class extends Transform4 {
   }
 };
 
-// node_modules/imapflow/dist/esm/tools.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/tools.js
 var import_iconv_lite = __toESM(require_lib(), 1);
 
-// node_modules/imapflow/dist/esm/errors.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/errors.js
 var AuthenticationFailure = class extends Error {
   constructor() {
     super(...arguments);
@@ -111503,7 +111503,7 @@ var AuthenticationFailure = class extends Error {
   }
 };
 
-// node_modules/imapflow/dist/esm/tools.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/tools.js
 var FLAG_COLORS = ["red", "orange", "yellow", "green", "blue", "purple", "grey"];
 var CONNECTION_GONE_CODES = /* @__PURE__ */ new Set(["NoConnection", "EConnectionClosed", "StateLogout"]);
 var EXPANDED_RANGE_LIMIT = 16777216;
@@ -112343,7 +112343,7 @@ function packMessageRange(list2) {
   return parts.join(",");
 }
 
-// node_modules/imapflow/dist/esm/connection-deadline.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/connection-deadline.js
 var CONNECT_TIMEOUT = 90 * 1e3;
 var ConnectionDeadline = class {
   /**
@@ -112420,7 +112420,7 @@ var ConnectionDeadline = class {
   }
 };
 
-// node_modules/imapflow/dist/esm/proxy-connection.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/proxy-connection.js
 var MAX_RESPONSE_HEADER_BYTES = 64 * 1024;
 var DEFAULT_SOCKS_PORT = 1080;
 var unbracketAddress = (host) => typeof host === "string" && host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
@@ -112693,7 +112693,7 @@ var proxyConnection = async (logger3, connectionUrl, host, port4, options) => {
   return void 0;
 };
 
-// node_modules/imapflow/dist/esm/commands/id.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/id.js
 async function id(connection, clientInfo) {
   if (!connection.capabilities.has("ID")) {
     return;
@@ -112739,7 +112739,7 @@ function formatValue(key, value) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/capability.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/capability.js
 async function capability(connection) {
   if (connection.capabilities.size && !connection.expectCapabilityUpdate) {
     return connection.capabilities;
@@ -112755,7 +112755,7 @@ async function capability(connection) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/namespace.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/namespace.js
 async function namespace(connection) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state)) {
     return;
@@ -112855,7 +112855,7 @@ function getNamsepaceInfo(attribute) {
   });
 }
 
-// node_modules/imapflow/dist/esm/commands/login.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/login.js
 async function login(connection, username, password) {
   if (connection.state !== connection.states.NOT_AUTHENTICATED) {
     return;
@@ -112880,7 +112880,7 @@ async function login(connection, username, password) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/logout.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/logout.js
 async function logout(connection) {
   if (connection.state === connection.states.LOGOUT) {
     return false;
@@ -112909,7 +112909,7 @@ async function logout(connection) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/starttls.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/starttls.js
 async function starttls(connection) {
   if (!connection.capabilities.has("STARTTLS") || connection.secureConnection) {
     return false;
@@ -112926,7 +112926,7 @@ async function starttls(connection) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/status-fields.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/status-fields.js
 var uint32 = (value) => parseUintValue(value, MAX_UINT32_DIGITS);
 var STATUS_FIELDS = {
   MESSAGES: { key: "messages", parser: uint32 },
@@ -112964,7 +112964,7 @@ var parseStatusList = (list2, onField) => {
   });
 };
 
-// node_modules/imapflow/dist/esm/special-use.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/special-use.js
 var GENERIC_TOKENS = new Set([
   // English. "e" is here because TOKEN_SPLIT breaks on the hyphen, so the
   // "e-mail" / "e-posta" / "e-kirjad" family arrives as a bare "e" token.
@@ -113834,7 +113834,7 @@ var specialUse = (hasSpecialUseExtension, folder) => {
   return { flag: null };
 };
 
-// node_modules/imapflow/dist/esm/commands/list.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/list.js
 async function list(connection, reference, mailbox, options) {
   options = options || {};
   const FLAG_SORT_ORDER = ["\\Inbox", "\\Flagged", "\\Sent", "\\Drafts", "\\All", "\\Archive", "\\Junk", "\\Trash"];
@@ -114161,7 +114161,7 @@ async function list(connection, reference, mailbox, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/enable.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/enable.js
 async function enable(connection, extensionList) {
   if (!hasCapability(connection, "ENABLE") || connection.state !== connection.states.AUTHENTICATED) {
     return;
@@ -114201,7 +114201,7 @@ async function enable(connection, extensionList) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/select.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/select.js
 var VALUED_RESPONSE_CODES = Object.assign(/* @__PURE__ */ Object.create(null), {
   // CONDSTORE (RFC 7162): highest mod-sequence value for the mailbox, used for incremental
   // sync. Stored as a BigInt since modseq values can exceed Number.MAX_SAFE_INTEGER.
@@ -114380,7 +114380,7 @@ async function select(connection, pathInput, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/fetch.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/fetch.js
 async function fetch2(connection, range, query, options) {
   if (connection.state !== connection.states.SELECTED || !range) {
     return;
@@ -114563,7 +114563,7 @@ async function fetch2(connection, range, query, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/create.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/create.js
 async function create(connection, path) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state)) {
     return;
@@ -114616,7 +114616,7 @@ async function create(connection, path) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/delete.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/delete.js
 async function deleteMailbox(connection, path) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state)) {
     return;
@@ -114640,7 +114640,7 @@ async function deleteMailbox(connection, path) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/rename.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/rename.js
 async function rename2(connection, path, newPath) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state)) {
     return;
@@ -114669,7 +114669,7 @@ async function rename2(connection, path, newPath) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/close.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/close.js
 async function close(connection) {
   if (connection.state !== connection.states.SELECTED) {
     return;
@@ -114692,7 +114692,7 @@ async function close(connection) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/subscribe.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/subscribe.js
 async function subscribe(connection, path) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state)) {
     return;
@@ -114710,7 +114710,7 @@ async function subscribe(connection, path) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/unsubscribe.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/unsubscribe.js
 async function unsubscribe(connection, path) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state)) {
     return;
@@ -114728,7 +114728,7 @@ async function unsubscribe(connection, path) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/store.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/store.js
 async function store(connection, range, flags2, options) {
   if (connection.state !== connection.states.SELECTED || !range || options.useLabels && !connection.capabilities.has("X-GM-EXT-1")) {
     return false;
@@ -114790,7 +114790,7 @@ async function store(connection, range, flags2, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/search-compiler.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/search-compiler.js
 var setBoolOpt = (attributes, term, value) => {
   if (!value) {
     if (/^un/i.test(term)) {
@@ -115118,7 +115118,7 @@ var searchCompiler = (connection, query) => {
   return attributes;
 };
 
-// node_modules/imapflow/dist/esm/commands/esearch-parser.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/esearch-parser.js
 function parseEsearchResponse(attrs) {
   const result = {};
   let i3 = 0;
@@ -115187,7 +115187,7 @@ function parseEsearchResponse(attrs) {
   return result;
 }
 
-// node_modules/imapflow/dist/esm/commands/search.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/search.js
 var stripEsearchPrefix = (attrs) => {
   let start2 = 0;
   if (attrs[start2] && Array.isArray(attrs[start2]))
@@ -115339,7 +115339,7 @@ async function search(connection, query, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/noop.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/noop.js
 async function noop3(connection) {
   try {
     let response = await connection.exec("NOOP", false, { comment: "Requested by command" });
@@ -115351,7 +115351,7 @@ async function noop3(connection) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/expunge.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/expunge.js
 async function expunge(connection, range, options) {
   if (connection.state !== connection.states.SELECTED || !range) {
     return;
@@ -115383,7 +115383,7 @@ async function expunge(connection, range, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/append.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/append.js
 async function append(connection, destination, content, flags2, idate) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state) || !destination) {
     return;
@@ -115485,7 +115485,7 @@ async function append(connection, destination, content, flags2, idate) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/status.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/status.js
 var MAILBOX_UPDATERS = {
   messages: (value, connection, path) => {
     let mailbox = connection.mailbox;
@@ -115558,7 +115558,7 @@ async function status(connection, path, query) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/copyuid-parser.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/copyuid-parser.js
 function parseCopyUid(response, map) {
   let section = response.attributes && response.attributes[0] && response.attributes[0].section;
   let responseCode = section && section.length && section[0] && typeof section[0].value === "string" ? section[0].value : "";
@@ -115577,7 +115577,7 @@ function parseCopyUid(response, map) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/copy.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/copy.js
 async function copy(connection, range, destination, options) {
   if (connection.state !== connection.states.SELECTED || !range || !destination) {
     return;
@@ -115602,7 +115602,7 @@ async function copy(connection, range, destination, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/move.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/move.js
 async function move(connection, range, destination, options) {
   if (connection.state !== connection.states.SELECTED || !range || !destination) {
     return;
@@ -115638,7 +115638,7 @@ async function move(connection, range, destination, options) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/compress.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/compress.js
 async function compress(connection) {
   if (!connection.capabilities.has("COMPRESS=DEFLATE") || connection._inflate) {
     return false;
@@ -115662,7 +115662,7 @@ async function compress(connection) {
   return true;
 }
 
-// node_modules/imapflow/dist/esm/commands/quota.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/quota.js
 async function quota(connection, path) {
   if (![connection.states.AUTHENTICATED, connection.states.SELECTED].includes(connection.state) || !path) {
     return;
@@ -115747,7 +115747,7 @@ async function quota(connection, path) {
   }
 }
 
-// node_modules/imapflow/dist/esm/commands/idle.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/idle.js
 var NOOP_INTERVAL = 2 * 60 * 1e3;
 function claimIdling(connection) {
   let token = {};
@@ -115987,7 +115987,7 @@ async function idle(connection, maxIdleTime) {
   return runPollingFallback(connection, maxIdleTime);
 }
 
-// node_modules/imapflow/dist/esm/commands/authenticate.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/commands/authenticate.js
 async function handleAuthError(err, errorResponse) {
   let errorCode = getStatusCode(err.response);
   if (errorCode) {
@@ -116123,7 +116123,7 @@ async function authenticate(connection, username, { accessToken, password, login
   throw new Error("Unsupported authentication mechanism");
 }
 
-// node_modules/imapflow/dist/esm/imap-commands.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/imap-commands.js
 var imapCommands = /* @__PURE__ */ new Map([
   ["ID", id],
   ["CAPABILITY", capability],
@@ -116156,7 +116156,7 @@ var imapCommands = /* @__PURE__ */ new Map([
 ]);
 var imap_commands_default = imapCommands;
 
-// node_modules/imapflow/dist/esm/imap-flow.js
+// ../../../../../../source/lawyer/mcp/node_modules/imapflow/dist/esm/imap-flow.js
 var GREETING_TIMEOUT = 16 * 1e3;
 var UPGRADE_TIMEOUT = 10 * 1e3;
 var SOCKET_TIMEOUT = 5 * 60 * 1e3;
@@ -120175,7 +120175,7 @@ var page2 = (res, status2, title, body2) => sendPage(res, status2, title, body2,
 var STYLE3 = "body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#fafafa;color:#222}main{max-width:32rem;margin:2rem auto}dt{font-weight:600}dd{margin:0 0 .5rem}input{display:block;width:100%;box-sizing:border-box;margin:.5rem 0 1rem;padding:.5rem;font-size:1rem}button{padding:.5rem 1rem;font-size:1rem}.error{color:#a00}.note{color:#555;font-size:.9rem}h2{font-size:1.1rem;margin-top:2rem}li{margin-bottom:.5rem}.disclaimer{font-style:italic;margin-top:4rem;color:#555;font-size:.85rem}@media (prefers-color-scheme: dark){body{background:#1e1e1e;color:#eee}.error{color:#f88}.note,.disclaimer{color:#aaa}}";
 var port3 = credentialListener({ bundle: "mail", prefix: "mail", handle: handle3, failure: "<p>Return to Claude and ask for a new sign-in link.</p>", style: STYLE3 });
 
-// node_modules/tsdav/dist/tsdav.mjs
+// ../../../../../../source/lawyer/mcp/node_modules/tsdav/dist/tsdav.mjs
 var import_debug = __toESM(require_src2(), 1);
 var import_xml_js = __toESM(require_lib2(), 1);
 var __defProp2 = Object.defineProperty;
@@ -122952,7 +122952,7 @@ function moveMessages(run, args) {
   });
 }
 
-// node_modules/ical.js/dist/ical.js
+// ../../../../../../source/lawyer/mcp/node_modules/ical.js/dist/ical.js
 var Binary = class _Binary {
   /**
    * Creates a binary value from the given string.
