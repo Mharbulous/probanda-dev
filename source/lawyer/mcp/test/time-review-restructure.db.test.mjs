@@ -13,7 +13,8 @@ import test from "node:test";
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
 const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
-const { loadReviewModel, renderReviewPage } = await import("../build/time-review/page.js");
+const { loadShell } = await import("../build/time-review/page.js");
+const { wholePage } = await import("./helpers/time-review-page.mjs");
 const { markIssued, mergeBlocks, redraftBlock, splitBlock, undoRestructure } = await import("../build/time-review/restructure.js");
 const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
 
@@ -283,10 +284,10 @@ test("The page shows the halves in time order with Split, Merge and Unsplit or U
   reviewDateJudge(DAY, token, f.seams);
   splitBlock(id(1), "cap2", f.seams);
   mergeBlocks([id(2), id(3)], f.seams);
-  const model = loadReviewModel(f.seams);
+  const model = await loadShell(f.seams);
   assert.deepEqual(model.blocks.map((b) => b.id), [id(1), id(5), id(6), id(2), id(7), id(3), id(4)]);
   assert.equal(model.clear[DAY], false);
-  const html = renderReviewPage(model, null);
+  const html = await wholePage(f.seams);
   assert.match(html, /class="act-split"/);
   assert.match(html, /class="act-merge"/);
   assert.match(html, /Unsplit/);

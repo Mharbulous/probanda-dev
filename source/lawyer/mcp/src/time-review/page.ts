@@ -1,11 +1,18 @@
 // The time review page (build plan slice 7): a fixed template filled from the store. No model draws,
-// lays out or reads it, and building it opens no image: a screenshot is an <img> whose file the
-// page listener serves when the browser asks (server.ts). The Approve, Correct and Write off buttons
-// post to the listener, which saves the act to the block (act.ts); building the page writes nothing.
+// lays out or reads it, and building it opens no image. The page comes in two parts so it opens at
+// once whatever the number of days: the shell (the controls and one index line a block, from the
+// block and review-date records alone) and each day's cards, which the page asks for when it shows
+// that day (server.ts). A screenshot is an <img> whose address the script sets when its slide shows;
+// the listener serves the file then. The Approve, Correct and Write off buttons post to the listener,
+// which saves the act to the block (act.ts); building the page writes nothing.
+//
+// Every read here is asynchronous: a store read starts Python, and the listener answering images
+// and clicks on this event loop must not wait for it.
 
-import { timePipelineGet, timePipelineList } from "../time-pipeline/backend.js";
-import { dayIsClear } from "./act.js";
-import { BLOCK_PREFIX, type BlockRecord, type DayEvidenceRecord, NAMESPACE, listHas, readDayEvidence, rowFor } from "./records.js";
+import { timePipelineGetAsync, timePipelineListAsync } from "../time-pipeline/backend.js";
+import { judgedDates } from "../time-pipeline/review-date.js";
+import { noneFlagged } from "./act.js";
+import { BLOCK_PREFIX, type BlockRecord, type DayEvidenceRecord, NAMESPACE, dayEvidenceKey, listHas, rowFor } from "./records.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
 import CSS from "./templates/review.css.js";
 import HTML from "./templates/review.html.js";
@@ -17,49 +24,51 @@ export interface CaptureReading {
   answers?: unknown[];
 }
 
-export interface ReviewModel {
+/** What the shell needs: every staged block, and per date whether it is clear. */
+export interface ReviewShell {
   blocks: BlockRecord[];
-  evidence: Record<string, DayEvidenceRecord | null>;
-  readings: Record<string, CaptureReading | undefined>;
   /** Per date: judged, with no flagged block. */
   clear: Record<string, boolean>;
 }
 
+/** Saved screenshot readings by capture id. */
+export type Readings = Record<string, CaptureReading>;
+
 const SHOT_SOURCE = "syncopaid_captures";
+const READING_PREFIX = "capture_reading:";
 const MAX_FIELDS = 8;
 const MAX_VALUE = 200;
 
-/** Reads every staged block, the evidence of the days they are on and the saved reading of each
- * screenshot they cite. Writes nothing and opens no file. */
-export function loadReviewModel(seams: ReviewDateSeams = {}): ReviewModel {
-  const env = seams.env ?? process.env;
-  const blocks = loadBlocks(seams);
-  const evidence: ReviewModel["evidence"] = {};
-  for (const date of new Set(blocks.map((b) => b.date))) evidence[date] = readDayEvidence(date, seams);
-  const readings: ReviewModel["readings"] = {};
-  for (const block of blocks) {
-    for (const ref of block.evidence) {
-      if (ref.source !== SHOT_SOURCE) continue;
-      const id = captureId(evidence[block.date], ref.ref);
-      if (id in readings) continue;
-      const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
-      readings[id] = value === null ? undefined : (JSON.parse(value) as CaptureReading);
-    }
-  }
-  return { blocks, evidence, readings, clear: clearByDate(blocks, seams) };
-}
-
 /** Every staged block in page order, and nothing else from the store. */
-export function loadBlocks(seams: ReviewDateSeams = {}): BlockRecord[] {
-  const env = seams.env ?? process.env;
-  return (timePipelineList(NAMESPACE, BLOCK_PREFIX, env).items.map((item) => JSON.parse(item.value)) as BlockRecord[]).sort(byTime);
+export async function loadBlocks(seams: ReviewDateSeams = {}): Promise<BlockRecord[]> {
+  const items = await timePipelineListAsync(NAMESPACE, BLOCK_PREFIX, seams.env ?? process.env);
+  return (items.map((item) => JSON.parse(item.value)) as BlockRecord[]).sort(byTime);
 }
 
-/** Per date of the blocks: judged, with no flagged block. */
-export function clearByDate(blocks: BlockRecord[], seams: ReviewDateSeams = {}): ReviewModel["clear"] {
-  const clear: ReviewModel["clear"] = {};
-  for (const date of new Set(blocks.map((b) => b.date))) clear[date] = dayIsClear(date, blocks, seams);
+/** The blocks and each date's clear mark, in two reads whatever the number of days. Reads no
+ * day's evidence and no screenshot reading. */
+export async function loadShell(seams: ReviewDateSeams = {}): Promise<ReviewShell> {
+  const [blocks, judged] = await Promise.all([loadBlocks(seams), judgedDates(seams)]);
+  return { blocks, clear: clearByDate(blocks, judged) };
+}
+
+/** Per date of the blocks: judged, with no flagged block (the rule dayIsClear states for one date). */
+export function clearByDate(blocks: BlockRecord[], judged: Set<string>): ReviewShell["clear"] {
+  const clear: ReviewShell["clear"] = {};
+  for (const date of new Set(blocks.map((b) => b.date))) clear[date] = judged.has(date) && noneFlagged(date, blocks);
   return clear;
+}
+
+/** One day's saved evidence, or null. */
+export async function loadDay(date: string, seams: ReviewDateSeams = {}): Promise<DayEvidenceRecord | null> {
+  const value = await timePipelineGetAsync(NAMESPACE, dayEvidenceKey(date), seams.env ?? process.env);
+  return value === null ? null : (JSON.parse(value) as DayEvidenceRecord);
+}
+
+/** Every saved screenshot reading, in one read: one read a screenshot took a third of a second each. */
+export async function loadReadings(seams: ReviewDateSeams = {}): Promise<Readings> {
+  const items = await timePipelineListAsync(NAMESPACE, READING_PREFIX, seams.env ?? process.env);
+  return Object.fromEntries(items.map((item) => [item.key.slice(READING_PREFIX.length), JSON.parse(item.value) as CaptureReading]));
 }
 
 /** The line a card shows for what the click recorded, or "". */
@@ -158,8 +167,17 @@ function readingHtml(reading: CaptureReading | undefined): string {
   return `<table class="rows reading">${parts}${answers}</table>`;
 }
 
-function cardHtml(block: BlockRecord, model: ReviewModel, imgBase: string | null, matters: string[]): string {
-  const day = model.evidence[block.date];
+/** What every card of one day is built from. */
+interface DayParts {
+  blocks: BlockRecord[];
+  day: DayEvidenceRecord | null;
+  readings: Readings;
+  imgBase: string | null;
+  matters: string[];
+}
+
+function cardHtml(block: BlockRecord, parts: DayParts): string {
+  const { day, readings, imgBase, matters } = parts;
   const minutes = minutesBetween(block.start, block.end);
   const shots: string[] = [];
   const rows: string[] = [];
@@ -167,8 +185,9 @@ function cardHtml(block: BlockRecord, model: ReviewModel, imgBase: string | null
     const row = rowFor(day, ref.source, ref.ref);
     if (ref.source === SHOT_SOURCE) {
       const id = captureId(day, ref.ref);
-      const image = imgBase === null ? "" : `<img src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}" loading="lazy">`;
-      shots.push(`<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image}</div>${readingHtml(model.readings[id])}</div>`);
+      // data-src, not src: the script asks for the file when this slide shows (review.js slide).
+      const image = imgBase === null ? "" : `<img data-src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}">`;
+      shots.push(`<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image}</div>${readingHtml(readings[id])}</div>`);
     } else {
       rows.push(
         `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` +
@@ -190,7 +209,7 @@ function cardHtml(block: BlockRecord, model: ReviewModel, imgBase: string | null
     `<div class="top"><span class="matter">${escapeHtml(block.matter)}</span><span class="state state-${escapeHtml(block.state)}">${escapeHtml(label(block.state))}</span></div>` +
     `<div class="times">${escapeHtml(block.date)} ${escapeHtml(block.start)} to ${escapeHtml(block.end)}${duration}</div>` +
     `<p class="desc">${escapeHtml(block.description)}</p>${flags}${links}` +
-    actionsHtml(block, matters, undoable(block, model.blocks)) +
+    actionsHtml(block, matters, undoable(block, parts.blocks)) +
     `<p class="review-text">${escapeHtml(reviewText(block))}</p>` +
     `<p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p>` +
     `<h2>Evidence</h2>${evidence}${slideshow}</article>`
@@ -249,20 +268,29 @@ const scriptJson = (value: unknown): string =>
     .replace(new RegExp(String.fromCharCode(0x2028), "g"), "\\u2028")
     .replace(new RegExp(String.fromCharCode(0x2029), "g"), "\\u2029");
 
-/** The page, whole. Pure: the same model and image base always give the same text. `imgBase` is
- * the URL prefix a screenshot's id is appended to, or null when no screenshot folder is served. */
-export function renderReviewPage(model: ReviewModel, imgBase: string | null): string {
-  const dates = [...new Set(model.blocks.map((b) => b.date))];
-  const matters = [...new Set(model.blocks.map((b) => b.matter))].sort();
-  const index = model.blocks.map((b) => ({ id: b.id, date: b.date, matter: b.matter, flagged: b.state === "flagged", live: b.state !== "merged" && b.state !== "split" }));
-  const cards = model.blocks.length === 0 ? `<p class="none">No day has staged blocks yet.</p>` : model.blocks.map((b) => cardHtml(b, model, imgBase, matters)).join("\n");
+const mattersOf = (blocks: BlockRecord[]): string[] => [...new Set(blocks.map((b) => b.matter))].sort();
+
+/** The first response: the controls, one index line a block and the clear marks, with no card.
+ * Pure: the same shell always gives the same text. */
+export function renderReviewPage(shell: ReviewShell): string {
+  const dates = [...new Set(shell.blocks.map((b) => b.date))];
+  const matters = mattersOf(shell.blocks);
+  const index = shell.blocks.map((b) => ({ id: b.id, date: b.date, matter: b.matter, flagged: b.state === "flagged", live: b.state !== "merged" && b.state !== "split" }));
   return fill(HTML, {
     CSS,
     JS,
     DATES: dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join(""),
     MATTERS: [`<option value="">All matters</option>`, ...matters.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)].join(""),
-    CARDS: cards,
+    EMPTY: shell.blocks.length === 0 ? `<p class="none">No day has staged blocks yet.</p>` : "",
     INDEX: scriptJson(index),
-    CLEAR: scriptJson(model.clear),
+    CLEAR: scriptJson(shell.clear),
   });
+}
+
+/** The cards of one date, in page order, each as the markup the page adds when it shows that day.
+ * Pure. `blocks` is every staged block (a card's matter list and Undo need the others); `imgBase`
+ * is the URL prefix a screenshot's id is appended to, or null when no screenshot folder is served. */
+export function renderDayCards(date: string, blocks: BlockRecord[], day: DayEvidenceRecord | null, readings: Readings, imgBase: string | null): { id: string; html: string }[] {
+  const parts: DayParts = { blocks, day, readings, imgBase, matters: mattersOf(blocks) };
+  return blocks.filter((b) => b.date === date).map((b) => ({ id: b.id, html: cardHtml(b, parts) }));
 }

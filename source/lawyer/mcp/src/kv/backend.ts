@@ -14,7 +14,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { extname, join } from "node:path";
 
 import { pythonDriverFile } from "../python-driver.js";
-import { runPythonDriver } from "../python-spawn.js";
+import { type PythonDriverOptions, runPythonDriver, runPythonDriverAsync } from "../python-spawn.js";
 import { SYNC_GUARD_PY } from "../sync-guard.js";
 
 const PY_HELPER = String.raw`
@@ -692,17 +692,28 @@ export function isKvRead(op: KvOp): boolean {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }
 
-/** Test seam: sees each request runKv sends, as the time review page's read test does. */
-export const kvRequestObserver: { see?: (request: KvRequest) => void } = {};
+/** Test seam: sees each request runKv and runKvAsync send, and which of the two sent it, as the
+ * time review page's read tests do. */
+export const kvRequestObserver: { see?: (request: KvRequest, mode: "sync" | "async") => void } = {};
 
-export function runKv(request: KvRequest, options: KvCallOptions): Record<string, unknown> {
-  kvRequestObserver.see?.(request);
-  return runPythonDriver({
+function driverCall(request: KvRequest, options: KvCallOptions): PythonDriverOptions {
+  return {
     label: options.label,
     driver: helperFile(),
     payload: JSON.stringify(request),
     env: options.env,
     timeoutMs: options.timeoutMs,
     timeoutAdvice: options.timeoutAdvice,
-  }) as Record<string, unknown>;
+  };
+}
+
+export function runKv(request: KvRequest, options: KvCallOptions): Record<string, unknown> {
+  kvRequestObserver.see?.(request, "sync");
+  return runPythonDriver(driverCall(request, options)) as Record<string, unknown>;
+}
+
+/** runKv without holding the event loop, for a read a page listener makes. */
+export function runKvAsync(request: KvRequest, options: KvCallOptions): Promise<Record<string, unknown>> {
+  kvRequestObserver.see?.(request, "async");
+  return runPythonDriverAsync(driverCall(request, options)) as Promise<Record<string, unknown>>;
 }

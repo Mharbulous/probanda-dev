@@ -1,7 +1,8 @@
-// The time review page's script (build plan slices 7 to 9). It steps through the cards the server
-// rendered, filters them, swaps screenshots, and posts the Approve, Correct, Write off, Split, Merge
-// and Undo clicks to the page's own listener, which saves them to the blocks. It draws nothing from a model.
-// nextId is pure, so a test can load this file and call it.
+// The time review page's script (build plan slices 7 to 9). It steps through the blocks of the
+// page's index, asks the listener for a day's cards the first time it shows that day, filters them,
+// swaps screenshots (asking for each file only when its slide shows), and posts the Approve, Correct,
+// Write off, Split, Merge and Undo clicks to the page's own listener, which saves them to the blocks.
+// It draws nothing from a model. nextId is pure, so a test can load this file and call it.
 
 /** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each
  * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,
@@ -46,10 +47,13 @@ function firstOnDate(items, date, matter) {
 if (typeof document !== "undefined") {
   (function () {
     var items = JSON.parse(document.getElementById("review-index").textContent);
-    var cards = {};
-    Array.prototype.forEach.call(document.querySelectorAll(".card"), function (el) {
-      cards[el.getAttribute("data-id")] = el;
+    var byId = {};
+    items.forEach(function (item) {
+      byId[item.id] = item;
     });
+    var cards = {};
+    var days = {};
+    var main = document.getElementById("cards");
     var picker = document.getElementById("date-picker");
     var filter = document.getElementById("matter-filter");
     var note = document.getElementById("nav-note");
@@ -57,12 +61,43 @@ if (typeof document !== "undefined") {
     var clear = JSON.parse(document.getElementById("review-clear").textContent);
     var base = location.pathname.replace(/\/?$/, "/");
     var current = null;
+    var asked = 0;
+
+    function find(card, cls) {
+      return card.querySelector("." + cls);
+    }
 
     function showClear() {
-      var date = current === null ? picker.value : cards[current].getAttribute("data-date");
+      var date = current === null ? picker.value : byId[current].date;
       var isClear = clear[date] === true;
       clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";
       clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";
+    }
+
+    /** Resolves once the cards of `date` are on the page, asking the listener the first time only. */
+    function loadDay(date) {
+      if (!days[date]) {
+        days[date] = fetch(base + "day/" + encodeURIComponent(date))
+          .then(function (res) {
+            if (!res.ok) throw new Error("day " + res.status);
+            return res.json();
+          })
+          .then(function (day) {
+            day.cards.forEach(function (c) {
+              var holder = document.createElement("template");
+              holder.innerHTML = c.html;
+              var card = holder.content.firstElementChild;
+              main.appendChild(card);
+              cards[c.id] = card;
+              wire(card, c.id);
+            });
+          })
+          .catch(function (err) {
+            delete days[date];
+            throw err;
+          });
+      }
+      return days[date];
     }
 
     function show(id) {
@@ -70,19 +105,31 @@ if (typeof document !== "undefined") {
         note.textContent = "No further block matches.";
         return;
       }
-      note.textContent = "";
-      if (current !== null) cards[current].hidden = true;
-      current = id;
-      cards[id].hidden = false;
-      var date = cards[id].getAttribute("data-date");
+      asked += 1;
+      var mine = asked;
+      var date = byId[id].date;
       if (picker.value !== date) picker.value = date;
-      slide(cards[id], 0);
-      showClear();
-      window.scrollTo(0, 0);
-    }
-
-    function find(card, cls) {
-      return card.querySelector("." + cls);
+      note.textContent = cards[id] ? "" : "Loading the day…";
+      loadDay(date).then(
+        function () {
+          // A later step wins: a slow day does not jump the page back.
+          if (mine !== asked) return;
+          if (!cards[id]) {
+            note.textContent = "This block is no longer on the page. Reload the page.";
+            return;
+          }
+          note.textContent = "";
+          if (current !== null && cards[current]) cards[current].hidden = true;
+          current = id;
+          cards[id].hidden = false;
+          slide(cards[id], 0);
+          showClear();
+          window.scrollTo(0, 0);
+        },
+        function () {
+          if (mine === asked) note.textContent = "The day could not be loaded. Is the session still open?";
+        }
+      );
     }
 
     /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */
@@ -134,6 +181,7 @@ if (typeof document !== "undefined") {
         .catch(function () {});
     }
 
+    /** Shows the slide `delta` from the one shown, and only then asks for its screenshot. */
     function slide(card, delta) {
       var shots = card.querySelectorAll(".shot");
       if (shots.length === 0) return;
@@ -141,6 +189,8 @@ if (typeof document !== "undefined") {
       for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;
       var to = Math.max(0, Math.min(shots.length - 1, at + delta));
       for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;
+      var img = shots[to].querySelector("img[data-src]");
+      if (img && !img.getAttribute("src")) img.src = img.getAttribute("data-src");
       var counter = card.querySelector(".shot-count");
       if (counter) counter.textContent = to + 1 + " of " + shots.length;
     }
@@ -162,18 +212,8 @@ if (typeof document !== "undefined") {
       show(firstOnDate(items, picker.value, matter()));
     });
     filter.addEventListener("change", function () {
-      var onFilter = current !== null && (matter() === "" || cards[current].getAttribute("data-matter") === matter());
+      var onFilter = current !== null && (matter() === "" || byId[current].matter === matter());
       if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));
-    });
-    Array.prototype.forEach.call(document.querySelectorAll(".shot-prev"), function (b) {
-      b.addEventListener("click", function () {
-        slide(b.closest(".card"), -1);
-      });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll(".shot-next"), function (b) {
-      b.addEventListener("click", function () {
-        slide(b.closest(".card"), 1);
-      });
     });
     document.addEventListener("keydown", function (event) {
       var tag = event.target.tagName;
@@ -182,10 +222,22 @@ if (typeof document !== "undefined") {
       if (event.key === "ArrowRight") slide(cards[current], 1);
     });
 
-    Object.keys(cards).forEach(function (id) {
-      var card = cards[id];
+    /** Connects one card's buttons, when its day arrives. */
+    function wire(card, id) {
       var correct = find(card, "edit-correct");
       var writeoff = find(card, "edit-writeoff");
+      var prevShot = find(card, "shot-prev");
+      var nextShot = find(card, "shot-next");
+      if (prevShot) {
+        prevShot.addEventListener("click", function () {
+          slide(card, -1);
+        });
+      }
+      if (nextShot) {
+        nextShot.addEventListener("click", function () {
+          slide(card, 1);
+        });
+      }
       find(card, "act-approve").addEventListener("click", function () {
         post(card, { act: "approve", block: id }, function () {
           reloadAt(id);
@@ -254,10 +306,10 @@ if (typeof document !== "undefined") {
           reloadAt(json.block || id);
         });
       });
-    });
+    }
 
     var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));
-    if (items.length > 0) show(cards[wanted] ? wanted : items[0].id);
+    if (items.length > 0) show(byId[wanted] ? wanted : items[0].id);
     setInterval(refresh, 3000);
   })();
 }

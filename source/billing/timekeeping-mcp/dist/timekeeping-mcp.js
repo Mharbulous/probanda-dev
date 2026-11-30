@@ -1,4 +1,4 @@
-// build-stamp: e1f0fc62d513
+// build-stamp: 15691e370e91
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -6651,8 +6651,8 @@ var require_formats = __commonJS({
         return false;
       const year = +matches[1];
       const month = +matches[2];
-      const day = +matches[3];
-      return month >= 1 && month <= 12 && day >= 1 && day <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
+      const day2 = +matches[3];
+      return month >= 1 && month <= 12 && day2 >= 1 && day2 <= (month === 2 && isLeapYear(year) ? 29 : DAYS[month]);
     }
     function compareDate(d1, d2) {
       if (!(d1 && d2))
@@ -16216,56 +16216,106 @@ function pythonDriverFile(name, source) {
 }
 
 // src/python-spawn.ts
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
 import { readdirSync as readdirSync2, rmSync } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
 import { join as join3 } from "node:path";
 var pythonStarts = { count: 0 };
+var candidatesOf = (env) => [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
+var childEnv = (opts, tag) => ({
+  ...opts.env,
+  PYTHONIOENCODING: "utf-8",
+  TMPDIR: tmpdir2(),
+  ...opts.extraEnv,
+  COCLERK_STAGING_TAG: tag
+});
+function replyOf(py, res, opts, tag) {
+  const { label: label2, timeoutMs, timeoutAdvice, stagingDescription } = opts;
+  if (res.error) {
+    const code = res.error.code;
+    if (code === "ENOENT") return { missing: res.error.message };
+    if (code === "ETIMEDOUT") {
+      throw new PythonTimeoutError(
+        `${label2} (${py}) did not finish within ${timeoutMs}ms and was killed.` + (timeoutAdvice ? ` ${timeoutAdvice}` : "") + removeKilledStaging(tag, stagingDescription)
+      );
+    }
+    throw new DataServerError(`${label2} failed (${py}): ${res.error.message}`);
+  }
+  if (res.status !== 0) {
+    throw new DataServerError(`${label2} (${py}) exited ${res.status}: ${(res.stderr || "").trim()}`);
+  }
+  try {
+    return { value: JSON.parse(res.stdout) };
+  } catch (err) {
+    throw new DataServerError(
+      `${label2} (${py}) produced unparseable output: ${err.message}. Output began: ${JSON.stringify(res.stdout.slice(0, 200))}`
+    );
+  }
+}
+function noPython(label2, candidates, lastErr) {
+  return new DataServerError(
+    `No Python interpreter found for the ${label2} (tried ${candidates.join(", ")}). Install Python 3 or set COCLERK_PYTHON. Last error: ${lastErr}`
+  );
+}
 function runPythonDriver(opts) {
-  const { label: label2, driver, payload, env, timeoutMs, extraEnv, timeoutAdvice, stagingDescription } = opts;
-  const candidates = [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
+  const candidates = candidatesOf(opts.env);
   let lastErr = "";
   const tag = randomBytes2(8).toString("hex");
   for (const py of candidates) {
     pythonStarts.count++;
-    const res = spawnSync(py, [driver], {
-      input: payload,
+    const res = spawnSync(py, [opts.driver], {
+      input: opts.payload,
       encoding: "utf-8",
       // spawnSync's 1 MB default is too small: one time-pipeline value is ~1.6 MB after the
       // Chrometa import. Overflow still fails loudly, just at a realistic threshold.
       maxBuffer: 64 * 1024 * 1024,
-      // PYTHONIOENCODING: host Python's stdout otherwise defaults to the Windows locale encoding,
-      // which mangles a non-ASCII exception message on the error path. TMPDIR pins Python's temp
-      // dir (it reads TMPDIR first) to Node's, so removeKilledStaging looks where the helper staged.
-      env: { ...env, PYTHONIOENCODING: "utf-8", TMPDIR: tmpdir2(), ...extraEnv, COCLERK_STAGING_TAG: tag },
-      timeout: timeoutMs
+      env: childEnv(opts, tag),
+      timeout: opts.timeoutMs
     });
-    if (res.error) {
-      lastErr = res.error.message;
-      const code = res.error.code;
-      if (code === "ENOENT") continue;
-      if (code === "ETIMEDOUT") {
-        throw new PythonTimeoutError(
-          `${label2} (${py}) did not finish within ${timeoutMs}ms and was killed.` + (timeoutAdvice ? ` ${timeoutAdvice}` : "") + removeKilledStaging(tag, stagingDescription)
-        );
-      }
-      throw new DataServerError(`${label2} failed (${py}): ${res.error.message}`);
-    }
-    if (res.status !== 0) {
-      throw new DataServerError(`${label2} (${py}) exited ${res.status}: ${(res.stderr || "").trim()}`);
-    }
-    try {
-      return JSON.parse(res.stdout);
-    } catch (err) {
-      throw new DataServerError(
-        `${label2} (${py}) produced unparseable output: ${err.message}. Output began: ${JSON.stringify(res.stdout.slice(0, 200))}`
-      );
-    }
+    const reply = replyOf(py, res, opts, tag);
+    if ("value" in reply) return reply.value;
+    lastErr = reply.missing;
   }
-  throw new DataServerError(
-    `No Python interpreter found for the ${label2} (tried ${candidates.join(", ")}). Install Python 3 or set COCLERK_PYTHON. Last error: ${lastErr}`
-  );
+  throw noPython(opts.label, candidates, lastErr);
+}
+function runOff(py, opts, tag) {
+  return new Promise((resolve4) => {
+    const child = spawn(py, [opts.driver], { env: childEnv(opts, tag), windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill();
+    }, opts.timeoutMs);
+    child.stdout.setEncoding("utf-8").on("data", (chunk) => stdout += chunk);
+    child.stderr.setEncoding("utf-8").on("data", (chunk) => stderr += chunk);
+    child.on("error", (error2) => {
+      clearTimeout(timer);
+      resolve4({ error: error2, status: null, stdout, stderr });
+    });
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      const error2 = timedOut ? Object.assign(new Error("timed out"), { code: "ETIMEDOUT" }) : void 0;
+      resolve4({ error: error2, status, stdout, stderr });
+    });
+    child.stdin.on("error", () => {
+    });
+    child.stdin.end(opts.payload);
+  });
+}
+async function runPythonDriverAsync(opts) {
+  const candidates = candidatesOf(opts.env);
+  let lastErr = "";
+  const tag = randomBytes2(8).toString("hex");
+  for (const py of candidates) {
+    pythonStarts.count++;
+    const reply = replyOf(py, await runOff(py, opts, tag), opts, tag);
+    if ("value" in reply) return reply.value;
+    lastErr = reply.missing;
+  }
+  throw noPython(opts.label, candidates, lastErr);
 }
 function removeKilledStaging(tag, description = "staging copy of the database") {
   const pattern = new RegExp(`^coclerk_[a-z_]+_${tag}_`);
@@ -16904,16 +16954,23 @@ function isKvRead(op) {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }
 var kvRequestObserver = {};
-function runKv(request, options) {
-  kvRequestObserver.see?.(request);
-  return runPythonDriver({
+function driverCall(request, options) {
+  return {
     label: options.label,
     driver: helperFile(),
     payload: JSON.stringify(request),
     env: options.env,
     timeoutMs: options.timeoutMs,
     timeoutAdvice: options.timeoutAdvice
-  });
+  };
+}
+function runKv(request, options) {
+  kvRequestObserver.see?.(request, "sync");
+  return runPythonDriver(driverCall(request, options));
+}
+function runKvAsync(request, options) {
+  kvRequestObserver.see?.(request, "async");
+  return runPythonDriverAsync(driverCall(request, options));
 }
 
 // src/practice/matter-data-root.ts
@@ -16970,14 +17027,17 @@ function timePipelineTimeoutMs(op, env = process.env) {
   return pythonTimeoutMs(env, defaultMs, "COCLERK_TIME_PIPELINE_PYTHON_TIMEOUT_MS");
 }
 var KILLED_WRITE_ADVICE = "The write may already have committed: verify it by reading it back before retrying (/time-pipeline-data Conventions).";
-function runHelper(request, env) {
+function helperCall(request, env) {
   const device_id = request.device_id ?? deviceIdentity(env).device_id ?? void 0;
-  return runKv({ ...request, device_id }, {
+  return [{ ...request, device_id }, {
     label: "time-pipeline sqlite helper",
     env,
     timeoutMs: timePipelineTimeoutMs(request.op, env),
     timeoutAdvice: isKvRead(request.op) ? void 0 : KILLED_WRITE_ADVICE
-  });
+  }];
+}
+function runHelper(request, env) {
+  return runKv(...helperCall(request, env));
 }
 function valueSha256(value) {
   return createHash2("sha256").update(value, "utf-8").digest("hex");
@@ -17004,6 +17064,16 @@ function timePipelineGet(namespace, key, env = process.env) {
   const db_path = resolveTimePipelineDbPath(env);
   const { value } = runHelper({ op: "get", db_path, namespace, key }, env);
   return { value, sha256: value === null ? null : valueSha256(value) };
+}
+async function timePipelineGetAsync(namespace, key, env = process.env) {
+  const db_path = resolveTimePipelineDbPath(env);
+  const { value } = await runKvAsync(...helperCall({ op: "get", db_path, namespace, key }, env));
+  return value;
+}
+async function timePipelineListAsync(namespace, prefix, env = process.env) {
+  const db_path = resolveTimePipelineDbPath(env);
+  const { items } = await runKvAsync(...helperCall({ op: "list", db_path, namespace, prefix }, env));
+  return items;
 }
 function timePipelineWriteIf(namespace, key, value, expectation, env = process.env) {
   const db_path = resolveTimePipelineDbPath(env);
@@ -17120,8 +17190,8 @@ function readDayEvidence(date3, seams) {
 }
 var ID_FIELDS = ["id", "native_id", "capture_id", "entry_id"];
 var listHas = (value, ref) => Array.isArray(value) && value.some((v) => v !== null && String(v) === ref);
-function rowFor(day, source, ref) {
-  const rows = day?.rows ?? [];
+function rowFor(day2, source, ref) {
+  const rows = day2?.rows ?? [];
   const byId = rows.find(
     (r) => r.source === source && (ID_FIELDS.some((f) => r[f] !== void 0 && String(r[f]) === ref) || listHas(r.ids, ref) || listHas(r.capture_ids, ref))
   );
@@ -17132,8 +17202,8 @@ function rowFor(day, source, ref) {
 function putRecord(tool, key, value, seams) {
   const attempts = 5;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const current = timePipelineGet(NAMESPACE, key, envOf(seams));
-    const expectation = current.sha256 === null ? { expect_absent: true } : { expect_sha256: current.sha256 };
+    const current2 = timePipelineGet(NAMESPACE, key, envOf(seams));
+    const expectation = current2.sha256 === null ? { expect_absent: true } : { expect_sha256: current2.sha256 };
     const reply = timePipelineWriteIf(NAMESPACE, key, JSON.stringify(value), expectation, envOf(seams));
     if (!("stale" in reply)) return reply.sha256;
   }
@@ -17172,13 +17242,13 @@ function fingerprintOf(entries, takenAt) {
 }
 function fingerprintOfEvidence(evidenceValue, takenAt) {
   if (evidenceValue === null) return null;
-  const day = JSON.parse(evidenceValue);
-  const entries = day.rows.flatMap((r, i) => {
+  const day2 = JSON.parse(evidenceValue);
+  const entries = day2.rows.flatMap((r, i) => {
     if (r.source !== ENTRY_SOURCE) return [];
     if (r.kind !== "line") return [normalizeEntry(`day_evidence row ${i}`, r)];
     if (!Array.isArray(r.entries)) {
       throw new DataServerError(
-        `the evidence saved for ${day.date} lists TimeCamp entries without their TimeCamp ids: save the day's evidence again (time_review__save_evidence with the date), then judge it`,
+        `the evidence saved for ${day2.date} lists TimeCamp entries without their TimeCamp ids: save the day's evidence again (time_review__save_evidence with the date), then judge it`,
         "evidence_outdated"
       );
     }
@@ -17186,8 +17256,8 @@ function fingerprintOfEvidence(evidenceValue, takenAt) {
   });
   return fingerprintOf(entries, takenAt);
 }
-function entryIdsOf(day, ref) {
-  const row = rowFor(day, ENTRY_SOURCE, ref);
+function entryIdsOf(day2, ref) {
+  const row = rowFor(day2, ENTRY_SOURCE, ref);
   if (!row || !Array.isArray(row.entries)) return [ref];
   const at = listHas(row.ids, ref) ? row.ids.findIndex((id) => String(id) === ref) : -1;
   return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
@@ -17196,17 +17266,17 @@ function fingerprintForJudge(date3, seams) {
   const { value } = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), envOf(seams));
   return fingerprintOfEvidence(value, nowOf(seams).toISOString());
 }
-var cites = (b, id, day) => b.evidence.some((e) => e.source === ENTRY_SOURCE && entryIdsOf(day, e.ref).includes(id));
+var cites = (b, id, day2) => b.evidence.some((e) => e.source === ENTRY_SOURCE && entryIdsOf(day2, e.ref).includes(id));
 function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
   const tool = "time_review__compare_day";
   const date3 = typeof dateIn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateIn) ? dateIn : null;
   if (date3 === null) throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
   if (!Array.isArray(entriesIn)) throw new ValidationError(`${tool}: entries must be the day's current TimeCamp entries, a list`);
-  const current = /* @__PURE__ */ new Map();
+  const current2 = /* @__PURE__ */ new Map();
   entriesIn.forEach((raw, i) => {
     const entry = normalizeEntry(`${tool} entries[${i}]`, raw);
-    if (current.has(entry.id)) throw new ValidationError(`${tool}: entry ${entry.id} is listed twice`);
-    current.set(entry.id, entry);
+    if (current2.has(entry.id)) throw new ValidationError(`${tool}: entry ${entry.id} is listed twice`);
+    current2.set(entry.id, entry);
   });
   const env = envOf(seams);
   const key = REVIEW_DATE_PREFIX + date3;
@@ -17218,9 +17288,9 @@ function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
     const before = record2.fingerprint;
     if (!before) return { status: "no_fingerprint", date: date3 };
     const was = new Map(before.entries.map((e) => [e.id, e]));
-    const changed = [...current.values()].filter((e) => was.has(e.id) && canon(was.get(e.id)) !== canon(e)).map((e) => e.id);
-    const added = [...current.keys()].filter((id) => !was.has(id));
-    const removed = [...was.keys()].filter((id) => !current.has(id));
+    const changed = [...current2.values()].filter((e) => was.has(e.id) && canon(was.get(e.id)) !== canon(e)).map((e) => e.id);
+    const added = [...current2.keys()].filter((id) => !was.has(id));
+    const removed = [...was.keys()].filter((id) => !current2.has(id));
     if (changed.length + added.length + removed.length === 0) return { status: "unchanged", date: date3 };
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
     const blocks = listed.map((item) => ({ block: JSON.parse(item.value), sha256: item.sha256 }));
@@ -17230,11 +17300,11 @@ function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
     const reasons = /* @__PURE__ */ new Map();
     for (const id of changed) reasons.set(id, "recheck:entry_changed");
     for (const id of removed) reasons.set(id, "recheck:entry_removed");
-    const day = readDayEvidence(date3, seams);
+    const day2 = readDayEvidence(date3, seams);
     const touched = /* @__PURE__ */ new Map();
     const uncited = [];
     for (const [id, reason] of reasons) {
-      const live2 = blocks.filter(({ block }) => block.state !== "merged" && block.state !== "split" && cites(block, id, day));
+      const live2 = blocks.filter(({ block }) => block.state !== "merged" && block.state !== "split" && cites(block, id, day2));
       if (live2.length === 0) uncited.push(id);
       for (const { block } of live2) {
         const next2 = touched.get(block.id) ?? { ...block };
@@ -17274,9 +17344,9 @@ function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
       newBlocks.push(made.id);
       writes.push({ op: "set", namespace: NAMESPACE, key: blockKey(made.id), value: JSON.stringify(made) });
     };
-    for (const id of added) addNew(current.get(id), "recheck:entry_added");
-    for (const id of uncited) addNew(current.get(id) ?? was.get(id), reasons.get(id));
-    const next = fingerprintOf([...current.values()], now);
+    for (const id of added) addNew(current2.get(id), "recheck:entry_added");
+    for (const id of uncited) addNew(current2.get(id) ?? was.get(id), reasons.get(id));
+    const next = fingerprintOf([...current2.values()], now);
     writes.push({ op: "set", namespace: NAMESPACE, key, value: JSON.stringify({ ...record2, fingerprint: next }) });
     const checks = [
       { namespace: NAMESPACE, key, expect_sha256: read2.sha256 },
@@ -17333,10 +17403,10 @@ function isLive(claim, now) {
 }
 function change(tool, date3, seams, decide) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const current = read(date3, seams);
-    const { write, result } = decide(current?.record ?? null);
+    const current2 = read(date3, seams);
+    const { write, result } = decide(current2?.record ?? null);
     if (write === void 0) return result;
-    const expectation = current ? { expect_sha256: current.sha256 } : { expect_absent: true };
+    const expectation = current2 ? { expect_sha256: current2.sha256 } : { expect_absent: true };
     const reply = timePipelineWriteIf(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX + date3, JSON.stringify(write), expectation, envOf2(seams));
     if (!("stale" in reply)) return result;
   }
@@ -17345,11 +17415,11 @@ function change(tool, date3, seams, decide) {
 function reviewDateClaim(dateIn, holder, seams = {}) {
   const date3 = checkDate("review_date__claim", dateIn);
   if (holder.trim() === "") throw new ValidationError("review_date__claim: holder must name the bill or the run");
-  return change("review_date__claim", date3, seams, (current) => {
+  return change("review_date__claim", date3, seams, (current2) => {
     const now = nowOf2(seams);
-    if (current?.judged_at) return { result: { status: "judged", date: date3, judged_at: current.judged_at, judged_by: current.judged_by } };
-    if (current && isLive(current.claim, now)) {
-      return { result: { status: "held", date: date3, holder: current.claim.holder, expires_at: current.claim.expires_at } };
+    if (current2?.judged_at) return { result: { status: "judged", date: date3, judged_at: current2.judged_at, judged_by: current2.judged_by } };
+    if (current2 && isLive(current2.claim, now)) {
+      return { result: { status: "held", date: date3, holder: current2.claim.holder, expires_at: current2.claim.expires_at } };
     }
     const claim = {
       token: randomUUID(),
@@ -17358,7 +17428,7 @@ function reviewDateClaim(dateIn, holder, seams = {}) {
       expires_at: new Date(now.getTime() + CLAIM_MS).toISOString()
     };
     return {
-      write: { ...current ?? blank(date3), claim },
+      write: { ...current2 ?? blank(date3), claim },
       result: { status: "claimed", date: date3, token: claim.token, expires_at: claim.expires_at }
     };
   });
@@ -17366,13 +17436,13 @@ function reviewDateClaim(dateIn, holder, seams = {}) {
 function reviewDateRejudge(dateIn, holder, seams = {}) {
   const date3 = checkDate("review_date__rejudge", dateIn);
   if (holder.trim() === "") throw new ValidationError("review_date__rejudge: holder must name the bill or the run");
-  return change("review_date__rejudge", date3, seams, (current) => {
+  return change("review_date__rejudge", date3, seams, (current2) => {
     const now = nowOf2(seams);
-    if (!current?.judged_at) return { result: { status: "not_judged", date: date3 } };
+    if (!current2?.judged_at) return { result: { status: "not_judged", date: date3 } };
     const staged = timePipelineList(REVIEW_DATE_NAMESPACE, `${BLOCK_PREFIX}${date3}:`, envOf2(seams)).items.length;
     if (staged > 0) return { result: { status: "has_blocks", date: date3, blocks: staged } };
-    if (isLive(current.claim, now)) {
-      return { result: { status: "held", date: date3, holder: current.claim.holder, expires_at: current.claim.expires_at } };
+    if (isLive(current2.claim, now)) {
+      return { result: { status: "held", date: date3, holder: current2.claim.holder, expires_at: current2.claim.expires_at } };
     }
     const claim = {
       token: randomUUID(),
@@ -17380,44 +17450,44 @@ function reviewDateRejudge(dateIn, holder, seams = {}) {
       claimed_at: now.toISOString(),
       expires_at: new Date(now.getTime() + CLAIM_MS).toISOString()
     };
-    const { fingerprint: _old, ...rest } = current;
+    const { fingerprint: _old, ...rest } = current2;
     return {
-      write: { ...rest, judged_at: null, judged_by: null, claim, rejudged_from: { judged_at: current.judged_at, judged_by: current.judged_by } },
+      write: { ...rest, judged_at: null, judged_by: null, claim, rejudged_from: { judged_at: current2.judged_at, judged_by: current2.judged_by } },
       result: { status: "claimed", date: date3, token: claim.token, expires_at: claim.expires_at }
     };
   });
 }
-function ownClaim(current, token) {
-  if (!current || current.judged_at || !current.claim || current.claim.token !== token) return null;
-  return current.claim;
+function ownClaim(current2, token) {
+  if (!current2 || current2.judged_at || !current2.claim || current2.claim.token !== token) return null;
+  return current2.claim;
 }
 function reviewDateRenew(dateIn, token, seams = {}) {
   const date3 = checkDate("review_date__renew", dateIn);
-  return change("review_date__renew", date3, seams, (current) => {
-    const claim = ownClaim(current, token);
-    if (!claim || !current) return { result: { status: "claim_lost", date: date3 } };
+  return change("review_date__renew", date3, seams, (current2) => {
+    const claim = ownClaim(current2, token);
+    if (!claim || !current2) return { result: { status: "claim_lost", date: date3 } };
     const expires_at = new Date(nowOf2(seams).getTime() + CLAIM_MS).toISOString();
-    return { write: { ...current, claim: { ...claim, expires_at } }, result: { status: "renewed", date: date3, expires_at } };
+    return { write: { ...current2, claim: { ...claim, expires_at } }, result: { status: "renewed", date: date3, expires_at } };
   });
 }
 function reviewDateJudge(dateIn, token, seams = {}) {
   const date3 = checkDate("review_date__judge", dateIn);
-  return change("review_date__judge", date3, seams, (current) => {
-    const claim = ownClaim(current, token);
-    if (!claim || !current) return { result: { status: "claim_lost", date: date3 } };
+  return change("review_date__judge", date3, seams, (current2) => {
+    const claim = ownClaim(current2, token);
+    if (!claim || !current2) return { result: { status: "claim_lost", date: date3 } };
     const judged_at = nowOf2(seams).toISOString();
     const fingerprint = fingerprintForJudge(date3, seams);
     return {
-      write: { ...current, judged_at, judged_by: claim.holder, claim: null, ...fingerprint ? { fingerprint } : {} },
+      write: { ...current2, judged_at, judged_by: claim.holder, claim: null, ...fingerprint ? { fingerprint } : {} },
       result: { status: "judged", date: date3, judged_at, judged_by: claim.holder }
     };
   });
 }
 function reviewDateRelease(dateIn, token, seams = {}) {
   const date3 = checkDate("review_date__release", dateIn);
-  return change("review_date__release", date3, seams, (current) => {
-    if (!ownClaim(current, token) || !current) return { result: { status: "claim_lost", date: date3 } };
-    return { write: { ...current, claim: null }, result: { status: "released", date: date3 } };
+  return change("review_date__release", date3, seams, (current2) => {
+    if (!ownClaim(current2, token) || !current2) return { result: { status: "claim_lost", date: date3 } };
+    return { write: { ...current2, claim: null }, result: { status: "released", date: date3 } };
   });
 }
 function statusOf(date3, record2, now) {
@@ -17435,17 +17505,22 @@ function reviewDateStatus(dates, seams = {}) {
 function reviewDateStageGate(dateIn, token, seams = {}) {
   const date3 = checkDate("time_review__stage_day", dateIn);
   const stored = read(date3, seams);
-  const current = stored?.record ?? null;
-  if (current?.judged_at) return { ok: false, status: "judged", judged_at: current.judged_at, judged_by: current.judged_by };
-  if (ownClaim(current, token)) return { ok: true, record_sha256: stored?.sha256 ?? null };
-  if (current && isLive(current.claim, nowOf2(seams))) {
-    return { ok: false, status: "held", holder: current.claim.holder, expires_at: current.claim.expires_at };
+  const current2 = stored?.record ?? null;
+  if (current2?.judged_at) return { ok: false, status: "judged", judged_at: current2.judged_at, judged_by: current2.judged_by };
+  if (ownClaim(current2, token)) return { ok: true, record_sha256: stored?.sha256 ?? null };
+  if (current2 && isLive(current2.claim, nowOf2(seams))) {
+    return { ok: false, status: "held", holder: current2.claim.holder, expires_at: current2.claim.expires_at };
   }
   return { ok: false, status: "claim_lost" };
 }
 function reviewDateJudgment(date3, seams = {}) {
-  const current = read(date3, seams)?.record ?? null;
-  return current?.judged_at ? { judged_at: current.judged_at, judged_by: current.judged_by } : null;
+  const current2 = read(date3, seams)?.record ?? null;
+  return current2?.judged_at ? { judged_at: current2.judged_at, judged_by: current2.judged_by } : null;
+}
+async function judgedDates(seams = {}) {
+  const items = await timePipelineListAsync(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf2(seams));
+  const records = items.map((item) => JSON.parse(item.value));
+  return new Set(records.filter((r) => r.judged_at).map((r) => r.date));
 }
 function judgedOrClaimed(seams) {
   const { items } = timePipelineList(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf2(seams));
@@ -17487,10 +17562,10 @@ function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
   if (dryRun) return { dry_run: true, added, skipped };
   const written = [];
   for (const date3 of added) {
-    const marked = change("review_date__import_file", date3, seams, (current) => {
-      if (current?.judged_at) return { result: false };
+    const marked = change("review_date__import_file", date3, seams, (current2) => {
+      if (current2?.judged_at) return { result: false };
       const judged_at = marks.get(date3) ?? nowOf2(seams).toISOString();
-      return { write: { ...current ?? blank(date3), judged_at, judged_by: judgedBy, claim: null }, result: true };
+      return { write: { ...current2 ?? blank(date3), judged_at, judged_by: judgedBy, claim: null }, result: true };
     });
     if (marked) written.push(date3);
     else skipped.push(date3);
@@ -17519,11 +17594,11 @@ function change2(id, seams, edit) {
   for (let attempt = 0; attempt < ATTEMPTS2; attempt += 1) {
     const read2 = timePipelineGet(NAMESPACE, blockKey(id), env);
     if (read2.value === null) throw new ValidationError(`${id} is not a block`);
-    const current = JSON.parse(read2.value);
-    if (current.state === "merged" || current.state === "split") {
-      throw new ValidationError(`${id} was ${current.state} into a new block; act on the new block, or undo first`);
+    const current2 = JSON.parse(read2.value);
+    if (current2.state === "merged" || current2.state === "split") {
+      throw new ValidationError(`${id} was ${current2.state} into a new block; act on the new block, or undo first`);
     }
-    const next = edit(current);
+    const next = edit(current2);
     const saved = timePipelineWriteIf(NAMESPACE, blockKey(id), JSON.stringify(next), { expect_sha256: read2.sha256 }, env);
     if (!("stale" in saved)) return next;
   }
@@ -17578,8 +17653,9 @@ function recordTimecamp(id, status, message, seams = {}) {
     return { ...b, timecamp: { status, ...message ? { message } : {}, at } };
   });
 }
+var noneFlagged = (date3, blocks) => !blocks.some((b) => b.date === date3 && b.state === "flagged");
 function dayIsClear(date3, blocks, seams = {}) {
-  return reviewDateJudgment(date3, seams) !== null && !blocks.some((b) => b.date === date3 && b.state === "flagged");
+  return reviewDateJudgment(date3, seams) !== null && noneFlagged(date3, blocks);
 }
 
 // src/time-review/export.ts
@@ -17959,40 +18035,36 @@ function readDayFromStore(date3, env) {
 var review_css_default = ':root { --ink: #1d2733; --muted: #5b6776; --line: #d5dbe3; --bg: #f5f7fa; --card: #ffffff; --flag: #b3261e; --ok: #1e6b3a; --accent: #1f4e8c; }\n* { box-sizing: border-box; }\nbody { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }\nheader { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }\nheader h1 { font-size: 16px; margin: 0 12px 0 0; }\nheader label { color: var(--muted); font-size: 13px; }\nselect, button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }\nbutton { cursor: pointer; }\nbutton:hover { border-color: var(--accent); }\n#nav-note { color: var(--flag); font-size: 13px; }\nmain { max-width: 880px; margin: 16px auto; padding: 0 16px; }\n.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }\n.card[hidden], .shot[hidden] { display: none; }\n.top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; }\n.matter { font-weight: 600; font-size: 17px; }\n.state { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); }\n.state-flagged { color: var(--flag); border-color: var(--flag); }\n.state-auto_assigned, .state-approved { color: var(--ok); border-color: var(--ok); }\n.state-corrected { color: var(--accent); border-color: var(--accent); }\n.state-written_off { color: var(--muted); border-color: var(--muted); }\n.day-clear { font-size: 13px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }\n.day-clear.is-clear { color: var(--ok); border-color: var(--ok); }\n.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }\n.acts .act-approve { border-color: var(--ok); color: var(--ok); }\n.acts .act-writeoff-open { color: var(--muted); }\n.edit { display: grid; gap: 6px; max-width: 560px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }\n.edit[hidden] { display: none; }\n.edit label { font-size: 13px; color: var(--muted); }\n.edit input, .edit textarea, .edit select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }\n.edit .edit-buttons { display: flex; gap: 8px; }\n.review-text, .tc-text, .act-note { margin: 4px 0; font-size: 13px; color: var(--muted); }\n.tc-text.tc-saved { color: var(--ok); }\n.tc-text.tc-error, .act-note { color: var(--flag); }\n.times { color: var(--muted); }\n.desc { margin: 10px 0; white-space: pre-wrap; }\n.flags { margin: 0 0 10px; padding-left: 18px; color: var(--flag); }\nh2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 6px; }\n.rows { width: 100%; border-collapse: collapse; font-size: 13px; }\n.rows td, .rows th { text-align: left; vertical-align: top; padding: 4px 8px; border-top: 1px solid var(--line); }\n.rows th { width: 11em; font-weight: 600; color: var(--muted); }\n.shots { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }\n.shot img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }\n.shot .reading { font-size: 13px; margin-top: 6px; }\n.shot-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }\n.none { color: var(--muted); font-style: italic; }';
 
 // src/time-review/templates/review.html.ts
-var review_html_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Time review</title>\n<style>\n{{CSS}}\n</style>\n</head>\n<body>\n<header>\n<h1>Time review</h1>\n<label for="date-picker">Date</label>\n<select id="date-picker">{{DATES}}</select>\n<label for="matter-filter">Matter</label>\n<select id="matter-filter">{{MATTERS}}</select>\n<button id="prev" type="button">Previous</button>\n<button id="next" type="button">Next</button>\n<button id="next-flagged" type="button">Next flagged</button>\n<span id="day-clear" class="day-clear" role="status"></span>\n<span id="nav-note" role="status"></span>\n</header>\n<main>\n{{CARDS}}\n</main>\n<script type="application/json" id="review-index">{{INDEX}}</script>\n<script type="application/json" id="review-clear">{{CLEAR}}</script>\n<script>\n{{JS}}\n</script>\n</body>\n</html>';
+var review_html_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Time review</title>\n<style>\n{{CSS}}\n</style>\n</head>\n<body>\n<header>\n<h1>Time review</h1>\n<label for="date-picker">Date</label>\n<select id="date-picker">{{DATES}}</select>\n<label for="matter-filter">Matter</label>\n<select id="matter-filter">{{MATTERS}}</select>\n<button id="prev" type="button">Previous</button>\n<button id="next" type="button">Next</button>\n<button id="next-flagged" type="button">Next flagged</button>\n<span id="day-clear" class="day-clear" role="status"></span>\n<span id="nav-note" role="status"></span>\n</header>\n<main id="cards">\n{{EMPTY}}\n</main>\n<script type="application/json" id="review-index">{{INDEX}}</script>\n<script type="application/json" id="review-clear">{{CLEAR}}</script>\n<script>\n{{JS}}\n</script>\n</body>\n</html>';
 
 // src/time-review/templates/review.js.ts
-var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the cards the server\n// rendered, filters them, swaps screenshots, and posts the Approve, Correct, Write off, Split, Merge\n// and Undo clicks to the page\'s own listener, which saves them to the blocks. It draws nothing from a model.\n// nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var cards = {};\n    Array.prototype.forEach.call(document.querySelectorAll(".card"), function (el) {\n      cards[el.getAttribute("data-id")] = el;\n    });\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n\n    function showClear() {\n      var date = current === null ? picker.value : cards[current].getAttribute("data-date");\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      note.textContent = "";\n      if (current !== null) cards[current].hidden = true;\n      current = id;\n      cards[id].hidden = false;\n      var date = cards[id].getAttribute("data-date");\n      if (picker.value !== date) picker.value = date;\n      slide(cards[id], 0);\n      showClear();\n      window.scrollTo(0, 0);\n    }\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id;\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      if (document.hidden) return;\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || cards[current].getAttribute("data-matter") === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    Array.prototype.forEach.call(document.querySelectorAll(".shot-prev"), function (b) {\n      b.addEventListener("click", function () {\n        slide(b.closest(".card"), -1);\n      });\n    });\n    Array.prototype.forEach.call(document.querySelectorAll(".shot-next"), function (b) {\n      b.addEventListener("click", function () {\n        slide(b.closest(".card"), 1);\n      });\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    Object.keys(cards).forEach(function (id) {\n      var card = cards[id];\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, { act: "approve", block: id }, function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          },\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    });\n\n    var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));\n    if (items.length > 0) show(cards[wanted] ? wanted : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
+var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the blocks of the\n// page\'s index, asks the listener for a day\'s cards the first time it shows that day, filters them,\n// swaps screenshots (asking for each file only when its slide shows), and posts the Approve, Correct,\n// Write off, Split, Merge and Undo clicks to the page\'s own listener, which saves them to the blocks.\n// It draws nothing from a model. nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var byId = {};\n    items.forEach(function (item) {\n      byId[item.id] = item;\n    });\n    var cards = {};\n    var days = {};\n    var main = document.getElementById("cards");\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n    var asked = 0;\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    function showClear() {\n      var date = current === null ? picker.value : byId[current].date;\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    /** Resolves once the cards of `date` are on the page, asking the listener the first time only. */\n    function loadDay(date) {\n      if (!days[date]) {\n        days[date] = fetch(base + "day/" + encodeURIComponent(date))\n          .then(function (res) {\n            if (!res.ok) throw new Error("day " + res.status);\n            return res.json();\n          })\n          .then(function (day) {\n            day.cards.forEach(function (c) {\n              var holder = document.createElement("template");\n              holder.innerHTML = c.html;\n              var card = holder.content.firstElementChild;\n              main.appendChild(card);\n              cards[c.id] = card;\n              wire(card, c.id);\n            });\n          })\n          .catch(function (err) {\n            delete days[date];\n            throw err;\n          });\n      }\n      return days[date];\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      asked += 1;\n      var mine = asked;\n      var date = byId[id].date;\n      if (picker.value !== date) picker.value = date;\n      note.textContent = cards[id] ? "" : "Loading the day\u2026";\n      loadDay(date).then(\n        function () {\n          // A later step wins: a slow day does not jump the page back.\n          if (mine !== asked) return;\n          if (!cards[id]) {\n            note.textContent = "This block is no longer on the page. Reload the page.";\n            return;\n          }\n          note.textContent = "";\n          if (current !== null && cards[current]) cards[current].hidden = true;\n          current = id;\n          cards[id].hidden = false;\n          slide(cards[id], 0);\n          showClear();\n          window.scrollTo(0, 0);\n        },\n        function () {\n          if (mine === asked) note.textContent = "The day could not be loaded. Is the session still open?";\n        }\n      );\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id;\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      if (document.hidden) return;\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    /** Shows the slide `delta` from the one shown, and only then asks for its screenshot. */\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var img = shots[to].querySelector("img[data-src]");\n      if (img && !img.getAttribute("src")) img.src = img.getAttribute("data-src");\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || byId[current].matter === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    /** Connects one card\'s buttons, when its day arrives. */\n    function wire(card, id) {\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      var prevShot = find(card, "shot-prev");\n      var nextShot = find(card, "shot-next");\n      if (prevShot) {\n        prevShot.addEventListener("click", function () {\n          slide(card, -1);\n        });\n      }\n      if (nextShot) {\n        nextShot.addEventListener("click", function () {\n          slide(card, 1);\n        });\n      }\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, { act: "approve", block: id }, function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          },\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    }\n\n    var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));\n    if (items.length > 0) show(byId[wanted] ? wanted : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
 
 // src/time-review/page.ts
 var SHOT_SOURCE = "syncopaid_captures";
+var READING_PREFIX = "capture_reading:";
 var MAX_FIELDS = 8;
 var MAX_VALUE = 200;
-function loadReviewModel(seams = {}) {
-  const env = seams.env ?? process.env;
-  const blocks = loadBlocks(seams);
-  const evidence = {};
-  for (const date3 of new Set(blocks.map((b) => b.date))) evidence[date3] = readDayEvidence(date3, seams);
-  const readings = {};
-  for (const block of blocks) {
-    for (const ref of block.evidence) {
-      if (ref.source !== SHOT_SOURCE) continue;
-      const id = captureId(evidence[block.date], ref.ref);
-      if (id in readings) continue;
-      const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
-      readings[id] = value === null ? void 0 : JSON.parse(value);
-    }
-  }
-  return { blocks, evidence, readings, clear: clearByDate(blocks, seams) };
+async function loadBlocks(seams = {}) {
+  const items = await timePipelineListAsync(NAMESPACE, BLOCK_PREFIX, seams.env ?? process.env);
+  return items.map((item) => JSON.parse(item.value)).sort(byTime);
 }
-function loadBlocks(seams = {}) {
-  const env = seams.env ?? process.env;
-  return timePipelineList(NAMESPACE, BLOCK_PREFIX, env).items.map((item) => JSON.parse(item.value)).sort(byTime);
+async function loadShell(seams = {}) {
+  const [blocks, judged] = await Promise.all([loadBlocks(seams), judgedDates(seams)]);
+  return { blocks, clear: clearByDate(blocks, judged) };
 }
-function clearByDate(blocks, seams = {}) {
+function clearByDate(blocks, judged) {
   const clear = {};
-  for (const date3 of new Set(blocks.map((b) => b.date))) clear[date3] = dayIsClear(date3, blocks, seams);
+  for (const date3 of new Set(blocks.map((b) => b.date))) clear[date3] = judged.has(date3) && noneFlagged(date3, blocks);
   return clear;
+}
+async function loadDay(date3, seams = {}) {
+  const value = await timePipelineGetAsync(NAMESPACE, dayEvidenceKey(date3), seams.env ?? process.env);
+  return value === null ? null : JSON.parse(value);
+}
+async function loadReadings(seams = {}) {
+  const items = await timePipelineListAsync(NAMESPACE, READING_PREFIX, seams.env ?? process.env);
+  return Object.fromEntries(items.map((item) => [item.key.slice(READING_PREFIX.length), JSON.parse(item.value)]));
 }
 function reviewText(block) {
   const r = block.review;
@@ -18031,8 +18103,8 @@ function startValue(text3) {
   return Number.isFinite(instant) ? instant : Number.POSITIVE_INFINITY;
 }
 var escapeHtml = (text3) => text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-function captureId(day, ref) {
-  const row = rowFor(day, SHOT_SOURCE, ref);
+function captureId(day2, ref) {
+  const row = rowFor(day2, SHOT_SOURCE, ref);
   if (row && typeof row.capture_id === "string" && row.capture_id !== "") return row.capture_id;
   if (row && Array.isArray(row.capture_ids) && !listHas(row.capture_ids, ref)) {
     const at = Array.isArray(row.ids) ? row.ids.findIndex((id2) => String(id2) === ref) : -1;
@@ -18067,17 +18139,17 @@ function readingHtml(reading) {
   const answers = (reading.answers ?? []).map((a) => `<tr><th>answer</th><td>${escapeHtml(shortText(a))}</td></tr>`).join("");
   return `<table class="rows reading">${parts}${answers}</table>`;
 }
-function cardHtml(block, model, imgBase, matters) {
-  const day = model.evidence[block.date];
+function cardHtml(block, parts) {
+  const { day: day2, readings, imgBase, matters } = parts;
   const minutes = minutesBetween(block.start, block.end);
   const shots = [];
   const rows = [];
   for (const ref of block.evidence) {
-    const row = rowFor(day, ref.source, ref.ref);
+    const row = rowFor(day2, ref.source, ref.ref);
     if (ref.source === SHOT_SOURCE) {
-      const id = captureId(day, ref.ref);
-      const image2 = imgBase === null ? "" : `<img src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}" loading="lazy">`;
-      shots.push(`<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image2}</div>${readingHtml(model.readings[id])}</div>`);
+      const id = captureId(day2, ref.ref);
+      const image2 = imgBase === null ? "" : `<img data-src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}">`;
+      shots.push(`<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image2}</div>${readingHtml(readings[id])}</div>`);
     } else {
       rows.push(
         `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` + (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
@@ -18090,7 +18162,7 @@ function cardHtml(block, model, imgBase, matters) {
   const duration3 = minutes === null ? "" : ` (${minutes} min)`;
   const links = block.links.length === 0 ? "" : `<p class="times">${block.links.map((l) => `${escapeHtml(label(l.role))} ${escapeHtml(l.block)}`).join("; ")}</p>`;
   const tc = timecampLine(block);
-  return `<article class="card" data-id="${escapeHtml(block.id)}" data-date="${escapeHtml(block.date)}" data-matter="${escapeHtml(block.matter)}" hidden><div class="top"><span class="matter">${escapeHtml(block.matter)}</span><span class="state state-${escapeHtml(block.state)}">${escapeHtml(label(block.state))}</span></div><div class="times">${escapeHtml(block.date)} ${escapeHtml(block.start)} to ${escapeHtml(block.end)}${duration3}</div><p class="desc">${escapeHtml(block.description)}</p>${flags}${links}` + actionsHtml(block, matters, undoable(block, model.blocks)) + `<p class="review-text">${escapeHtml(reviewText(block))}</p><p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p><h2>Evidence</h2>${evidence}${slideshow}</article>`;
+  return `<article class="card" data-id="${escapeHtml(block.id)}" data-date="${escapeHtml(block.date)}" data-matter="${escapeHtml(block.matter)}" hidden><div class="top"><span class="matter">${escapeHtml(block.matter)}</span><span class="state state-${escapeHtml(block.state)}">${escapeHtml(label(block.state))}</span></div><div class="times">${escapeHtml(block.date)} ${escapeHtml(block.start)} to ${escapeHtml(block.end)}${duration3}</div><p class="desc">${escapeHtml(block.description)}</p>${flags}${links}` + actionsHtml(block, matters, undoable(block, parts.blocks)) + `<p class="review-text">${escapeHtml(reviewText(block))}</p><p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p><h2>Evidence</h2>${evidence}${slideshow}</article>`;
 }
 function undoable(block, all) {
   if (block.state === "merged" || block.state === "split") return true;
@@ -18110,20 +18182,24 @@ function fill(template, parts) {
   return template.replace(/\{\{([A-Z]+)\}\}/g, (_all, name) => parts[name] ?? "");
 }
 var scriptJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(new RegExp(String.fromCharCode(8232), "g"), "\\u2028").replace(new RegExp(String.fromCharCode(8233), "g"), "\\u2029");
-function renderReviewPage(model, imgBase) {
-  const dates = [...new Set(model.blocks.map((b) => b.date))];
-  const matters = [...new Set(model.blocks.map((b) => b.matter))].sort();
-  const index = model.blocks.map((b) => ({ id: b.id, date: b.date, matter: b.matter, flagged: b.state === "flagged", live: b.state !== "merged" && b.state !== "split" }));
-  const cards = model.blocks.length === 0 ? `<p class="none">No day has staged blocks yet.</p>` : model.blocks.map((b) => cardHtml(b, model, imgBase, matters)).join("\n");
+var mattersOf = (blocks) => [...new Set(blocks.map((b) => b.matter))].sort();
+function renderReviewPage(shell) {
+  const dates = [...new Set(shell.blocks.map((b) => b.date))];
+  const matters = mattersOf(shell.blocks);
+  const index = shell.blocks.map((b) => ({ id: b.id, date: b.date, matter: b.matter, flagged: b.state === "flagged", live: b.state !== "merged" && b.state !== "split" }));
   return fill(review_html_default, {
     CSS: review_css_default,
     JS: review_js_default,
     DATES: dates.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join(""),
     MATTERS: [`<option value="">All matters</option>`, ...matters.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)].join(""),
-    CARDS: cards,
+    EMPTY: shell.blocks.length === 0 ? `<p class="none">No day has staged blocks yet.</p>` : "",
     INDEX: scriptJson(index),
-    CLEAR: scriptJson(model.clear)
+    CLEAR: scriptJson(shell.clear)
   });
+}
+function renderDayCards(date3, blocks, day2, readings, imgBase) {
+  const parts = { blocks, day: day2, readings, imgBase, matters: mattersOf(blocks) };
+  return blocks.filter((b) => b.date === date3).map((b) => ({ id: b.id, html: cardHtml(b, parts) }));
 }
 
 // src/time-review/tools.ts
@@ -18257,7 +18333,7 @@ function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
       links: [],
       staged_at
     }));
-    const keep = new Set(written.map((b) => blockKey(b.id)));
+    const keep2 = new Set(written.map((b) => blockKey(b.id)));
     const existing = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
     const checks = [
       { namespace: NAMESPACE, key: REVIEW_DATE_PREFIX + date3, ...gate.record_sha256 === null ? { expect_absent: true } : { expect_sha256: gate.record_sha256 } },
@@ -18267,7 +18343,7 @@ function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
     ];
     const writes = [
       ...written.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
-      ...existing.filter((item) => !keep.has(item.key)).map((item) => ({ op: "delete", namespace: NAMESPACE, key: item.key }))
+      ...existing.filter((item) => !keep2.has(item.key)).map((item) => ({ op: "delete", namespace: NAMESPACE, key: item.key }))
     ];
     if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
     return { status: "staged", date: date3, blocks: written.map((b) => ({ id: b.id, state: b.state, flags: b.flags })) };
@@ -18462,16 +18538,16 @@ function byStart(a, b) {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 var clockText = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-function shotRow(day, ref) {
-  if (!day) return null;
+function shotRow(day2, ref) {
+  if (!day2) return null;
   if (/^\d+$/.test(ref)) {
-    const at = day.rows[Number(ref)];
+    const at = day2.rows[Number(ref)];
     if (at && at.source === SHOT) return at;
   }
-  return day.rows.find((r) => r.source === SHOT && ID_FIELDS2.some((f) => r[f] !== void 0 && String(r[f]) === ref)) ?? null;
+  return day2.rows.find((r) => r.source === SHOT && ID_FIELDS2.some((f) => r[f] !== void 0 && String(r[f]) === ref)) ?? null;
 }
-function shotInstant(day, ref) {
-  const row = shotRow(day, ref);
+function shotInstant(day2, ref) {
+  const row = shotRow(day2, ref);
   const candidates = [...row ? TIME_FIELDS.map((f) => row[f]) : [], ref];
   for (const c of candidates) {
     if (typeof c !== "string") continue;
@@ -18480,8 +18556,8 @@ function shotInstant(day, ref) {
   }
   return null;
 }
-var shotName = (day, ref) => {
-  const row = shotRow(day, ref);
+var shotName = (day2, ref) => {
+  const row = shotRow(day2, ref);
   return row && typeof row.capture_id === "string" && row.capture_id !== "" ? row.capture_id : ref;
 };
 function splitBlock(idIn, captureIn, seams = {}) {
@@ -18491,7 +18567,7 @@ function splitBlock(idIn, captureIn, seams = {}) {
   }
   const capture = captureIn.trim();
   const date3 = id.slice(0, 10);
-  const day = readDayEvidence(date3, seams);
+  const day2 = readDayEvidence(date3, seams);
   const at = nowOf(seams).toISOString();
   return commit("split", date3, seams, (blocks) => {
     const b = find(blocks, id);
@@ -18499,9 +18575,9 @@ function splitBlock(idIn, captureIn, seams = {}) {
     if (isRestructured(b)) throw new ValidationError(`Block ${id} is already ${b.state}; undo that first`);
     if (b.state === "written_off") throw new ValidationError(`Block ${id} is written off and cannot be split`);
     const cited = b.evidence.filter((e) => e.source === SHOT);
-    const chosen = cited.find((e) => e.ref === capture || shotName(day, e.ref) === capture);
+    const chosen = cited.find((e) => e.ref === capture || shotName(day2, e.ref) === capture);
     if (!chosen) throw new ValidationError(`Block ${id} does not cite a screenshot ${capture}`);
-    const when = shotInstant(day, chosen.ref);
+    const when = shotInstant(day2, chosen.ref);
     if (!when) throw new ValidationError(`The saved evidence does not say when screenshot ${capture} was taken`);
     const startClock = clockMinutes(b.start);
     const endClock = clockMinutes(b.end);
@@ -18524,7 +18600,7 @@ function splitBlock(idIn, captureIn, seams = {}) {
     }
     const evidenceFor = (first2) => b.evidence.filter((e) => {
       if (e.source !== SHOT) return true;
-      const t = shotInstant(day, e.ref);
+      const t = shotInstant(day2, e.ref);
       return t === null || before(t.date) === first2;
     });
     const base = nextIndex(blocks);
@@ -18683,7 +18759,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "e1f0fc62d513";
+var BUILD_STAMP = false ? null : "15691e370e91";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19037,6 +19113,7 @@ var ACT = /^[a-z_]{1,40}$/;
 var BLOCK = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
 var MAX_BODY = 8 * 1024;
 var REPLY = { csp: STRICT_CSP };
+var DAYS_KEPT = 4;
 var WAIT_TIMEOUT_MS = 45e3;
 var POLL_MS = 1e3;
 var listener;
@@ -19050,6 +19127,7 @@ function startReviewPages(env = process.env, options = {}) {
         routes: [
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => page(t, m[1], env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/img\/([^/]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => image(t, decodeId(m[2]), res)) },
+          { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/day\/(\d{4}-\d{2}-\d{2})\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => day(t, m[1], m[2], env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/state\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, () => state(res, env)) },
           { method: "POST", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/click\/?$/, handle: (req, res, m) => withTarget(m[1], env, res, (t) => click(m[1], t, req, res, env)) }
         ],
@@ -19096,7 +19174,7 @@ async function serveReviewPage(screensDirIn, env = process.env, writeBackIn = tr
   clearClicks(env);
   const target = { screens_dir: screens, serve: randomBytes4(9).toString("base64url"), ...writeBackIn === false ? { write_back: false } : {} };
   const id = deviceLink(KIND, JSON.stringify(target), env);
-  const served = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadBlocks({ env }).length };
+  const served = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: (await current(env).shell).blocks.length };
   return warning ? { ...served, warning } : served;
 }
 async function holderWarning(port) {
@@ -19131,9 +19209,41 @@ var decodeId = (raw) => {
     return "";
   }
 };
-function page(target, id, env, res) {
-  const model = loadReviewModel({ env });
-  html(res, 200, renderReviewPage(model, target.screens_dir === null ? null : `/t/${id}/img/`), REPLY);
+var snapshot;
+function keep(marker, read2) {
+  read2.catch(() => {
+    if (snapshot?.marker === marker) snapshot = void 0;
+  });
+  return read2;
+}
+function current(env) {
+  const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
+  if (snapshot?.marker !== marker) snapshot = { marker, shell: keep(marker, loadShell({ env })), days: /* @__PURE__ */ new Map() };
+  return snapshot;
+}
+function readingsOf(snap, env) {
+  snap.readings ??= keep(snap.marker, loadReadings({ env }));
+  return snap.readings;
+}
+function evidenceOf(snap, date3, env) {
+  let read2 = snap.days.get(date3);
+  if (!read2) {
+    read2 = keep(snap.marker, loadDay(date3, { env }));
+    snap.days.set(date3, read2);
+    if (snap.days.size > DAYS_KEPT) snap.days.delete(snap.days.keys().next().value);
+  }
+  return read2;
+}
+async function page(_target, _id, env, res) {
+  html(res, 200, renderReviewPage(await current(env).shell), REPLY);
+}
+async function day(target, id, date3, env, res) {
+  const snap = current(env);
+  const { blocks } = await snap.shell;
+  if (!blocks.some((b) => b.date === date3)) return json(res, 200, { date: date3, cards: [] }, REPLY);
+  const [evidence, readings] = await Promise.all([evidenceOf(snap, date3, env), readingsOf(snap, env)]);
+  const cards = renderDayCards(date3, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`);
+  json(res, 200, { date: date3, cards }, REPLY);
 }
 function image(target, captureId2, res) {
   if (target.screens_dir === null || !IMAGE_ID.test(captureId2)) return text2(res, 404, "No such screenshot", REPLY);
@@ -19150,20 +19260,14 @@ function image(target, captureId2, res) {
   }
   file(res, real, pathWin32.basename(real), "image/png");
 }
-var stateCache;
-function state(res, env) {
-  const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
-  if (stateCache?.marker !== marker) {
-    const seams = { env };
-    const model = loadBlocks(seams);
-    const blocks = {};
-    for (const b of model) {
-      const line = timecampLine(b);
-      blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
-    }
-    stateCache = { marker, reply: { blocks, clear: clearByDate(model, seams) } };
+async function state(res, env) {
+  const shell = await current(env).shell;
+  const blocks = {};
+  for (const b of shell.blocks) {
+    const line = timecampLine(b);
+    blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
   }
-  json(res, 200, stateCache.reply, REPLY);
+  json(res, 200, { blocks, clear: shell.clear }, REPLY);
 }
 async function click(id, target, req, res, env) {
   let body;

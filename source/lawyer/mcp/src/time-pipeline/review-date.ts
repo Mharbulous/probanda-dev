@@ -20,6 +20,7 @@ import {
   REVIEW_DATE_PREFIX,
   timePipelineGet,
   timePipelineList,
+  timePipelineListAsync,
   timePipelineWriteIf,
   valueSha256,
 } from "./backend.js";
@@ -266,6 +267,14 @@ export function reviewDateStageGate(dateIn: unknown, token: string, seams: Revie
 export function reviewDateJudgment(date: string, seams: ReviewDateSeams = {}): { judged_at: string; judged_by: string | null } | null {
   const current = read(date, seams)?.record ?? null;
   return current?.judged_at ? { judged_at: current.judged_at, judged_by: current.judged_by } : null;
+}
+
+/** The dates judged so far, in one read that does not hold the event loop: what the review page's
+ * clear marks need for every day at once. */
+export async function judgedDates(seams: ReviewDateSeams = {}): Promise<Set<string>> {
+  const items = await timePipelineListAsync(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf(seams));
+  const records = items.map((item) => JSON.parse(item.value) as ReviewDateRecord);
+  return new Set(records.filter((r) => r.judged_at).map((r) => r.date));
 }
 
 /** Every review-date record, by date, in one read. */

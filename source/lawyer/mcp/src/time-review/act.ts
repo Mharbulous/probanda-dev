@@ -115,7 +115,9 @@ export function recordTimecamp(id: string, status: string, message: string | und
   });
 }
 
+export const noneFlagged = (date: string, blocks: BlockRecord[]): boolean => !blocks.some((b) => b.date === date && b.state === "flagged");
+
 /** A day is clear when it is judged and no block on it is flagged. */
 export function dayIsClear(date: string, blocks: BlockRecord[], seams: ReviewDateSeams = {}): boolean {
-  return reviewDateJudgment(date, seams) !== null && !blocks.some((b) => b.date === date && b.state === "flagged");
+  return reviewDateJudgment(date, seams) !== null && noneFlagged(date, blocks);
 }

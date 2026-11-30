@@ -7,6 +7,12 @@
 // whichever process on the device holds the port resolves the link from disk. Each serve drops every
 // earlier link, so an old tab stops working, and clears clicks left over from the earlier page.
 //
+// The page opens in two steps so it is quick whatever the number of days: GET /t/<id>/ is the shell
+// (controls, one index line a block, the clear marks), and GET /t/<id>/day/<date> gives one day's
+// cards with their evidence rows and screenshot readings when the page shows that day. Every read
+// these routes make is asynchronous and kept for as long as the store is unchanged (snapshot below),
+// so a day being read never holds up a screenshot or a click.
+//
 // Screenshots: the page's <img> points at /t/<id>/img/<capture id>, and this listener reads
 // `<capture id>.png` from the served `syncopaid-screens` folder when the browser asks. The PNGs are
 // the ones the screenshot reader already uses; the listener decrypts nothing and writes no file
@@ -34,8 +40,8 @@ import { pluginVersion } from "../repo-root.js";
 import { kvStoreMarker } from "../kv/backend.js";
 import { resolveTimePipelineDbPath, timePipelineDelete, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
 import { type ActFields, applyAct, isAct } from "./act.js";
-import { clearByDate, loadBlocks, loadReviewModel, renderReviewPage, timecampLine } from "./page.js";
-import { NAMESPACE } from "./records.js";
+import { type Readings, type ReviewShell, loadDay, loadReadings, loadShell, renderDayCards, renderReviewPage, timecampLine } from "./page.js";
+import { type DayEvidenceRecord, NAMESPACE } from "./records.js";
 import { mergeBlocks, splitBlock, undoRestructure } from "./restructure.js";
 
 const KIND = "time-review";
@@ -46,6 +52,8 @@ const ACT = /^[a-z_]{1,40}$/;
 const BLOCK = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
 const MAX_BODY = 8 * 1024;
 const REPLY = { csp: STRICT_CSP };
+/** Days of evidence kept in memory at once: each is up to a megabyte. */
+const DAYS_KEPT = 4;
 
 export const WAIT_TIMEOUT_MS = 45_000;
 const POLL_MS = 1_000;
@@ -83,6 +91,7 @@ export function startReviewPages(env: NodeJS.ProcessEnv = process.env, options: 
         routes: [
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => page(t, m[1], env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/img\/([^/]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => image(t, decodeId(m[2]), res)) },
+          { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/day\/(\d{4}-\d{2}-\d{2})\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => day(t, m[1], m[2], env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/state\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, () => state(res, env)) },
           { method: "POST", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/click\/?$/, handle: (req, res, m) => withTarget(m[1], env, res, (t) => click(m[1], t, req, res, env)) },
         ],
@@ -134,7 +143,8 @@ export async function serveReviewPage(screensDirIn: unknown, env: NodeJS.Process
   clearClicks(env);
   const target: Target = { screens_dir: screens, serve: randomBytes(9).toString("base64url"), ...(writeBackIn === false ? { write_back: false } : {}) };
   const id = deviceLink(KIND, JSON.stringify(target), env);
-  const served: ServeResult = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadBlocks({ env }).length };
+  // Reading the shell now means the practitioner's first request is answered from memory.
+  const served: ServeResult = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: (await current(env).shell).blocks.length };
   return warning ? { ...served, warning } : served;
 }
 
@@ -188,9 +198,62 @@ const decodeId = (raw: string): string => {
   }
 };
 
-function page(target: Target, id: string, env: NodeJS.ProcessEnv, res: ServerResponse): void {
-  const model = loadReviewModel({ env });
-  html(res, 200, renderReviewPage(model, target.screens_dir === null ? null : `/t/${id}/img/`), REPLY);
+/** What the store held at one change marker (kvStoreMarker): the shell, and the readings and days
+ * read since. Each is a promise, so requests arriving while a read runs share it. Any write to the
+ * store (a click included) changes the marker, and the next request starts a new snapshot. */
+interface Snapshot {
+  marker: string;
+  shell: Promise<ReviewShell>;
+  readings?: Promise<Readings>;
+  days: Map<string, Promise<DayEvidenceRecord | null>>;
+}
+
+let snapshot: Snapshot | undefined;
+
+/** A failed read is not kept: the next request reads again. */
+function keep<T>(marker: string, read: Promise<T>): Promise<T> {
+  read.catch(() => {
+    if (snapshot?.marker === marker) snapshot = undefined;
+  });
+  return read;
+}
+
+function current(env: NodeJS.ProcessEnv): Snapshot {
+  // Taken before the read, so a write landing during the read changes it again.
+  const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
+  if (snapshot?.marker !== marker) snapshot = { marker, shell: keep(marker, loadShell({ env })), days: new Map() };
+  return snapshot;
+}
+
+function readingsOf(snap: Snapshot, env: NodeJS.ProcessEnv): Promise<Readings> {
+  snap.readings ??= keep(snap.marker, loadReadings({ env }));
+  return snap.readings;
+}
+
+function evidenceOf(snap: Snapshot, date: string, env: NodeJS.ProcessEnv): Promise<DayEvidenceRecord | null> {
+  let read = snap.days.get(date);
+  if (!read) {
+    read = keep(snap.marker, loadDay(date, { env }));
+    snap.days.set(date, read);
+    // The oldest day read goes first.
+    if (snap.days.size > DAYS_KEPT) snap.days.delete(snap.days.keys().next().value as string);
+  }
+  return read;
+}
+
+async function page(_target: Target, _id: string, env: NodeJS.ProcessEnv, res: ServerResponse): Promise<void> {
+  html(res, 200, renderReviewPage(await current(env).shell), REPLY);
+}
+
+/** One day's cards, with the evidence rows and screenshot readings they show. A date with no
+ * staged block has no card, and reads nothing more. */
+async function day(target: Target, id: string, date: string, env: NodeJS.ProcessEnv, res: ServerResponse): Promise<void> {
+  const snap = current(env);
+  const { blocks } = await snap.shell;
+  if (!blocks.some((b) => b.date === date)) return json(res, 200, { date, cards: [] }, REPLY);
+  const [evidence, readings] = await Promise.all([evidenceOf(snap, date, env), readingsOf(snap, env)]);
+  const cards = renderDayCards(date, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`);
+  json(res, 200, { date, cards }, REPLY);
 }
 
 /** Streams one screenshot PNG from the served folder, and nothing else. */
@@ -215,26 +278,17 @@ interface StateReply {
   clear: Record<string, boolean>;
 }
 
-/** The last state reply, with the store marker it was read under. */
-let stateCache: { marker: string; reply: StateReply } | undefined;
-
-/** Each open tab polls this every few seconds. It reads only the block records and what each day's
- * clear mark needs, never a day's evidence, and an unchanged store is answered from memory with no
- * Python started: a store read blocks the event loop, and a poll that always read would leave the
- * page and its screenshots no turn. */
-function state(res: ServerResponse, env: NodeJS.ProcessEnv): void {
-  const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
-  if (stateCache?.marker !== marker) {
-    const seams = { env };
-    const model = loadBlocks(seams);
-    const blocks: StateReply["blocks"] = {};
-    for (const b of model) {
-      const line = timecampLine(b);
-      blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
-    }
-    stateCache = { marker, reply: { blocks, clear: clearByDate(model, seams) } };
+/** Each open tab polls this every few seconds. It is built from the shell alone (the block records
+ * and the review dates, never a day's evidence), and an unchanged store is answered from memory
+ * with no Python started. */
+async function state(res: ServerResponse, env: NodeJS.ProcessEnv): Promise<void> {
+  const shell = await current(env).shell;
+  const blocks: StateReply["blocks"] = {};
+  for (const b of shell.blocks) {
+    const line = timecampLine(b);
+    blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
   }
-  json(res, 200, stateCache.reply, REPLY);
+  json(res, 200, { blocks, clear: shell.clear } satisfies StateReply, REPLY);
 }
 
 async function click(id: string, target: Target, req: IncomingMessage, res: ServerResponse, env: NodeJS.ProcessEnv): Promise<void> {

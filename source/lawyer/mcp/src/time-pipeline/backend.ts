@@ -27,7 +27,7 @@ import { join } from "node:path";
 
 import { deviceIdentity } from "../device-identity.js";
 import { DataServerError, ValidationError } from "../errors.js";
-import { type BulkApplyExpect, isKvRead, type KvCheck, type KvOp, type KvRequest, type KvWrite, runKv } from "../kv/backend.js";
+import { type BulkApplyExpect, isKvRead, type KvCallOptions, type KvCheck, type KvOp, type KvRequest, type KvWrite, runKv, runKvAsync } from "../kv/backend.js";
 import { resolveCaseDataRoot } from "../practice/matter-data-root.js";
 import { EXECUTE_TIMEOUT_MS, pythonTimeoutMs, READ_TIMEOUT_MS, WRITE_TIMEOUT_MS } from "../python-timeout.js";
 
@@ -68,14 +68,18 @@ export function timePipelineTimeoutMs(op: TimePipelineOp, env: NodeJS.ProcessEnv
 const KILLED_WRITE_ADVICE =
   "The write may already have committed: verify it by reading it back before retrying (/time-pipeline-data Conventions).";
 
-function runHelper(request: KvRequest, env: NodeJS.ProcessEnv): Record<string, unknown> {
+function helperCall(request: KvRequest, env: NodeJS.ProcessEnv): [KvRequest, KvCallOptions] {
   const device_id = request.device_id ?? deviceIdentity(env).device_id ?? undefined;
-  return runKv({ ...request, device_id }, {
+  return [{ ...request, device_id }, {
     label: "time-pipeline sqlite helper",
     env,
     timeoutMs: timePipelineTimeoutMs(request.op, env),
     timeoutAdvice: isKvRead(request.op) ? undefined : KILLED_WRITE_ADVICE,
-  });
+  }];
+}
+
+function runHelper(request: KvRequest, env: NodeJS.ProcessEnv): Record<string, unknown> {
+  return runKv(...helperCall(request, env));
 }
 
 /** The SHA-256 of a stored value's UTF-8 text: what a read returns and a conditional save names. */
@@ -119,6 +123,20 @@ export function timePipelineGet(
   const db_path = resolveTimePipelineDbPath(env);
   const { value } = runHelper({ op: "get", db_path, namespace, key }, env) as { value: string | null };
   return { value, sha256: value === null ? null : valueSha256(value) };
+}
+
+/** timePipelineGet's value without holding the event loop, for a read a page listener makes. */
+export async function timePipelineGetAsync(namespace: string, key: string, env: NodeJS.ProcessEnv = process.env): Promise<string | null> {
+  const db_path = resolveTimePipelineDbPath(env);
+  const { value } = (await runKvAsync(...helperCall({ op: "get", db_path, namespace, key }, env))) as { value: string | null };
+  return value;
+}
+
+/** timePipelineList's keys and values without holding the event loop, for a read a page listener makes. */
+export async function timePipelineListAsync(namespace: string, prefix: string, env: NodeJS.ProcessEnv = process.env): Promise<{ key: string; value: string }[]> {
+  const db_path = resolveTimePipelineDbPath(env);
+  const { items } = (await runKvAsync(...helperCall({ op: "list", db_path, namespace, prefix }, env))) as { items: { key: string; value: string }[] };
+  return items;
 }
 
 /** What a save names it read: the stored value's hash, or that the key was absent. */

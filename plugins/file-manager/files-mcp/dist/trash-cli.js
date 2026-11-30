@@ -1,4 +1,4 @@
-// build-stamp: 1d127f57acca
+// build-stamp: 2ddc417cfb27
 
 // src/trash-cli.ts
 import { pathToFileURL } from "node:url";
@@ -60,56 +60,68 @@ function pythonDriverFile(name, source) {
 }
 
 // src/python-spawn.ts
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readdirSync, rmSync } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
 import { join as join2 } from "node:path";
 var pythonStarts = { count: 0 };
+var candidatesOf = (env) => [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
+var childEnv = (opts, tag) => ({
+  ...opts.env,
+  PYTHONIOENCODING: "utf-8",
+  TMPDIR: tmpdir2(),
+  ...opts.extraEnv,
+  COCLERK_STAGING_TAG: tag
+});
+function replyOf(py, res, opts, tag) {
+  const { label, timeoutMs, timeoutAdvice, stagingDescription } = opts;
+  if (res.error) {
+    const code = res.error.code;
+    if (code === "ENOENT") return { missing: res.error.message };
+    if (code === "ETIMEDOUT") {
+      throw new PythonTimeoutError(
+        `${label} (${py}) did not finish within ${timeoutMs}ms and was killed.` + (timeoutAdvice ? ` ${timeoutAdvice}` : "") + removeKilledStaging(tag, stagingDescription)
+      );
+    }
+    throw new DataServerError(`${label} failed (${py}): ${res.error.message}`);
+  }
+  if (res.status !== 0) {
+    throw new DataServerError(`${label} (${py}) exited ${res.status}: ${(res.stderr || "").trim()}`);
+  }
+  try {
+    return { value: JSON.parse(res.stdout) };
+  } catch (err) {
+    throw new DataServerError(
+      `${label} (${py}) produced unparseable output: ${err.message}. Output began: ${JSON.stringify(res.stdout.slice(0, 200))}`
+    );
+  }
+}
+function noPython(label, candidates, lastErr) {
+  return new DataServerError(
+    `No Python interpreter found for the ${label} (tried ${candidates.join(", ")}). Install Python 3 or set COCLERK_PYTHON. Last error: ${lastErr}`
+  );
+}
 function runPythonDriver(opts) {
-  const { label, driver, payload, env, timeoutMs, extraEnv, timeoutAdvice, stagingDescription } = opts;
-  const candidates = [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
+  const candidates = candidatesOf(opts.env);
   let lastErr = "";
   const tag = randomBytes(8).toString("hex");
   for (const py of candidates) {
     pythonStarts.count++;
-    const res = spawnSync(py, [driver], {
-      input: payload,
+    const res = spawnSync(py, [opts.driver], {
+      input: opts.payload,
       encoding: "utf-8",
       // spawnSync's 1 MB default is too small: one time-pipeline value is ~1.6 MB after the
       // Chrometa import. Overflow still fails loudly, just at a realistic threshold.
       maxBuffer: 64 * 1024 * 1024,
-      // PYTHONIOENCODING: host Python's stdout otherwise defaults to the Windows locale encoding,
-      // which mangles a non-ASCII exception message on the error path. TMPDIR pins Python's temp
-      // dir (it reads TMPDIR first) to Node's, so removeKilledStaging looks where the helper staged.
-      env: { ...env, PYTHONIOENCODING: "utf-8", TMPDIR: tmpdir2(), ...extraEnv, COCLERK_STAGING_TAG: tag },
-      timeout: timeoutMs
+      env: childEnv(opts, tag),
+      timeout: opts.timeoutMs
     });
-    if (res.error) {
-      lastErr = res.error.message;
-      const code = res.error.code;
-      if (code === "ENOENT") continue;
-      if (code === "ETIMEDOUT") {
-        throw new PythonTimeoutError(
-          `${label} (${py}) did not finish within ${timeoutMs}ms and was killed.` + (timeoutAdvice ? ` ${timeoutAdvice}` : "") + removeKilledStaging(tag, stagingDescription)
-        );
-      }
-      throw new DataServerError(`${label} failed (${py}): ${res.error.message}`);
-    }
-    if (res.status !== 0) {
-      throw new DataServerError(`${label} (${py}) exited ${res.status}: ${(res.stderr || "").trim()}`);
-    }
-    try {
-      return JSON.parse(res.stdout);
-    } catch (err) {
-      throw new DataServerError(
-        `${label} (${py}) produced unparseable output: ${err.message}. Output began: ${JSON.stringify(res.stdout.slice(0, 200))}`
-      );
-    }
+    const reply = replyOf(py, res, opts, tag);
+    if ("value" in reply) return reply.value;
+    lastErr = reply.missing;
   }
-  throw new DataServerError(
-    `No Python interpreter found for the ${label} (tried ${candidates.join(", ")}). Install Python 3 or set COCLERK_PYTHON. Last error: ${lastErr}`
-  );
+  throw noPython(opts.label, candidates, lastErr);
 }
 function removeKilledStaging(tag, description = "staging copy of the database") {
   const pattern = new RegExp(`^coclerk_[a-z_]+_${tag}_`);

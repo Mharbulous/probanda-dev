@@ -12,7 +12,8 @@ const { reviewDateClaim } = await import("../build/time-pipeline/review-date.js"
 const { timePipelineSet } = await import("../build/time-pipeline/backend.js");
 const { timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
-const { loadReviewModel, renderReviewPage } = await import("../build/time-review/page.js");
+const { loadShell } = await import("../build/time-review/page.js");
+const { wholePage } = await import("./helpers/time-review-page.mjs");
 const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
 const { default: REVIEW_JS } = await import("../build/time-review/templates/review.js.js");
 const { kvRequestObserver } = await import("../build/kv/backend.js");
@@ -102,7 +103,7 @@ function fixtureDays(f) {
 test("the page built from a fixture day matches the stored snapshot", async (t) => {
   const f = await device(t);
   fixtureDays(f);
-  const page = renderReviewPage(loadReviewModel(f.seams), "/t/ID/img/");
+  const page = await wholePage(f.seams, "/t/ID/img/");
   if (process.env.UPDATE_SNAPSHOT === "1" || !existsSync(SNAPSHOT)) {
     mkdirSync(dirname(SNAPSHOT), { recursive: true });
     writeFileSync(SNAPSHOT, page);
@@ -119,8 +120,9 @@ test("the page built from a fixture day matches the stored snapshot", async (t) 
 test("the page is the same text every time it is built from the same store", async (t) => {
   const f = await device(t);
   fixtureDays(f);
-  assert.equal(renderReviewPage(loadReviewModel(f.seams), null), renderReviewPage(loadReviewModel(f.seams), null));
-  assert.ok(!renderReviewPage(loadReviewModel(f.seams), null).includes("<img"));
+  const page = await wholePage(f.seams);
+  assert.equal(page, await wholePage(f.seams));
+  assert.ok(!page.includes("<img"));
 });
 
 // The script is loaded as a function body so a test can call the pure navigation it defines.
@@ -167,7 +169,7 @@ test("the date picker lands on the day's first block that passes the filter", ()
 test("the template is the same script the page carries, and the page has the controls", async (t) => {
   const f = await device(t);
   fixtureDays(f);
-  const page = renderReviewPage(loadReviewModel(f.seams), null);
+  const page = await wholePage(f.seams);
   assert.ok(page.includes(REVIEW_JS));
   for (const id of ["date-picker", "matter-filter", "prev", "next", "next-flagged"]) assert.ok(page.includes(`id="${id}"`), id);
   // Slice 8 adds Approve, Correct and Write off; slice 9 adds Split here, Merge with next and Unmerge.
@@ -203,8 +205,10 @@ test("the listener serves the page, a screenshot on request and a click, and ref
   const page = await fetch(served.url);
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-security-policy"), /default-src 'none'/);
-  const body = await page.text();
-  assert.ok(body.includes(`img/${CAPTURE}`));
+  assert.ok(!(await page.text()).includes("<article"));
+  const day = await fetch(`${served.url}day/${DAY1}`);
+  assert.equal(day.status, 200);
+  assert.ok((await day.text()).includes(`img/${CAPTURE}`));
 
   const image = await fetch(`${served.url}img/${CAPTURE}`);
   assert.equal(image.status, 200);
@@ -232,7 +236,7 @@ test("the listener serves the page, a screenshot on request and a click, and ref
   assert.equal(second.screenshots, false);
   assert.equal((await fetch(served.url)).status, 410);
   assert.equal((await waitClick({ ...f.env, COCLERK_TIME_REVIEW_WAIT_MS: "50" })).status, "pending");
-  assert.ok(!(await (await fetch(second.url)).text()).includes("<img"));
+  assert.ok(!(await (await fetch(`${second.url}day/${DAY1}`)).text()).includes("<img"));
   assert.equal((await fetch(`${second.url}img/${CAPTURE}`)).status, 404);
 });
 
@@ -248,37 +252,135 @@ test("served with no write-back, an approved card shows no write line; served as
     return state.blocks[block].timecamp_text;
   };
   assert.equal(await lineAfterApprove(false, `${DAY1}:001`), "");
-  const stored = loadReviewModel({ env: f.env }).blocks.find((b) => b.id === `${DAY1}:001`);
+  const stored = (await loadShell({ env: f.env })).blocks.find((b) => b.id === `${DAY1}:001`);
   assert.equal(stored.state, "approved");
   assert.equal(stored.timecamp, undefined);
   assert.equal(await lineAfterApprove(undefined, `${DAY2}:002`), "Waiting for the session to write this to TimeCamp.");
 });
 
-/** Three days of about 2,000 evidence rows each, one block on each day, as real days are sized. */
-function largeDays(f) {
+const clock = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** Three days of about 2,000 evidence rows each, as real days are sized, with `perDay` blocks on each. */
+function largeDays(f, perDay = 1) {
   const days = ["2030-02-04", "2030-02-05", "2030-02-06"];
   for (const date of days) {
     const rows = Array.from({ length: 2000 }, (_, i) => ({ source: "gcal_events", id: `e${i}`, summary: `Synthetic event ${i}`, start: "09:00" }));
-    stageDay(f, date, rows, [block({ evidence: [{ source: "gcal_events", ref: "e1" }] })]);
+    const blocks = Array.from({ length: perDay }, (_, i) => block({ start: clock(480 + i * 10), end: clock(490 + i * 10), evidence: [{ source: "gcal_events", ref: `e${i + 1}` }] }));
+    stageDay(f, date, rows, blocks);
   }
   return days;
 }
+
+/** Records every store read made while `during` runs. */
+async function readsDuring(t, during) {
+  const seen = [];
+  kvRequestObserver.see = (request, mode) => seen.push({ op: request.op, key: request.key, prefix: request.prefix, mode });
+  t.after(() => delete kvRequestObserver.see);
+  const result = await during();
+  delete kvRequestObserver.see;
+  return { seen, result };
+}
+
+/** A click changes the store, so the next request reads it again rather than answering from memory. */
+async function changeStore(served) {
+  assert.equal((await fetch(`${served.url}click`, { method: "POST", body: JSON.stringify({ act: "ping" }) })).status, 200);
+}
+
+/** The most the first response may weigh with 150 blocks staged: the template, its script and one
+ * index line a block. The page it replaces weighed 820,000 bytes with 144. */
+const FIRST_RESPONSE_MAX_BYTES = 64 * 1024;
+
+test("the first response holds no card, reads no day's evidence and no screenshot reading, and stays small", async (t) => {
+  const f = await device(t);
+  const days = largeDays(f, 50);
+  const served = await serveReviewPage(undefined, f.env);
+  await changeStore(served);
+  const { seen, result: body } = await readsDuring(t, async () => (await fetch(served.url)).text());
+  assert.ok(seen.length > 0);
+  for (const r of seen) {
+    assert.ok(r.op === "list" && (r.prefix === "block:" || r.prefix === "review_date:"), `the first response read ${JSON.stringify(r)}`);
+  }
+  assert.ok(Buffer.byteLength(body) < FIRST_RESPONSE_MAX_BYTES, `the first response is ${Buffer.byteLength(body)} bytes`);
+  assert.ok(!body.includes("<article"));
+  assert.ok(!body.includes("<img"));
+  assert.ok(!body.includes("Synthetic event"));
+  for (const d of days) assert.ok(body.includes(`<option value="${d}">`), d);
+  assert.equal(JSON.parse(/id="review-index">(.*?)<\/script>/.exec(body)[1]).length, 150);
+});
+
+test("a day's cards come from the day endpoint with their evidence and readings, and no image is inlined", async (t) => {
+  const f = await device(t);
+  fixtureDays(f);
+  const screens = join(f.scratch, "syncopaid-screens");
+  mkdirSync(screens);
+  const served = await serveReviewPage(screens, f.env);
+  const { seen, result: day } = await readsDuring(t, async () => (await fetch(`${served.url}day/${DAY1}`)).json());
+  assert.equal(day.date, DAY1);
+  assert.deepEqual(day.cards.map((c) => c.id), [`${DAY1}:001`, `${DAY1}:002`, `${DAY1}:003`]);
+  const [first, second] = day.cards.map((c) => c.html);
+  // The evidence row the first block cites, and the reading of the screenshot the second cites.
+  assert.match(first, /Synthetic call with &lt;b&gt;Mr Example&lt;\/b&gt;/);
+  assert.match(second, /A synthetic file/);
+  // A screenshot is an address the script sets when its slide shows: no src, no embedded image.
+  const base = new URL(served.url).pathname;
+  assert.ok(second.includes(`<img data-src="${base}img/${CAPTURE}"`));
+  for (const html of day.cards.map((c) => c.html)) {
+    assert.ok(!/<img[^>]*\ssrc=/.test(html));
+    assert.ok(!html.includes("data:image"));
+  }
+  // Only this day's evidence is read, and the readings in one read.
+  for (const r of seen) {
+    const evidence = r.op === "get" && r.key === `day_evidence:${DAY1}`;
+    const readings = r.op === "list" && r.prefix === "capture_reading:";
+    const shell = r.op === "list" && (r.prefix === "block:" || r.prefix === "review_date:");
+    assert.ok(evidence || readings || shell, `the day endpoint read ${JSON.stringify(r)}`);
+  }
+  assert.equal(seen.filter((r) => r.op === "get").length, 1);
+  assert.equal(seen.filter((r) => r.prefix === "capture_reading:").length, 1);
+
+  assert.deepEqual((await (await fetch(`${served.url}day/2031-01-01`)).json()).cards, []);
+  assert.equal((await fetch(`${served.url}day/not-a-date`)).status, 404);
+});
+
+test("the page, a day and the state poll read the store without holding the event loop", async (t) => {
+  const f = await device(t);
+  fixtureDays(f);
+  const served = await serveReviewPage(undefined, f.env);
+  await changeStore(served);
+  const { seen } = await readsDuring(t, async () => {
+    await fetch(served.url);
+    await fetch(`${served.url}day/${DAY1}`);
+    await fetch(`${served.url}state`);
+  });
+  assert.ok(seen.length > 0);
+  for (const r of seen) assert.equal(r.mode, "async", JSON.stringify(r));
+});
+
+test("a second day opened in an unchanged store starts Python once, for that day's evidence", async (t) => {
+  const f = await device(t);
+  fixtureDays(f);
+  const served = await serveReviewPage(undefined, f.env);
+  await fetch(served.url);
+  await fetch(`${served.url}day/${DAY1}`);
+  const starts = pythonStarts.count;
+  await fetch(served.url);
+  await fetch(`${served.url}day/${DAY1}`);
+  assert.equal(pythonStarts.count, starts);
+  await fetch(`${served.url}day/${DAY2}`);
+  assert.equal(pythonStarts.count, starts + 1);
+});
 
 test("the page's state poll reads the block records and the review dates, never a day's evidence", async (t) => {
   const f = await device(t);
   const days = largeDays(f);
   const served = await serveReviewPage(undefined, f.env);
-  const seen = [];
-  kvRequestObserver.see = (request) => seen.push(request);
-  t.after(() => delete kvRequestObserver.see);
-  const state = await (await fetch(`${served.url}state`)).json();
+  await changeStore(served);
+  const { seen, result: state } = await readsDuring(t, async () => (await fetch(`${served.url}state`)).json());
   assert.deepEqual(Object.keys(state.blocks).sort(), days.map((d) => `${d}:001`));
   assert.deepEqual(Object.keys(state.clear).sort(), days);
   assert.ok(seen.length > 0);
   for (const r of seen) {
-    const blockList = r.op === "list" && r.prefix === "block:";
-    const reviewDate = r.op === "get" && String(r.key).startsWith("review_date:");
-    assert.ok(blockList || reviewDate, `state read ${JSON.stringify({ op: r.op, key: r.key, prefix: r.prefix })}`);
+    assert.ok(r.op === "list" && (r.prefix === "block:" || r.prefix === "review_date:"), `state read ${JSON.stringify(r)}`);
   }
 });
 
@@ -294,6 +396,10 @@ test("an unchanged store answers the state poll without starting Python; a click
   assert.equal(posted.status, 200);
   const after = await (await fetch(`${served.url}state`)).json();
   assert.equal(after.blocks[`${DAY1}:001`].timecamp_text, "Waiting for the session to write this to TimeCamp.");
+});
+
+test("the script asks for a screenshot only when its slide shows", () => {
+  assert.match(REVIEW_JS, /img\.src = img\.getAttribute\("data-src"\)/);
 });
 
 test("a hidden tab does not poll", () => {

@@ -1,4 +1,4 @@
-// build-stamp: fb64aa2944fb
+// build-stamp: 680d80c52068
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "fb64aa2944fb";
+var BUILD_STAMP = false ? null : "680d80c52068";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -76362,56 +76362,68 @@ function pythonDriverFile(name, source) {
 }
 
 // src/python-spawn.ts
-import { spawnSync } from "node:child_process";
+import { spawn as spawn2, spawnSync } from "node:child_process";
 import { randomBytes as randomBytes2 } from "node:crypto";
 import { readdirSync as readdirSync4, rmSync } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
 import { join as join8 } from "node:path";
 var pythonStarts = { count: 0 };
+var candidatesOf = (env) => [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
+var childEnv = (opts, tag) => ({
+  ...opts.env,
+  PYTHONIOENCODING: "utf-8",
+  TMPDIR: tmpdir2(),
+  ...opts.extraEnv,
+  COCLERK_STAGING_TAG: tag
+});
+function replyOf(py, res, opts, tag) {
+  const { label: label2, timeoutMs, timeoutAdvice: timeoutAdvice2, stagingDescription } = opts;
+  if (res.error) {
+    const code2 = res.error.code;
+    if (code2 === "ENOENT") return { missing: res.error.message };
+    if (code2 === "ETIMEDOUT") {
+      throw new PythonTimeoutError(
+        `${label2} (${py}) did not finish within ${timeoutMs}ms and was killed.` + (timeoutAdvice2 ? ` ${timeoutAdvice2}` : "") + removeKilledStaging(tag, stagingDescription)
+      );
+    }
+    throw new DataServerError(`${label2} failed (${py}): ${res.error.message}`);
+  }
+  if (res.status !== 0) {
+    throw new DataServerError(`${label2} (${py}) exited ${res.status}: ${(res.stderr || "").trim()}`);
+  }
+  try {
+    return { value: JSON.parse(res.stdout) };
+  } catch (err) {
+    throw new DataServerError(
+      `${label2} (${py}) produced unparseable output: ${err.message}. Output began: ${JSON.stringify(res.stdout.slice(0, 200))}`
+    );
+  }
+}
+function noPython(label2, candidates, lastErr) {
+  return new DataServerError(
+    `No Python interpreter found for the ${label2} (tried ${candidates.join(", ")}). Install Python 3 or set COCLERK_PYTHON. Last error: ${lastErr}`
+  );
+}
 function runPythonDriver(opts) {
-  const { label: label2, driver, payload, env, timeoutMs, extraEnv, timeoutAdvice: timeoutAdvice2, stagingDescription } = opts;
-  const candidates = [env.COCLERK_PYTHON, "python", "python3"].filter(Boolean);
+  const candidates = candidatesOf(opts.env);
   let lastErr = "";
   const tag = randomBytes2(8).toString("hex");
   for (const py of candidates) {
     pythonStarts.count++;
-    const res = spawnSync(py, [driver], {
-      input: payload,
+    const res = spawnSync(py, [opts.driver], {
+      input: opts.payload,
       encoding: "utf-8",
       // spawnSync's 1 MB default is too small: one time-pipeline value is ~1.6 MB after the
       // Chrometa import. Overflow still fails loudly, just at a realistic threshold.
       maxBuffer: 64 * 1024 * 1024,
-      // PYTHONIOENCODING: host Python's stdout otherwise defaults to the Windows locale encoding,
-      // which mangles a non-ASCII exception message on the error path. TMPDIR pins Python's temp
-      // dir (it reads TMPDIR first) to Node's, so removeKilledStaging looks where the helper staged.
-      env: { ...env, PYTHONIOENCODING: "utf-8", TMPDIR: tmpdir2(), ...extraEnv, COCLERK_STAGING_TAG: tag },
-      timeout: timeoutMs
+      env: childEnv(opts, tag),
+      timeout: opts.timeoutMs
     });
-    if (res.error) {
-      lastErr = res.error.message;
-      const code2 = res.error.code;
-      if (code2 === "ENOENT") continue;
-      if (code2 === "ETIMEDOUT") {
-        throw new PythonTimeoutError(
-          `${label2} (${py}) did not finish within ${timeoutMs}ms and was killed.` + (timeoutAdvice2 ? ` ${timeoutAdvice2}` : "") + removeKilledStaging(tag, stagingDescription)
-        );
-      }
-      throw new DataServerError(`${label2} failed (${py}): ${res.error.message}`);
-    }
-    if (res.status !== 0) {
-      throw new DataServerError(`${label2} (${py}) exited ${res.status}: ${(res.stderr || "").trim()}`);
-    }
-    try {
-      return JSON.parse(res.stdout);
-    } catch (err) {
-      throw new DataServerError(
-        `${label2} (${py}) produced unparseable output: ${err.message}. Output began: ${JSON.stringify(res.stdout.slice(0, 200))}`
-      );
-    }
+    const reply = replyOf(py, res, opts, tag);
+    if ("value" in reply) return reply.value;
+    lastErr = reply.missing;
   }
-  throw new DataServerError(
-    `No Python interpreter found for the ${label2} (tried ${candidates.join(", ")}). Install Python 3 or set COCLERK_PYTHON. Last error: ${lastErr}`
-  );
+  throw noPython(opts.label, candidates, lastErr);
 }
 function removeKilledStaging(tag, description = "staging copy of the database") {
   const pattern = new RegExp(`^coclerk_[a-z_]+_${tag}_`);
@@ -77065,16 +77077,19 @@ function isKvRead(op) {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }
 var kvRequestObserver = {};
-function runKv(request2, options) {
-  kvRequestObserver.see?.(request2);
-  return runPythonDriver({
+function driverCall(request2, options) {
+  return {
     label: options.label,
     driver: helperFile(),
     payload: JSON.stringify(request2),
     env: options.env,
     timeoutMs: options.timeoutMs,
     timeoutAdvice: options.timeoutAdvice
-  });
+  };
+}
+function runKv(request2, options) {
+  kvRequestObserver.see?.(request2, "sync");
+  return runPythonDriver(driverCall(request2, options));
 }
 
 // src/python-timeout.ts
