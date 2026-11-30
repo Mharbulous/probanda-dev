@@ -1,4 +1,4 @@
-// build-stamp: e7d9ad8f5a27
+// build-stamp: 44906cf482e3
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "e7d9ad8f5a27";
+var BUILD_STAMP = false ? null : "44906cf482e3";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -132543,7 +132543,12 @@ var dataTools = [
   defineTool("pdf_pages__compare", (args) => pdfPagesCompare({ a: args.a, b: args.b, pages: args.pages, destination_dir: args.destination_dir })),
   ...keyRequestTools
 ];
+var ROW_QUERIES = /* @__PURE__ */ new Set(["matter_data__query", "timecamping_data__query", "drafting_data__query"]);
 function replyText(name, result) {
+  if (ROW_QUERIES.has(name)) {
+    const { rows: rows5, ...head } = result;
+    return [JSON.stringify(head), ...rows5.map((row2) => JSON.stringify(row2))].join("\n");
+  }
   if (!name.startsWith("rules__")) return jsonText(name, result);
   if (typeof result !== "string") throw new DataServerError(`${name} returned a ${typeof result}, not its XML`, "internal_error");
   return result;
