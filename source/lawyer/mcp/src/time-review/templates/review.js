@@ -155,7 +155,7 @@ if (typeof document !== "undefined") {
     }
 
     function reloadAt(id) {
-      location.hash = id;
+      location.hash = id + "?m=" + encodeURIComponent(matter());
       location.reload();
     }
 
@@ -308,8 +308,11 @@ if (typeof document !== "undefined") {
       });
     }
 
-    var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));
-    if (items.length > 0) show(byId[wanted] ? wanted : items[0].id);
+    // The fragment is the block id, then "?m=" and the matter filter a click's reload carries over.
+    var wanted = location.hash.replace(/^#/, "").split("?m=").map(decodeURIComponent);
+    filter.value = wanted[1] || "";
+    if (filter.selectedIndex < 0) filter.value = "";
+    if (items.length > 0) show(byId[wanted[0]] ? wanted[0] : items[0].id);
     setInterval(refresh, 3000);
   })();
 }
