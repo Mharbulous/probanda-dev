@@ -106,13 +106,13 @@ function refuseIssued(b: BlockRecord): void {
 }
 
 /** The next unused block number on the day, as the 0-based index `blockId` takes. */
-function nextIndex(blocks: BlockRecord[]): number {
+export function nextIndex(blocks: BlockRecord[]): number {
   return blocks.reduce((most, b) => Math.max(most, Number(b.id.slice(11))), 0);
 }
 
 // ---- Times --------------------------------------------------------------------------------
 
-function clockMinutes(text: string): number | null {
+export function clockMinutes(text: string): number | null {
   const m = CLOCK.exec(text);
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
