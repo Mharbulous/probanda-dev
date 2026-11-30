@@ -858,8 +858,8 @@ ORDER BY date, source_id;
 -- STATEMENT: and CATEGORY: lines of the theory provenance row's source_note,
 -- read here from the privileged side. A row not yet emptied still answers from
 -- its own columns. This read is the practitioner's and never goes into a draft.
--- No parameter: returns every theorized fact in the matter. The stage-9 caller
--- and the convergence summary both read this once and key per-fact status off it.
+-- No parameter: returns at most 200 theorized facts, active first. 200 rows
+-- means more may exist: say so rather than treat the list as complete.
 -- -----------------------------------------------------------------
 SELECT
     f.fact_id,
@@ -900,7 +900,8 @@ WHERE f.verified >= 0
       AND el.verified >= 0
       AND el.strength > 0
   )
-ORDER BY fp.disposition, f.fact_id;
+ORDER BY fp.disposition, f.fact_id
+LIMIT 200;
 
 -- -----------------------------------------------------------------
 -- @query_23_witnesses_by_proceeding
@@ -1153,7 +1154,7 @@ ORDER BY trt.treating_authority_id, trt.treated_authority_id;
 -- (privilege_status = 'pending'), oldest ingestion first, with the number of
 -- facts extracted from it. The worklist for operations/resolve-privilege.md,
 -- which decides one document per run. last_ingested_at is the date ingested.
--- No parameter.
+-- No parameter: returns the 50 oldest. 50 rows means more may be pending.
 -- -----------------------------------------------------------------
 SELECT
     s.source_id,
@@ -1165,7 +1166,8 @@ SELECT
     (SELECT COUNT(*) FROM facts f WHERE f.source_id = s.source_id) AS fact_count
 FROM sources s
 WHERE s.privilege_status = 'pending'
-ORDER BY s.last_ingested_at, s.source_id;
+ORDER BY s.last_ingested_at, s.source_id
+LIMIT 50;
 
 -- -----------------------------------------------------------------
 -- @query_29_exhibits_of_document

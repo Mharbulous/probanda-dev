@@ -45,7 +45,7 @@ This skill is the **sole gatekeeper** for CRUD operations on a litigation matter
 | "Apply this order's effects to the file" / a court order or counsel-change notice was ingested and the style of cause, trial date, party roster, or counsel of record may now be stale | operations/order-effects.md |
 | "The anchor from source N is recorded" / "that date needs no anchor", on a source carrying `DATE-ANCHOR-PENDING: date not yet recorded as an anchor` | shared/conventions.md §11: clear that marker from that source with the clear statement, in one `matter_data__execute` call. Nothing else is written |
 | "Theorize a fact" (mint a fact the case theory needs, no evidence yet) / "dismiss a theorized fact" | operations/theorize-fact.md |
-| "Which facts are still theorized?" / theorized-fact status for a matter or application | operations/query.md (`@query_22_theorized_facts`) |
+| "Which facts are still theorized?" / theorized-fact status for a matter or application | operations/query.md (`@query_22_theorized_facts`: at most 200 rows, active first; 200 means more may exist) |
 | "What proceedings are in this matter?" / downstream skill needs proceedings | operations/proceedings-profile.md |
 | "What directions or orders has the forum made in this proceeding?" / the proceeding's directions, newest first, each with its date, author and operative sentence verbatim | operations/procedural-directions.md |
 | "Check profile" / "what's missing?" / form-drafting needs profile | operations/profile.md |
@@ -56,7 +56,7 @@ This skill is the **sole gatekeeper** for CRUD operations on a litigation matter
 | "Who are the witnesses or experts for this proceeding?" | operations/query.md (`@query_23_witnesses_by_proceeding`) |
 | "Show open/actioned client instructions" | operations/query.md (`@query_24_client_instructions_status`) |
 | "What has this party admitted?" / admissions binding one named party | operations/query.md (`@query_25_admitted_facts`) |
-| "Which documents are awaiting a privilege call?" | operations/query.md (`@query_28_pending_privilege_review`) |
+| "Which documents are awaiting a privilege call?" | operations/query.md (`@query_28_pending_privilege_review`: the 50 oldest; 50 means more may be pending) |
 | "Which held authority carries this instrument's full text?" (a statute or regulation, by citation or title; a bundled copy returns the book's path and its `bundled_pages`) | operations/query.md (`@query_30_instrument_text_source`) |
 | "Decide privilege for this document" / "resolve privilege review" | operations/resolve-privilege.md |
 | "Empty the privileged wording out of the facts" / "make the facts known only from privileged sources bare rows" / a non-privileged source now states a fact that is a bare row (fill it) | operations/bare-privileged-facts.md |

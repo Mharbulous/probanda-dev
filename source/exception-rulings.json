@@ -373,6 +373,19 @@
         "message": "forbidden file type",
         "content_sha256": "1910b88134edee4cbe2e33dbbf06ad73e0454588400f33755e4e9140dec55af5"
       }
+      
     ]
-  }
+  },
+{
+  "store": "matter-data",
+  "hop": "none, queries.sql bounds on query 22 and query 28",
+  "date": "2026-11-30",
+  "ruling": "Brahm, 2026-11-30, asked whether the changed legacy query file of the matter-data token work may stand (queries.sql adding LIMIT 200 to @query_22_theorized_facts and LIMIT 50 to @query_28_pending_privilege_review, in source/ and plugins/lawyer/), chose: \"Rule it stands\".",
+  "problems": [
+    {
+      "message": "forbidden file type",
+      "content_sha256": "30fb2ba05320d5b155ded9576eeff5bead077f1da6c6c96a85551da39d79ffe9"
+    }
+  ]
+}
 ]
