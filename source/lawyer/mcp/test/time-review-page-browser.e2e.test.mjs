@@ -209,21 +209,35 @@ for (const [name, executable] of BROWSERS) {
       assert.match(await page.run(`return document.querySelector(".card:not([hidden])").textContent;`), new RegExp(`split from ${id(DAY1, 1)}`));
       await page.click("act-undo", id(DAY1, 1), { reload: true });
 
-      // Approve with matter A chosen, then the state poll brings the TimeCamp line the session records, with no reload.
+      // Approve with matter A chosen goes on to the next flagged A block, as Next flagged would: it skips
+      // DAY1:003 (flagged, B) for DAY2:001 (flagged, A), and keeps the matter filter.
       const kept = () => page.run(`return [document.getElementById("matter-filter").value, document.getElementById("date-picker").value];`);
       await page.choose("date-picker", DAY1);
       await page.choose("matter-filter", A);
       await page.click("#next", id(DAY1, 2));
-      await page.click("act-approve", id(DAY1, 2), { reload: true });
-      assert.deepEqual(await kept(), [A, DAY1], "the reload keeps the matter filter and the date");
+      await page.click("act-approve", id(DAY2, 1), { reload: true });
+      assert.deepEqual(await kept(), [A, DAY2], "the reload keeps the matter filter and moves to the next flagged block");
+      assert.equal(await page.run(`return location.hash.includes("&next");`), false, "a manual reload does not advance again");
+      // Back on the approved block, the state poll brings the TimeCamp line the session records, with no reload.
+      await page.click("#prev", id(DAY1, 2));
       assert.match(await page.text("review-text"), /^Approved by practitioner at /);
       assert.equal(await page.text("tc-text"), "Waiting for the session to write this to TimeCamp.");
       await page.run(`window.__stayed = true;`);
       timeReviewRecordTimecamp(id(DAY1, 2), "saved", undefined, seams);
       await page.until(`return document.querySelector(".card:not([hidden]) .tc-text").textContent === "Saved to TimeCamp.";`, "the refreshed TimeCamp line", 10_000);
       assert.equal(await page.run(`return window.__stayed === true;`), true);
-      // The kept filter still governs Next flagged: it skips DAY1:003 (flagged, B) for DAY2:001 (flagged, A).
-      await page.click("#next-flagged", id(DAY2, 1));
+
+      // Approve with no further flagged block of the matter stays on the block and says so; a manual
+      // reload then stays too.
+      await page.choose("matter-filter", B);
+      await page.choose("date-picker", DAY2);
+      await page.until(`return document.querySelector(".card:not([hidden])").dataset.id === ${JSON.stringify(id(DAY2, 2))};`, "the B block on the second day");
+      await page.click("act-approve", id(DAY2, 2), { reload: true });
+      assert.equal(await page.note(), "No further block matches.");
+      assert.deepEqual(await kept(), [B, DAY2]);
+      await page.run(`window.__before = true; location.reload();`);
+      await page.until(`const c = document.querySelector(".card:not([hidden])"); return window.__before === undefined && !!c && c.dataset.id === ${JSON.stringify(id(DAY2, 2))};`, "the same block after a manual reload");
+      assert.equal(await page.note(), "");
 
       // Correct with matter B chosen.
       await page.choose("matter-filter", B);

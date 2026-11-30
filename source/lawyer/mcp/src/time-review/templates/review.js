@@ -110,7 +110,7 @@ if (typeof document !== "undefined") {
       var date = byId[id].date;
       if (picker.value !== date) picker.value = date;
       note.textContent = cards[id] ? "" : "Loading the day…";
-      loadDay(date).then(
+      return loadDay(date).then(
         function () {
           // A later step wins: a slow day does not jump the page back.
           if (mine !== asked) return;
@@ -154,8 +154,10 @@ if (typeof document !== "undefined") {
         });
     }
 
-    function reloadAt(id) {
-      location.hash = id + "?m=" + encodeURIComponent(matter());
+    /** Reloads the page at block `id` with the matter filter kept. With `advance`, the reloaded page
+     * goes on to the next flagged block, worked out from the index as it stands after the click. */
+    function reloadAt(id, advance) {
+      location.hash = id + "?m=" + encodeURIComponent(matter()) + (advance ? "&next" : "");
       location.reload();
     }
 
@@ -290,7 +292,7 @@ if (typeof document !== "undefined") {
       }
       find(card, "act-approve").addEventListener("click", function () {
         post(card, withRemember(card, { act: "approve", block: id }), function () {
-          reloadAt(id);
+          reloadAt(id, true);
         });
       });
       find(card, "act-correct-open").addEventListener("click", function () {
@@ -358,11 +360,22 @@ if (typeof document !== "undefined") {
       });
     }
 
-    // The fragment is the block id, then "?m=" and the matter filter a click's reload carries over.
-    var wanted = location.hash.replace(/^#/, "").split("?m=").map(decodeURIComponent);
+    // The fragment is the block id, then "?m=" and the matter filter a click's reload carries over,
+    // then "&next" after an Approve. "&next" is dropped from the address at once, so a manual reload
+    // stays on the block shown.
+    var hash = location.hash.replace(/^#/, "");
+    var advance = /&next$/.test(hash);
+    if (advance) history.replaceState(null, "", "#" + hash.replace(/&next$/, ""));
+    var wanted = hash.replace(/&next$/, "").split("?m=").map(decodeURIComponent);
     filter.value = wanted[1] || "";
     if (filter.selectedIndex < 0) filter.value = "";
-    if (items.length > 0) show(byId[wanted[0]] ? wanted[0] : items[0].id);
+    if (items.length > 0) {
+      var start = byId[wanted[0]] ? wanted[0] : items[0].id;
+      var onward = advance ? nextId(items, start, matter(), true, 1) : null;
+      show(onward || start).then(function () {
+        if (advance && onward === null && current === start) note.textContent = "No further block matches.";
+      });
+    }
     setInterval(refresh, 3000);
   })();
 }
