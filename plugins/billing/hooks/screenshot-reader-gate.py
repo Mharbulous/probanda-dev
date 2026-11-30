@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Keep the screenshot reader to decrypted screenshots, on the model and effort its file pins.
+"""Keep the screenshot agents to decrypted screenshots, on the model and effort their files pin.
 
 Hook event: PreToolUse, matcher ^(Read|Agent|Task)$. Plugin agents ignore hooks in their own
 frontmatter, and a dispatch's model outranks the agent file's, so both limits live here.
-- Read by billing:screenshot-reader: allowed only for a .png whose folder is named
+The screenshot agents are billing:screenshot-reader and billing:activity-classifier.
+- Read by a screenshot agent: allowed only for a .png whose folder is named
   syncopaid-screens. Reads by any other caller pass.
-- A dispatch of the screenshot reader that passes model or effort is refused.
+- A dispatch of a screenshot agent that passes model or effort is refused.
 Refuses by a JSON permissionDecision on stdout, exit 0; allows by exiting 0 silently.
 Fails CLOSED on its own error.
 """
@@ -23,10 +24,10 @@ except Exception as exc:  # a crash would let the call through
     sys.stderr.write(f"Refused: screenshot-reader-gate cannot load its helper: {exc!r}\n")
     sys.exit(2)
 
-READER = "billing:screenshot-reader"
+AGENTS = ("billing:screenshot-reader", "billing:activity-classifier")
 FOLDER = "syncopaid-screens"
-READ_REFUSAL = f"Refused: the screenshot reader opens only .png files in a {FOLDER} folder. Nothing was read."
-DISPATCH_REFUSAL = "Refused: the screenshot reader's model and effort are fixed. Dispatch it again without model or effort."
+READ_REFUSAL = f"Refused: the screenshot agents open only .png files in a {FOLDER} folder. Nothing was read."
+DISPATCH_REFUSAL = "Refused: this screenshot agent's model and effort are fixed. Dispatch it again without model or effort."
 
 
 def allowed_screenshot(file_path):
@@ -38,10 +39,10 @@ def main():
     payload = hook_io.payload()
     tool_input = payload.get("tool_input") or {}
     if payload.get("tool_name") == "Read":
-        if payload.get("agent_type") != READER or allowed_screenshot(str(tool_input.get("file_path", ""))):
+        if payload.get("agent_type") not in AGENTS or allowed_screenshot(str(tool_input.get("file_path", ""))):
             return 0
         return hook_io.deny(READ_REFUSAL)
-    if str(tool_input.get("subagent_type", "")).split(":")[-1] == READER.split(":")[-1] and (
+    if str(tool_input.get("subagent_type", "")).split(":")[-1] in {a.split(":")[-1] for a in AGENTS} and (
             "model" in tool_input or "effort" in tool_input):
         return hook_io.deny(DISPATCH_REFUSAL)
     return 0
