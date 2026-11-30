@@ -421,8 +421,18 @@ function savedBlock(id: string, env: NodeJS.ProcessEnv): SavedBlock | Record<str
   };
 }
 
+/** The block's saved facts, or `block_facts_error` when reading them failed. The click is already
+ * consumed by then, so a failure here never loses it: the click returns without the facts. */
+function savedBlockOrError(id: string, env: NodeJS.ProcessEnv): Partial<SavedBlock> | { block_facts_error: string } {
+  try {
+    return savedBlock(id, env);
+  } catch (err) {
+    return { block_facts_error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export type WaitClickResult =
-  | ({ status: "clicked"; act: string; block: string | null; blocks: string[]; clicked_at: string; remember?: { number: string; matter: string } } & Partial<SavedBlock>)
+  | ({ status: "clicked"; act: string; block: string | null; blocks: string[]; clicked_at: string; remember?: { number: string; matter: string }; block_facts_error?: string } & Partial<SavedBlock>)
   | { status: "pending"; waited_ms: number };
 
 /** Returns the oldest unread click and consumes it, or `pending` when the budget runs out. The
@@ -443,7 +453,7 @@ export async function waitClick(env: NodeJS.ProcessEnv = process.env): Promise<W
       }
       const record = JSON.parse(oldest.value) as { act: string; block: string | null; blocks?: string[]; clicked_at: string; remember?: { number: string; matter: string } };
       const clicked = { status: "clicked" as const, act: record.act, block: record.block, blocks: record.blocks ?? [], clicked_at: record.clicked_at };
-      const saved = (record.act === "approve" || record.act === "correct") && record.block !== null ? savedBlock(record.block, env) : {};
+      const saved = (record.act === "approve" || record.act === "correct") && record.block !== null ? savedBlockOrError(record.block, env) : {};
       return { ...clicked, ...saved, ...(record.remember ? { remember: record.remember } : {}) };
     },
     { budgetMs: budget, pollMs: POLL_MS },

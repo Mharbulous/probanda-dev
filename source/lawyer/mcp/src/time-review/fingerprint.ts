@@ -113,20 +113,37 @@ export function fingerprintOfEvidence(evidenceValue: string | null, takenAt: str
 function entryIdsOf(day: DayEvidenceRecord | null, ref: string): string[] {
   const row = rowFor(day, ENTRY_SOURCE, ref);
   if (!row || !Array.isArray(row.entries)) return [ref];
-  const at = listHas(row.ids, ref) ? (row.ids as unknown[]).findIndex((id) => String(id) === ref) : -1;
-  return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
+  return [ref, ...lineEntryIds(row as { ids?: unknown; entries: { id: unknown }[] }, ref)];
 }
 
-/** The TimeCamp entry ids a block cites, in order, each once. The day's evidence is read only when
- * the block cites a TimeCamp entry. */
+/** A consolidated line's entry ids that `ref` names: a member row id its own entry, a position all. */
+function lineEntryIds(row: { ids?: unknown; entries: { id: unknown }[] }, ref: string): string[] {
+  const at = listHas(row.ids, ref) ? (row.ids as unknown[]).findIndex((id) => String(id) === ref) : -1;
+  return (at >= 0 ? [row.entries[at]] : row.entries).map((e) => String(e?.id ?? ""));
+}
+
+/** The TimeCamp entry ids one reference resolves to: a line's entries, or a single entry row's own
+ * id. None when the reference finds no row, a line carries no entries, or the row has no id. */
+function resolvedEntryIds(day: DayEvidenceRecord | null, ref: string): string[] {
+  const row = rowFor(day, ENTRY_SOURCE, ref);
+  if (!row) return [];
+  if (Array.isArray(row.entries)) return lineEntryIds(row as { ids?: unknown; entries: { id: unknown }[] }, ref);
+  if (row.kind === "line") return [];
+  try {
+    return [normalizeEntry("row", row).id];
+  } catch {
+    return [];
+  }
+}
+
+/** The TimeCamp entry ids a block cites, in order, each once: only ids that resolve to a TimeCamp
+ * entry, never the block's own reference. The day's evidence is read only when the block cites a
+ * TimeCamp entry. */
 export function citedEntryIds(block: BlockRecord, seams: ReviewDateSeams): string[] {
   const refs = block.evidence.filter((e) => e.source === ENTRY_SOURCE);
   if (refs.length === 0) return [];
   const day = readDayEvidence(block.date, seams);
-  const ids = refs.flatMap((e) => {
-    const [ref, ...entries] = entryIdsOf(day, e.ref);
-    return entries.length > 0 ? entries : [ref];
-  });
+  const ids = refs.flatMap((e) => resolvedEntryIds(day, e.ref)).filter((id) => id !== "");
   return [...new Set(ids)];
 }
 

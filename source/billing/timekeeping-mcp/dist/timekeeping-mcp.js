@@ -1,4 +1,4 @@
-// build-stamp: e5183059db00
+// build-stamp: a8639591421f
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15759,7 +15759,7 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__read_day",
-      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. In lines form the reply text is one line of JSON holding everything but the lines (`evidence` then has `sources` only), followed by the day\'s lines, one to a line, unquoted. With `format: "summary"` the result is { date, clear, blocks: [{ id, state }], readings } with no evidence, `readings` being only the capture ids of the screenshots the blocks cite. Pass `block`, a block id as YYYY-MM-DD:nnn, to read that one block (`date` may then be left out, and `format` is not taken): { date, clear, block, rows, readings }, `block` being its record, `rows` each evidence reference it cites as { source, ref, row } (row the saved evidence row it points at, or null), and `readings` those of the screenshots it cites. Writes nothing and opens no image.' + ROUTE2,
+      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. In lines form the reply text is one line of JSON holding everything but the lines (`evidence` then has `sources` only), followed by the day\'s lines, one to a line, unquoted. A line that holds a line break or starts with a double quote is sent JSON-encoded, in double quotes. With `format: "summary"` the result is { date, clear, blocks: [{ id, state }], readings } with no evidence, `readings` being only the capture ids of the screenshots the blocks cite. Pass `block`, a block id as YYYY-MM-DD:nnn, to read that one block (`date` may then be left out, and `format` is not taken): { date, clear, block, rows, readings }, `block` being its record, `rows` each evidence reference it cites as { source, ref, row } (row the saved evidence row it points at, or null), and `readings` those of the screenshots it cites. Writes nothing and opens no image.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
@@ -15783,7 +15783,7 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__wait_click",
-      description: 'Wait for a click on the served time review page. Returns { status: "clicked", act, block, clicked_at } for the oldest unread click (and marks it read), or { status: "pending", waited_ms } when about 45 seconds pass with none: call it again. The page\'s Approve, Correct and Write off buttons have already saved the act to the block when the click arrives here (`act` is approve, correct or write_off, `block` the block id). An approve or correct also carries the block as saved: `matter`, `description`, `entry_ids` (the TimeCamp entry ids its evidence cites, empty when it cites none) and `staff_inferred` (its bill_basis holds staff_inferred), so it needs no time_review__read_day. After an approve or a correct, write a changed matter or description to TimeCamp, read the entry back and report the outcome with time_review__record_timecamp. A `split`, `merge` or `undo` click has also been saved already, by the page: `blocks` lists the blocks it made or restored. After a `split`, redraft both halves with time_review__redraft; a merge or an undo needs nothing from you, and none of the three touches TimeCamp. An approve or correct whose Remember box was ticked also carries `remember` { number, matter }: the block\'s one 10-digit call number and its saved matter (or `personal`), which /timecamping saves as a presumption.' + ROUTE2,
+      description: 'Wait for a click on the served time review page. Returns { status: "clicked", act, block, clicked_at } for the oldest unread click (and marks it read), or { status: "pending", waited_ms } when about 45 seconds pass with none: call it again. The page\'s Approve, Correct and Write off buttons have already saved the act to the block when the click arrives here (`act` is approve, correct or write_off, `block` the block id). An approve or correct also carries the block as saved: `matter`, `description`, `entry_ids` (the TimeCamp entry ids its evidence cites, empty when it cites none) and `staff_inferred` (its bill_basis holds staff_inferred), so it needs no time_review__read_day. If those facts cannot be read, the click comes without them and with `block_facts_error`: read the block with time_review__read_day. After an approve or a correct, write a changed matter or description to TimeCamp, read the entry back and report the outcome with time_review__record_timecamp. A `split`, `merge` or `undo` click has also been saved already, by the page: `blocks` lists the blocks it made or restored. After a `split`, redraft both halves with time_review__redraft; a merge or an undo needs nothing from you, and none of the three touches TimeCamp. An approve or correct whose Remember box was ticked also carries `remember` { number, matter }: the block\'s one 10-digit call number and its saved matter (or `personal`), which /timecamping saves as a presumption.' + ROUTE2,
       inputSchema: { type: "object", properties: {}, additionalProperties: false }
     },
     {
@@ -17280,17 +17280,28 @@ function fingerprintOfEvidence(evidenceValue, takenAt) {
 function entryIdsOf(day2, ref) {
   const row = rowFor(day2, ENTRY_SOURCE, ref);
   if (!row || !Array.isArray(row.entries)) return [ref];
+  return [ref, ...lineEntryIds(row, ref)];
+}
+function lineEntryIds(row, ref) {
   const at = listHas(row.ids, ref) ? row.ids.findIndex((id) => String(id) === ref) : -1;
-  return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
+  return (at >= 0 ? [row.entries[at]] : row.entries).map((e) => String(e?.id ?? ""));
+}
+function resolvedEntryIds(day2, ref) {
+  const row = rowFor(day2, ENTRY_SOURCE, ref);
+  if (!row) return [];
+  if (Array.isArray(row.entries)) return lineEntryIds(row, ref);
+  if (row.kind === "line") return [];
+  try {
+    return [normalizeEntry("row", row).id];
+  } catch {
+    return [];
+  }
 }
 function citedEntryIds(block, seams) {
   const refs = block.evidence.filter((e) => e.source === ENTRY_SOURCE);
   if (refs.length === 0) return [];
   const day2 = readDayEvidence(block.date, seams);
-  const ids = refs.flatMap((e) => {
-    const [ref, ...entries] = entryIdsOf(day2, e.ref);
-    return entries.length > 0 ? entries : [ref];
-  });
+  const ids = refs.flatMap((e) => resolvedEntryIds(day2, e.ref)).filter((id) => id !== "");
   return [...new Set(ids)];
 }
 var TIMECAMP_NAMES = { id: "id", start: "start_time", end: "end_time", task: "task_id", note: "description" };
@@ -18404,7 +18415,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "e5183059db00";
+var BUILD_STAMP = false ? null : "a8639591421f";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19298,6 +19309,13 @@ function savedBlock(id, env) {
     staff_inferred: block.bill_basis.includes("staff_inferred")
   };
 }
+function savedBlockOrError(id, env) {
+  try {
+    return savedBlock(id, env);
+  } catch (err) {
+    return { block_facts_error: err instanceof Error ? err.message : String(err) };
+  }
+}
 async function waitClick(env = process.env) {
   const budget = pythonTimeoutMs(env, WAIT_TIMEOUT_MS, "COCLERK_TIME_REVIEW_WAIT_MS");
   const outcome = await waitFor(
@@ -19312,7 +19330,7 @@ async function waitClick(env = process.env) {
       }
       const record2 = JSON.parse(oldest.value);
       const clicked = { status: "clicked", act: record2.act, block: record2.block, blocks: record2.blocks ?? [], clicked_at: record2.clicked_at };
-      const saved = (record2.act === "approve" || record2.act === "correct") && record2.block !== null ? savedBlock(record2.block, env) : {};
+      const saved = (record2.act === "approve" || record2.act === "correct") && record2.block !== null ? savedBlockOrError(record2.block, env) : {};
       return { ...clicked, ...saved, ...record2.remember ? { remember: record2.remember } : {} };
     },
     { budgetMs: budget, pollMs: POLL_MS }
@@ -19695,7 +19713,10 @@ function replyText(name, result) {
   if (!Array.isArray(lines)) return jsonText(name, result);
   const { evidence, ...rest } = result;
   const { lines: _lines, ...head } = evidence;
-  return [JSON.stringify({ ...rest, evidence: head }), ...lines].join("\n");
+  return [JSON.stringify({ ...rest, evidence: head }), ...lines.map(replyLine)].join("\n");
+}
+function replyLine(line) {
+  return /[\n\r]/.test(line) || line.startsWith('"') ? JSON.stringify(line) : line;
 }
 var server = dispatchFrom(buildTimekeepingToolDefinitions, tools, replyText);
 function dispatchTimekeepingTool(name, rawArgs) {

@@ -9,9 +9,9 @@ import { join } from "node:path";
 import test from "node:test";
 
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
-const { timePipelineSet } = await import("../build/time-pipeline/backend.js");
+const { timePipelineGet, timePipelineSet, timePipelineWriteIf } = await import("../build/time-pipeline/backend.js");
 const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
-const { timeReviewCompareDay } = await import("../build/time-review/fingerprint.js");
+const { citedEntryIds, timeReviewCompareDay } = await import("../build/time-review/fingerprint.js");
 const { applyAct } = await import("../build/time-review/act.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
@@ -139,6 +139,41 @@ test("an approve or correct click carries the block's matter, description, entry
   assert.ok(!("matter" in off) && !("entry_ids" in off));
 });
 
+test("a click whose block facts cannot be read still returns, without them and with block_facts_error", async (t) => {
+  const f = await device(t);
+  stage(f);
+  // Corrupt the day's evidence below the store tools, which refuse to write it.
+  const key = `day_evidence:${DAY}`;
+  const { sha256 } = timePipelineGet("item", key, f.env);
+  assert.ok(timePipelineWriteIf("item", key, "{not json", { expect_sha256: sha256 }, f.env).ok);
+  const served = await serveReviewPage(undefined, f.env);
+  assert.equal((await fetch(`${served.url}click`, { method: "POST", body: JSON.stringify({ act: "approve", block: `${DAY}:001` }) })).status, 200);
+  const click = await waitClick({ ...f.env, COCLERK_TIME_REVIEW_WAIT_MS: "2000" });
+  assert.equal(click.status, "clicked");
+  assert.equal(click.block, `${DAY}:001`);
+  assert.equal(typeof click.block_facts_error, "string");
+  assert.ok(!("entry_ids" in click) && !("matter" in click));
+  assert.equal((await waitClick({ ...f.env, COCLERK_TIME_REVIEW_WAIT_MS: "200" })).status, "pending");
+});
+
+test("entry ids are only ids that resolve to a TimeCamp entry, never the block's own reference", async (t) => {
+  const f = await device(t);
+  const other = "2030-06-05";
+  const tc = "timecamp_time_entries";
+  const legacy = [
+    { source: tc, summary: "Synthetic row with no id" },
+    { source: tc, kind: "line", ids: ["r7"], summary: "Synthetic line with no entries" },
+    { source: tc, id: "555", summary: "Synthetic single entry" },
+  ];
+  assert.equal(timeReviewSaveEvidence(other, sources, legacy, f.seams).status, "saved");
+  const cites = (date, ...refs) => citedEntryIds({ date, evidence: refs.map((ref) => ({ source: tc, ref })) }, f.seams);
+  assert.deepEqual(cites(other, "r7"), []);
+  assert.deepEqual(cites(other, "0"), []);
+  assert.deepEqual(cites(other, "555"), ["555"]);
+  assert.deepEqual(cites(other, "nowhere"), []);
+  assert.deepEqual(cites("2030-06-09", "r1"), []);
+});
+
 test("compare_day reads the connector's rows file, by TimeCamp's own field names, for the date only", async (t) => {
   const f = await device(t);
   const token = stage(f);
@@ -176,4 +211,13 @@ test("read_day's lines form replies with one line of JSON, then each line of the
   const rows = { ...result, evidence: null };
   assert.equal(replyText("time_review__read_day", rows), JSON.stringify(rows, null, 2));
   assert.equal(replyText("time_review__wait_click", { status: "pending" }), JSON.stringify({ status: "pending" }, null, 2));
+});
+
+test("a day line holding a line break, or starting with a double quote, is sent JSON-encoded", () => {
+  const lines = ["tc\t[r1]\tSynthetic\nsplit", "plain line", "tc\t[r2]\tcarriage\rreturn", "\"quoted start"];
+  const text = replyText("time_review__read_day", { date: DAY, evidence: { sources: [], lines } });
+  const [, ...rest] = text.split("\n");
+  assert.equal(rest.length, lines.length);
+  assert.equal(rest[1], "plain line");
+  assert.deepEqual(rest.map((line, i) => (line === lines[i] ? line : JSON.parse(line))), lines);
 });

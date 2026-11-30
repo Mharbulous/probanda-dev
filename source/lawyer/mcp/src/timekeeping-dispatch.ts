@@ -96,13 +96,19 @@ const tools = [
 
 /** A tool's reply text. time_review__read_day in lines form goes out as one line of JSON holding
  * everything but the lines, then each line of the day as it is, one to a line: JSON would quote and
- * escape every line, and indent it. */
+ * escape every line, and indent it. A line holding a line break, or starting with a double quote, is
+ * sent JSON-encoded instead, so every reply line is one day line and each decodes back exactly. */
 export function replyText(name: string, result: unknown): string {
   const lines = name === "time_review__read_day" ? (result as { evidence?: { lines?: unknown } | null }).evidence?.lines : undefined;
   if (!Array.isArray(lines)) return jsonText(name, result);
   const { evidence, ...rest } = result as { evidence: { lines: string[] } };
   const { lines: _lines, ...head } = evidence;
-  return [JSON.stringify({ ...rest, evidence: head }), ...lines].join("\n");
+  return [JSON.stringify({ ...rest, evidence: head }), ...lines.map(replyLine)].join("\n");
+}
+
+/** One day line as sent: as it is, or JSON-encoded when it holds \n or \r or starts with `"`. */
+function replyLine(line: string): string {
+  return /[\n\r]/.test(line) || line.startsWith('"') ? JSON.stringify(line) : line;
 }
 
 const server = dispatchFrom(buildTimekeepingToolDefinitions, tools, replyText);
