@@ -331,6 +331,29 @@ test("splice.sql pairs the day's calls exactly as the calls tool does", async (t
   assert.ok(lines.some((l) => l.endsWith("[iPhone]")), "an unpaired iPhone call is marked as the iPhone's");
 });
 
+test("a tc line names the call's direction and its number, with a carrier's name before the number", async (t) => {
+  const { env, appData } = await setup(t);
+  const day = "2026-10-08";
+  const named = phoneCall("c2026-10-08T10:00+16045550172", "2026-10-08T17:00:00Z", "+16045550172", 540, "telus", "Outgoing");
+  named.row.contact_name = "Jesse Marlowe";
+  await load(appData, env, [
+    phoneCall("i2026-10-08T09:00+16045550101", "2026-10-08T16:00:00Z", "+16045550101", 167, "iphone", "Incoming"),
+    named,
+    phoneCall("c2026-10-08T11:00+16045550103", "2026-10-08T18:00:00Z", "+16045550103", 0, "telus", null),
+    phoneCall("i2026-10-08T12:00anonymous", "2026-10-08T19:00:00Z", "anonymous", 60, "iphone", "Incoming"),
+    ...GATE_SOURCES.map((source) => coverage(source, day)),
+  ]);
+  const splice = readFileSync(new URL("../../../skills/timecamping-data/references/splice.sql", import.meta.url), "utf-8");
+  const summaries = timecampingDataQuery(splice, [day], env).rows.map((r) => r.line).filter((l) => l.startsWith("tc\t"))
+    .map((line) => line.split("\t").slice(6).join("\t"));
+  assert.deepEqual(summaries, [
+    "Incoming +16045550101 (answered, 167s) [iPhone]",
+    "Outgoing Jesse Marlowe +16045550172 (answered, 540s)",
+    "+16045550103 (answered, 0s)",
+    "Incoming withheld number (answered, 60s) [iPhone]",
+  ]);
+});
+
 test("a bad range and an unknown matter are refused", async (t) => {
   const { store, env } = await setup(t);
   await assert.rejects(timecampingCalls({ from: "2026-06-01", to: "2026-05-01" }, store, env), /from and to/);

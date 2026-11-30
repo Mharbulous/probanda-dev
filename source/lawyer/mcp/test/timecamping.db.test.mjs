@@ -479,7 +479,7 @@ test("splice.sql returns evidence rows, time-ordered with boundary continuity fl
     day.evidence.map((e) => e.line),
     [
       "tte\t[1]\t1\t2026-08-27T22:14:17Z\t22:22:07\t->\tMS Teams (uncategorized) [amber/work-queue] [tracked 470s]",
-      "tc\t[1]\t1\t2026-08-27T22:22:07Z\t22:22:25\t<-\t (Call connected, 18s)",
+      "tc\t[1]\t1\t2026-08-27T22:22:07Z\t22:22:25\t<-\t+15551234567 (Call connected, 18s)",
     ]
   );
   assert.deepEqual(day.evidence.map((e) => e.source_table), ["timecamp_time_entries", "telus_calls"]);
