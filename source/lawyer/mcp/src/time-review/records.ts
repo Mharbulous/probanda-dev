@@ -31,9 +31,24 @@ export interface SourceStatus {
  *     and the summary; a syncopaid_captures line also holds SyncoPaid's capture id of each member,
  *     and a timecamp_time_entries line each member's entry { id, start, end, task, note } in
  *     TimeCamp's own form (id being TimeCamp's entry id), both in the order of `ids`
+ *     A telus_calls line also holds `calls`, each member call's CallDetail in the order of `ids`
+ *     (null where day_save.sql returned none). Days saved before `calls` existed lack it: the page
+ *     reads the detail live (day-read.ts readCallDetails).
  *   { source, kind: "fact", detail, summary }  a standing fact, not an event of the day
  * Rows a caller passed inline keep whatever fields it gave. */
-export type DayEvidenceRow = { source: GateSource; entries?: Entry[] } & Record<string, unknown>;
+export type DayEvidenceRow = { source: GateSource; entries?: Entry[]; calls?: (CallDetail | null)[] } & Record<string, unknown>;
+
+/** One call's facts, as day_save.sql's `call` rows give them. `number` is null when withheld;
+ * `known_as` is every name any call on any date gives a number with the same last 10 digits. */
+export interface CallDetail {
+  number: string | null;
+  direction: string | null;
+  name: string | null;
+  known_as: string[];
+  provider: string;
+  result: string | null;
+  seconds: number | null;
+}
 
 export interface DayEvidenceRecord {
   kind: "day_evidence";

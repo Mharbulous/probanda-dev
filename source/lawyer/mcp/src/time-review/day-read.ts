@@ -11,13 +11,13 @@ import { join } from "node:path";
 
 import { DataServerError } from "../errors.js";
 import { pythonDriverFile } from "../python-driver.js";
-import { runPythonDriver } from "../python-spawn.js";
+import { runPythonDriver, runPythonDriverAsync } from "../python-spawn.js";
 import { READ_TIMEOUT_MS, pythonTimeoutMs } from "../python-timeout.js";
 import { resolveShippedRoot } from "../repo-root.js";
 import { SYNC_GUARD_PY } from "../sync-guard.js";
 import { resolveTimecampingDbPath } from "../timecamping-db-path.js";
 import { ENTRY_SOURCE, type Entry, normalizeEntry } from "./fingerprint.js";
-import type { DayEvidenceRow, SourceStatus } from "./records.js";
+import type { CallDetail, DayEvidenceRow, SourceStatus } from "./records.js";
 import { GATE_SOURCES, type GateSource } from "./sources.js";
 
 const PY_HELPER = String.raw`
@@ -35,7 +35,7 @@ def main():
     uri = 'file:' + db_path.replace('\\', '/').replace('?', '%3f').replace('#', '%23') + '?mode=ro'
     con = sqlite3.connect(uri, uri=True)
     try:
-        lines = [row[0] for row in con.execute(req['splice'], [req['date']])]
+        lines = [row[0] for row in con.execute(req['splice'], [req['date']])] if req.get('splice') else []
         extra = [list(row) for row in con.execute(req['extra'], [req['date']])]
     finally:
         con.close()
@@ -65,7 +65,12 @@ function fullEnd(start: string, end: string): string {
 /** The lines splice.sql printed, as saved rows. `captures` maps a syncopaid_captures member id to
  * SyncoPaid's capture id, `entries` a timecamp_time_entries member id to the entry in TimeCamp's
  * form. Exported for the unit test. */
-export function rowsFromLines(lines: string[], captures: Map<string, string>, entries: Map<string, Entry> = new Map()): DayEvidenceRow[] {
+export function rowsFromLines(
+  lines: string[],
+  captures: Map<string, string>,
+  entries: Map<string, Entry> = new Map(),
+  calls: Map<string, CallDetail> = new Map()
+): DayEvidenceRow[] {
   const header = /^DAY \S+ \| lines (\d+) \| chars \d+$/.exec(lines[0] ?? "");
   if (!header) throw new DataServerError(`the day read did not start with its DAY line: ${JSON.stringify((lines[0] ?? "").slice(0, 80))}`, "day_read_malformed");
   // The header counts every line after it: fewer means the read was cut short.
@@ -102,6 +107,8 @@ export function rowsFromLines(lines: string[], captures: Map<string, string>, en
       abuts,
       summary: fields.slice(6).join("\t"),
     };
+    // A missing call detail is not an error, unlike an entry: the line still says what it can.
+    if (source === "telus_calls") row.calls = ids.map((id) => calls.get(id) ?? null);
     if (source === "syncopaid_captures") row.capture_ids = ids.map((id) => captures.get(id) ?? null);
     if (source === ENTRY_SOURCE) {
       row.entries = ids.map((id) => {
@@ -132,11 +139,51 @@ export function readDayFromStore(date: string, env: NodeJS.ProcessEnv): DayRead 
   const outcomes = new Map<string, string>();
   const captures = new Map<string, string>();
   const entries = new Map<string, Entry>();
+  const calls = callsFrom(reply.extra);
   for (const [kind, key, value] of reply.extra) {
     if (kind === "outcome" && value !== null) outcomes.set(key, value);
     if (kind === "capture" && value !== null) captures.set(key, value);
     if (kind === "entry" && value !== null) entries.set(key, normalizeEntry(`TimeCamp entry row ${key}`, JSON.parse(value)));
   }
   const sources = GATE_SOURCES.map((source) => ({ source, status: outcomes.get(source) ?? "missing" }));
-  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries) };
+  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries, calls) };
+}
+
+type ExtraRow = [string, string, string | null];
+
+function callsFrom(extra: ExtraRow[]): Map<string, CallDetail> {
+  const calls = new Map<string, CallDetail>();
+  for (const [kind, key, value] of extra) {
+    if (kind !== "call" || value === null) continue;
+    const raw = JSON.parse(value) as Partial<CallDetail> & { known_as?: unknown };
+    calls.set(key, {
+      number: typeof raw.number === "string" ? raw.number : null,
+      direction: typeof raw.direction === "string" ? raw.direction : null,
+      name: typeof raw.name === "string" ? raw.name : null,
+      known_as: Array.isArray(raw.known_as) ? raw.known_as.filter((n): n is string => typeof n === "string") : [],
+      provider: typeof raw.provider === "string" ? raw.provider : "telus",
+      result: typeof raw.result === "string" ? raw.result : null,
+      seconds: typeof raw.seconds === "number" ? raw.seconds : null,
+    });
+  }
+  return calls;
+}
+
+/** The day's call details, read live for a day saved before its telus_calls lines carried `calls`.
+ * Runs only day_save.sql, read-only, after the gate has released for the day. Never throws: when the
+ * day-evidence database is absent or the read fails, returns null, and the page says so. Asynchronous,
+ * so the page listener's event loop is not held. */
+export async function readCallDetails(date: string, env: NodeJS.ProcessEnv): Promise<Map<string, CallDetail> | null> {
+  try {
+    const reply = (await runPythonDriverAsync({
+      label: "day-evidence call reader",
+      driver: pythonDriverFile("day-evidence-read", PY_HELPER),
+      payload: JSON.stringify({ db_path: resolveTimecampingDbPath(env), date, splice: "", extra: referenceSql("day_save.sql", env) }),
+      env,
+      timeoutMs: pythonTimeoutMs(env, READ_TIMEOUT_MS, "COCLERK_TIMECAMPING_PYTHON_TIMEOUT_MS"),
+    })) as { lines: string[]; extra: ExtraRow[] };
+    return callsFrom(reply.extra);
+  } catch {
+    return null;
+  }
 }

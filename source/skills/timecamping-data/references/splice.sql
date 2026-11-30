@@ -125,6 +125,11 @@
 -- ', withheld caller' or ', ambiguous twin' when it is the practitioner's to
 -- check), and the paired iPhone call is left out. Any other iPhone call is a
 -- tc line marked ' [iPhone]'.
+--
+-- A tc line's summary is '[<Direction> ]<who> (<result>, <N>s)<marks>':
+-- the direction when stored, then 'withheld number', '<name> <number>' when
+-- the carrier names the party, or '<number>' -- e.g. 'Incoming +16045550101
+-- (answered, 167s) [iPhone]'.
 
 WITH target(local_date) AS (
   SELECT ?
@@ -292,7 +297,15 @@ evidence AS (
     c.id,
     c.start_ts,
     c.end_ts,
-    COALESCE(c.contact_name, c.phone_number) || ' (' || c.action_result || ', ' || c.duration_seconds || 's)'
+    -- '[<Direction> ]<who> (<result>, <N>s)<marks>'. An absent name is stored
+    -- as '' (every iPhone call), so the name never stands in for the number:
+    -- the number is always printed unless withheld.
+    CASE WHEN c.direction IS NOT NULL AND c.direction <> '' THEN c.direction || ' ' ELSE '' END
+      || CASE WHEN c.withheld THEN 'withheld number'
+              WHEN NULLIF(TRIM(c.contact_name), '') IS NOT NULL
+                THEN TRIM(c.contact_name) || ' ' || c.phone_number
+              ELSE c.phone_number END
+      || ' (' || c.action_result || ', ' || c.duration_seconds || 's)'
       || CASE m.flag WHEN 2 THEN ' [also on iPhone, ambiguous twin]'
                      WHEN 1 THEN ' [also on iPhone, withheld caller]'
                      WHEN 0 THEN ' [also on iPhone]'
@@ -435,6 +448,7 @@ body(part, k, sort_text, line) AS MATERIALIZED (
       || ' | tte [tracked Ns] = seconds TimeCamp counts for the entry, not its span;'
       || ' tca [tte <id>] = the entry the row counts toward (it may be an entry dated another day),'
       || ' [tte ?<native id>] = entry not in the table, [untracked] = no entry'
+      || ' | tc summary = [direction] withheld number|name number|number (result, Ns)'
       || ' | tc [iPhone] = a call only the iPhone logged; [also on iPhone] = a carrier''s call the iPhone also logged, shown once'
       || ' | sc [matter: <matter>] = SyncoPaid matched exactly one matter on screen;'
       || ' [matter?: N candidates] = it matched N candidate matters'

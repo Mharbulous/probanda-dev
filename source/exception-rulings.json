@@ -358,5 +358,21 @@
         "content_sha256": "2941598acc172e7502490b828c57c0d6562422e90ae52394b2a70d72b5052fde"
       }
     ]
+  },
+  {
+    "store": "timecamping-data",
+    "hop": "none, splice.sql and day_save.sql call numbers",
+    "date": "2026-11-30",
+    "ruling": "Brahm, 2026-11-30, asked whether the 2 changed legacy query files of the Time Review call-number work may stand (splice.sql printing each call's direction and number, and day_save.sql adding a `call` row kind, each in source/ and plugins/billing/), chose: \"Rule they stand\".",
+    "problems": [
+      {
+        "message": "forbidden file type",
+        "content_sha256": "230eb1f5f0f6ff2a17f7e67330c6e1a7c72b0026cab52e4b7df17765bad86d16"
+      },
+      {
+        "message": "forbidden file type",
+        "content_sha256": "1910b88134edee4cbe2e33dbbf06ad73e0454588400f33755e4e9140dec55af5"
+      }
+    ]
   }
 ]
