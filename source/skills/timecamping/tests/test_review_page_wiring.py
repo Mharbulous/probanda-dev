@@ -56,6 +56,15 @@ class ReviewPage(unittest.TestCase):
             self.assertIn(text, page)
         self.assertNotIn("re-fetch the date", page)
 
+    def test_a_write_needs_exactly_one_entry(self):
+        page = section(TIMECAMPING, "The review page")
+        for text in ("A write needs exactly one entry", "If `entry_ids` is empty, send no `update_entry`",
+                     "more than one id, send no `update_entry`", "If it returns no row, send no `update_entry`"):
+            self.assertIn(text, page)
+
+    def test_each_resume_writes_a_new_entries_file(self):
+        self.assertIn("resume-entries-<YYYYMMDD-HHMMSS>.json", TIMECAMPING)
+
     def test_resume_passes_the_entries_file_not_the_entries(self):
         self.assertIn("`entries_file`", TIMECAMPING)
         self.assertIn("never `entries` as well", TIMECAMPING)
