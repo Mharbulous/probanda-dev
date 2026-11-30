@@ -54,7 +54,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 2,
@@ -103,7 +104,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 3,
@@ -145,7 +147,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "lapses_at": "2026-09-20T10:50",
@@ -200,7 +203,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": "2026-09-20T09:50",
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 5,
@@ -246,7 +250,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 6,
@@ -288,7 +293,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 7,
@@ -324,6 +330,7 @@
       "sources": [],
       "last_activity_at": null,
       "active_at": null,
+      "holder_device": null,
       "general": true
     },
     {
@@ -359,7 +366,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 9,
@@ -401,7 +409,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 10,
@@ -443,7 +452,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 11,
@@ -485,7 +495,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 13,
@@ -526,7 +537,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     },
     {
       "id": 14,
@@ -568,7 +580,8 @@
       "answers": [],
       "sources": [],
       "last_activity_at": null,
-      "active_at": null
+      "active_at": null,
+      "holder_device": null
     }
   ],
   "seeds": [
