@@ -2,6 +2,8 @@
 // evidence, stage a reviewer's blocks for the day, read the day back. Code decides every block's
 // flags and state (flags.ts); the reviewer states only the bases.
 
+import { existsSync } from "node:fs";
+import { win32 as pathWin32 } from "node:path";
 import { DataServerError, ValidationError } from "../errors.js";
 import type { KvCheck, KvWrite } from "../kv/backend.js";
 import { REVIEW_DATE_PREFIX, timePipelineApplyIf, timePipelineGet, timePipelineList } from "../time-pipeline/backend.js";
@@ -14,6 +16,7 @@ import { dayIsClear, recordTimecamp } from "./act.js";
 import { linesFromRows, readDayFromStore } from "./day-read.js";
 import { acceptEntry, normalizeEntry } from "./fingerprint.js";
 import { READING_PREFIX, shownCaptureIds } from "./page.js";
+import { checkScreensDir } from "./server.js";
 import { checkBillBasis, checkMatterBasis, decideFlags, MATTER_BASIS } from "./flags.js";
 import {
   BLOCK_PREFIX,
@@ -250,22 +253,26 @@ export function timeReviewStageDay(
  * (judged, with no flagged block) and the saved reading of each screenshot the page shows for the
  * day's blocks (shownCaptureIds), by capture id (null where none is saved). With `format` "lines"
  * the evidence is its sources and the day as lines (dayLines); a record with no legend takes the
- * store's, and is refused only when the store's read of the day does not pass its gate.
- * Writes nothing and opens no image. */
+ * store's, and is refused only when the store's read of the day does not pass its gate. Given the
+ * `syncopaid-screens` folder, it also lists the shown screenshots whose PNG is not in it, leaving
+ * out a capture whose saved reading has a `screenshot_state`. Writes nothing and opens no image. */
 export function timeReviewReadDay(
   dateIn: unknown,
   seams: ReviewDateSeams = {},
-  formatIn: unknown = "rows"
+  formatIn: unknown = "rows",
+  screensDirIn?: unknown
 ): {
   date: string;
   clear: boolean;
   evidence: DayEvidenceRecord | { sources: SourceStatus[]; lines: string[] } | null;
   blocks: BlockRecord[];
   readings: Record<string, unknown>;
+  missing_screenshots?: string[];
 } {
   const tool = "time_review__read_day";
   const date = checkDate(tool, dateIn);
   if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
+  const screens = checkScreensDir(screensDirIn, tool);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env);
   const blocks = items.map((item) => parseBlock(item.value));
@@ -279,7 +286,15 @@ export function timeReviewReadDay(
     }
   }
   const clear = dayIsClear(date, blocks, seams);
-  if (formatIn === "rows" || evidence === null) return { date, clear, evidence, blocks, readings };
+  const missing =
+    screens === null
+      ? {}
+      : {
+          missing_screenshots: Object.keys(readings).filter(
+            (id) => (readings[id] as { screenshot_state?: unknown } | null)?.screenshot_state === undefined && !existsSync(pathWin32.join(screens, `${id}.png`))
+          ),
+        };
+  if (formatIn === "rows" || evidence === null) return { date, clear, evidence, blocks, readings, ...missing };
   // A record saved before records kept a legend takes it from a fresh read of the day: splice.sql
   // prints the same two legend lines for every date, so a judged day, which cannot be saved again,
   // can still be re-checked.
@@ -287,7 +302,7 @@ export function timeReviewReadDay(
   if (!legend) {
     throw new ValidationError(`${tool}: the evidence saved for ${date} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
   }
-  return { date, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings };
+  return { date, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings, ...missing };
 }
 
 /** The legend of the day as the store reads it now, or undefined when its gate does not pass. */

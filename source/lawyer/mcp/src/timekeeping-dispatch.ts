@@ -69,7 +69,7 @@ const tools = [
   defineTool<{ date: string; token: string; blocks: unknown[] }>("time_review__stage_day", (args) =>
     timeReviewStageDay(args.date, args.token, args.blocks)
   ),
-  defineTool<{ date: string; format?: string }>("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format)),
+  defineTool<{ date: string; format?: string; screens_dir?: string }>("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir)),
   defineTool<{ screens_dir?: string; write_back?: boolean }>("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, undefined, args.write_back)),
   defineTool<Record<string, never>>("time_review__wait_click", () => waitClick()),
   defineTool<{ block: string; status: string; message?: string; entry?: unknown }>("time_review__record_timecamp", (args) =>

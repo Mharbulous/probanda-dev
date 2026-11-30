@@ -190,9 +190,52 @@ if (typeof document !== "undefined") {
       var to = Math.max(0, Math.min(shots.length - 1, at + delta));
       for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;
       var img = shots[to].querySelector("img[data-src]");
-      if (img && !img.getAttribute("src")) img.src = img.getAttribute("data-src");
+      if (img && !img.getAttribute("src")) {
+        img.addEventListener("error", function () {
+          missing(img);
+        });
+        img.src = img.getAttribute("data-src");
+      }
       var counter = card.querySelector(".shot-count");
       if (counter) counter.textContent = to + 1 + " of " + shots.length;
+    }
+
+    /** A screenshot that did not load: asks the listener again to learn why, hides the image and says
+     * so in plain words, with Try again. The saved reading under it stays. */
+    function missing(img) {
+      var box = img.parentNode;
+      var line = box.querySelector(".shot-missing");
+      if (!line) {
+        line = document.createElement("p");
+        line.className = "shot-missing none";
+        var retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "shot-retry";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", function () {
+          line.hidden = true;
+          retry.hidden = true;
+          img.hidden = false;
+          img.src = img.getAttribute("data-src");
+        });
+        box.appendChild(line);
+        box.appendChild(retry);
+      }
+      img.hidden = true;
+      var say = function (text) {
+        line.textContent = text;
+        line.hidden = false;
+        box.querySelector(".shot-retry").hidden = false;
+      };
+      fetch(img.getAttribute("data-src"))
+        .then(function (res) {
+          if (res.status === 404) say("This screenshot has not been unlocked on this computer. Ask Claude to unlock this day's screenshots, then click Try again.");
+          else if (res.status === 410) say("This page is out of date. Ask Claude for the page again.");
+          else say("The screenshot could not be loaded (status " + res.status + ").");
+        })
+        .catch(function () {
+          say("The page's server is not answering. Ask Claude for the page again.");
+        });
     }
 
     function matter() {

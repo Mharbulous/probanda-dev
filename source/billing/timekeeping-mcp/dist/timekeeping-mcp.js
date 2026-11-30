@@ -1,4 +1,4 @@
-// build-stamp: 76a6ea70ca9f
+// build-stamp: 0c16ac5aa81d
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15758,10 +15758,10 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__read_day",
-      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Writes nothing and opens no image.' + ROUTE2,
+      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. Writes nothing and opens no image.' + ROUTE2,
       inputSchema: {
         type: "object",
-        properties: { date: { type: "string" }, format: { type: "string", enum: ["rows", "lines"] } },
+        properties: { date: { type: "string" }, format: { type: "string", enum: ["rows", "lines"] }, screens_dir: { type: "string" } },
         required: ["date"],
         additionalProperties: false
       },
@@ -17706,6 +17706,10 @@ function timeReviewExportBlocks(fromIn, toIn, outPath, seams = {}) {
   return { path, days: days.length, blocks: days.reduce((n, d) => n + d.blocks.length, 0), sha256: valueSha256(text3) };
 }
 
+// src/time-review/tools.ts
+import { existsSync as existsSync11 } from "node:fs";
+import { win32 as pathWin322 } from "node:path";
+
 // src/time-review/day-read.ts
 import { existsSync as existsSync7, readFileSync as readFileSync5 } from "node:fs";
 import { join as join8 } from "node:path";
@@ -18114,13 +18118,13 @@ function phoneDigits(value) {
 }
 
 // src/time-review/templates/review.css.ts
-var review_css_default = ':root { --ink: #1d2733; --muted: #5b6776; --line: #d5dbe3; --bg: #f5f7fa; --card: #ffffff; --flag: #b3261e; --ok: #1e6b3a; --accent: #1f4e8c; }\n* { box-sizing: border-box; }\nbody { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }\nheader { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }\nheader h1 { font-size: 16px; margin: 0 12px 0 0; }\nheader label { color: var(--muted); font-size: 13px; }\nselect, button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }\nbutton { cursor: pointer; }\nbutton:hover { border-color: var(--accent); }\n#nav-note { color: var(--flag); font-size: 13px; }\nmain { max-width: 880px; margin: 16px auto; padding: 0 16px; }\n.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }\n.card[hidden], .shot[hidden] { display: none; }\n.top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; }\n.matter { font-weight: 600; font-size: 17px; }\n.state { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); }\n.state-flagged { color: var(--flag); border-color: var(--flag); }\n.state-auto_assigned, .state-approved { color: var(--ok); border-color: var(--ok); }\n.state-corrected { color: var(--accent); border-color: var(--accent); }\n.state-written_off { color: var(--muted); border-color: var(--muted); }\n.day-clear { font-size: 13px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }\n.day-clear.is-clear { color: var(--ok); border-color: var(--ok); }\n.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }\n.acts .act-approve { border-color: var(--ok); color: var(--ok); }\n.acts .act-writeoff-open { color: var(--muted); }\n.edit { display: grid; gap: 6px; max-width: 560px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }\n.edit[hidden] { display: none; }\n.edit label { font-size: 13px; color: var(--muted); }\n.edit input, .edit textarea, .edit select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }\n.edit .edit-buttons { display: flex; gap: 8px; }\n.review-text, .tc-text, .act-note { margin: 4px 0; font-size: 13px; color: var(--muted); }\n.tc-text.tc-saved { color: var(--ok); }\n.tc-text.tc-error, .act-note { color: var(--flag); }\n.times { color: var(--muted); }\n.desc { margin: 10px 0; white-space: pre-wrap; }\n.flags { margin: 0 0 10px; padding-left: 18px; color: var(--flag); }\nh2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 6px; }\n.rows { width: 100%; border-collapse: collapse; font-size: 13px; }\n.rows td, .rows th { text-align: left; vertical-align: top; padding: 4px 8px; border-top: 1px solid var(--line); }\n.rows th { width: 11em; font-weight: 600; color: var(--muted); }\n.shots { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }\n.shot img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }\n.shot .reading { font-size: 13px; margin-top: 6px; }\n.shot-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }\n.none { color: var(--muted); font-style: italic; }';
+var review_css_default = ':root { --ink: #1d2733; --muted: #5b6776; --line: #d5dbe3; --bg: #f5f7fa; --card: #ffffff; --flag: #b3261e; --ok: #1e6b3a; --accent: #1f4e8c; }\n* { box-sizing: border-box; }\nbody { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }\nheader { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }\nheader h1 { font-size: 16px; margin: 0 12px 0 0; }\nheader label { color: var(--muted); font-size: 13px; }\nselect, button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }\nbutton { cursor: pointer; }\nbutton:hover { border-color: var(--accent); }\n#nav-note { color: var(--flag); font-size: 13px; }\nmain { max-width: 880px; margin: 16px auto; padding: 0 16px; }\n.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }\n.card[hidden], .shot[hidden] { display: none; }\n.top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: baseline; justify-content: space-between; }\n.matter { font-weight: 600; font-size: 17px; }\n.state { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); }\n.state-flagged { color: var(--flag); border-color: var(--flag); }\n.state-auto_assigned, .state-approved { color: var(--ok); border-color: var(--ok); }\n.state-corrected { color: var(--accent); border-color: var(--accent); }\n.state-written_off { color: var(--muted); border-color: var(--muted); }\n.day-clear { font-size: 13px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); }\n.day-clear.is-clear { color: var(--ok); border-color: var(--ok); }\n.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }\n.acts .act-approve { border-color: var(--ok); color: var(--ok); }\n.acts .act-writeoff-open { color: var(--muted); }\n.edit { display: grid; gap: 6px; max-width: 560px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }\n.edit[hidden] { display: none; }\n.edit label { font-size: 13px; color: var(--muted); }\n.edit input, .edit textarea, .edit select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }\n.edit .edit-buttons { display: flex; gap: 8px; }\n.review-text, .tc-text, .act-note { margin: 4px 0; font-size: 13px; color: var(--muted); }\n.tc-text.tc-saved { color: var(--ok); }\n.tc-text.tc-error, .act-note { color: var(--flag); }\n.times { color: var(--muted); }\n.desc { margin: 10px 0; white-space: pre-wrap; }\n.flags { margin: 0 0 10px; padding-left: 18px; color: var(--flag); }\nh2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 16px 0 6px; }\n.rows { width: 100%; border-collapse: collapse; font-size: 13px; }\n.rows td, .rows th { text-align: left; vertical-align: top; padding: 4px 8px; border-top: 1px solid var(--line); }\n.rows th { width: 11em; font-weight: 600; color: var(--muted); }\n.shots { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }\n.shot img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }\n.shot .reading { font-size: 13px; margin-top: 6px; }\n.shot-retry[hidden], .shot-missing[hidden] { display: none; }\n.shot-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }\n.none { color: var(--muted); font-style: italic; }';
 
 // src/time-review/templates/review.html.ts
 var review_html_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Time review</title>\n<style>\n{{CSS}}\n</style>\n</head>\n<body>\n<header>\n<h1>Time review</h1>\n<label for="date-picker">Date</label>\n<select id="date-picker">{{DATES}}</select>\n<label for="matter-filter">Matter</label>\n<select id="matter-filter">{{MATTERS}}</select>\n<button id="prev" type="button">Previous</button>\n<button id="next" type="button">Next</button>\n<button id="next-flagged" type="button">Next flagged</button>\n<span id="day-clear" class="day-clear" role="status"></span>\n<span id="nav-note" role="status"></span>\n</header>\n<main id="cards">\n{{EMPTY}}\n</main>\n<script type="application/json" id="review-index">{{INDEX}}</script>\n<script type="application/json" id="review-clear">{{CLEAR}}</script>\n<script>\n{{JS}}\n</script>\n</body>\n</html>';
 
 // src/time-review/templates/review.js.ts
-var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the blocks of the\n// page\'s index, asks the listener for a day\'s cards the first time it shows that day, filters them,\n// swaps screenshots (asking for each file only when its slide shows), and posts the Approve, Correct,\n// Write off, Split, Merge and Undo clicks to the page\'s own listener, which saves them to the blocks.\n// It draws nothing from a model. nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var byId = {};\n    items.forEach(function (item) {\n      byId[item.id] = item;\n    });\n    var cards = {};\n    var days = {};\n    var main = document.getElementById("cards");\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n    var asked = 0;\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    function showClear() {\n      var date = current === null ? picker.value : byId[current].date;\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    /** Resolves once the cards of `date` are on the page, asking the listener the first time only. */\n    function loadDay(date) {\n      if (!days[date]) {\n        days[date] = fetch(base + "day/" + encodeURIComponent(date))\n          .then(function (res) {\n            if (!res.ok) throw new Error("day " + res.status);\n            return res.json();\n          })\n          .then(function (day) {\n            day.cards.forEach(function (c) {\n              var holder = document.createElement("template");\n              holder.innerHTML = c.html;\n              var card = holder.content.firstElementChild;\n              main.appendChild(card);\n              cards[c.id] = card;\n              wire(card, c.id);\n            });\n          })\n          .catch(function (err) {\n            delete days[date];\n            throw err;\n          });\n      }\n      return days[date];\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      asked += 1;\n      var mine = asked;\n      var date = byId[id].date;\n      if (picker.value !== date) picker.value = date;\n      note.textContent = cards[id] ? "" : "Loading the day\u2026";\n      loadDay(date).then(\n        function () {\n          // A later step wins: a slow day does not jump the page back.\n          if (mine !== asked) return;\n          if (!cards[id]) {\n            note.textContent = "This block is no longer on the page. Reload the page.";\n            return;\n          }\n          note.textContent = "";\n          if (current !== null && cards[current]) cards[current].hidden = true;\n          current = id;\n          cards[id].hidden = false;\n          slide(cards[id], 0);\n          showClear();\n          window.scrollTo(0, 0);\n        },\n        function () {\n          if (mine === asked) note.textContent = "The day could not be loaded. Is the session still open?";\n        }\n      );\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id + "?m=" + encodeURIComponent(matter());\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      if (document.hidden) return;\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    /** Shows the slide `delta` from the one shown, and only then asks for its screenshot. */\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var img = shots[to].querySelector("img[data-src]");\n      if (img && !img.getAttribute("src")) img.src = img.getAttribute("data-src");\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || byId[current].matter === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    /** The click\'s body, with `remember: true` added when the card\'s Remember box is ticked. */\n    function withRemember(card, body) {\n      var box = find(card, "f-remember");\n      if (box && box.checked) body.remember = true;\n      return body;\n    }\n\n    /** Connects one card\'s buttons, when its day arrives. */\n    function wire(card, id) {\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      var prevShot = find(card, "shot-prev");\n      var nextShot = find(card, "shot-next");\n      if (prevShot) {\n        prevShot.addEventListener("click", function () {\n          slide(card, -1);\n        });\n      }\n      if (nextShot) {\n        nextShot.addEventListener("click", function () {\n          slide(card, 1);\n        });\n      }\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, withRemember(card, { act: "approve", block: id }), function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          withRemember(card, {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          }),\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    }\n\n    // The fragment is the block id, then "?m=" and the matter filter a click\'s reload carries over.\n    var wanted = location.hash.replace(/^#/, "").split("?m=").map(decodeURIComponent);\n    filter.value = wanted[1] || "";\n    if (filter.selectedIndex < 0) filter.value = "";\n    if (items.length > 0) show(byId[wanted[0]] ? wanted[0] : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
+var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the blocks of the\n// page\'s index, asks the listener for a day\'s cards the first time it shows that day, filters them,\n// swaps screenshots (asking for each file only when its slide shows), and posts the Approve, Correct,\n// Write off, Split, Merge and Undo clicks to the page\'s own listener, which saves them to the blocks.\n// It draws nothing from a model. nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var byId = {};\n    items.forEach(function (item) {\n      byId[item.id] = item;\n    });\n    var cards = {};\n    var days = {};\n    var main = document.getElementById("cards");\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n    var asked = 0;\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    function showClear() {\n      var date = current === null ? picker.value : byId[current].date;\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    /** Resolves once the cards of `date` are on the page, asking the listener the first time only. */\n    function loadDay(date) {\n      if (!days[date]) {\n        days[date] = fetch(base + "day/" + encodeURIComponent(date))\n          .then(function (res) {\n            if (!res.ok) throw new Error("day " + res.status);\n            return res.json();\n          })\n          .then(function (day) {\n            day.cards.forEach(function (c) {\n              var holder = document.createElement("template");\n              holder.innerHTML = c.html;\n              var card = holder.content.firstElementChild;\n              main.appendChild(card);\n              cards[c.id] = card;\n              wire(card, c.id);\n            });\n          })\n          .catch(function (err) {\n            delete days[date];\n            throw err;\n          });\n      }\n      return days[date];\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      asked += 1;\n      var mine = asked;\n      var date = byId[id].date;\n      if (picker.value !== date) picker.value = date;\n      note.textContent = cards[id] ? "" : "Loading the day\u2026";\n      loadDay(date).then(\n        function () {\n          // A later step wins: a slow day does not jump the page back.\n          if (mine !== asked) return;\n          if (!cards[id]) {\n            note.textContent = "This block is no longer on the page. Reload the page.";\n            return;\n          }\n          note.textContent = "";\n          if (current !== null && cards[current]) cards[current].hidden = true;\n          current = id;\n          cards[id].hidden = false;\n          slide(cards[id], 0);\n          showClear();\n          window.scrollTo(0, 0);\n        },\n        function () {\n          if (mine === asked) note.textContent = "The day could not be loaded. Is the session still open?";\n        }\n      );\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id + "?m=" + encodeURIComponent(matter());\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      if (document.hidden) return;\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    /** Shows the slide `delta` from the one shown, and only then asks for its screenshot. */\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var img = shots[to].querySelector("img[data-src]");\n      if (img && !img.getAttribute("src")) {\n        img.addEventListener("error", function () {\n          missing(img);\n        });\n        img.src = img.getAttribute("data-src");\n      }\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    /** A screenshot that did not load: asks the listener again to learn why, hides the image and says\n     * so in plain words, with Try again. The saved reading under it stays. */\n    function missing(img) {\n      var box = img.parentNode;\n      var line = box.querySelector(".shot-missing");\n      if (!line) {\n        line = document.createElement("p");\n        line.className = "shot-missing none";\n        var retry = document.createElement("button");\n        retry.type = "button";\n        retry.className = "shot-retry";\n        retry.textContent = "Try again";\n        retry.addEventListener("click", function () {\n          line.hidden = true;\n          retry.hidden = true;\n          img.hidden = false;\n          img.src = img.getAttribute("data-src");\n        });\n        box.appendChild(line);\n        box.appendChild(retry);\n      }\n      img.hidden = true;\n      var say = function (text) {\n        line.textContent = text;\n        line.hidden = false;\n        box.querySelector(".shot-retry").hidden = false;\n      };\n      fetch(img.getAttribute("data-src"))\n        .then(function (res) {\n          if (res.status === 404) say("This screenshot has not been unlocked on this computer. Ask Claude to unlock this day\'s screenshots, then click Try again.");\n          else if (res.status === 410) say("This page is out of date. Ask Claude for the page again.");\n          else say("The screenshot could not be loaded (status " + res.status + ").");\n        })\n        .catch(function () {\n          say("The page\'s server is not answering. Ask Claude for the page again.");\n        });\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || byId[current].matter === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    /** The click\'s body, with `remember: true` added when the card\'s Remember box is ticked. */\n    function withRemember(card, body) {\n      var box = find(card, "f-remember");\n      if (box && box.checked) body.remember = true;\n      return body;\n    }\n\n    /** Connects one card\'s buttons, when its day arrives. */\n    function wire(card, id) {\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      var prevShot = find(card, "shot-prev");\n      var nextShot = find(card, "shot-next");\n      if (prevShot) {\n        prevShot.addEventListener("click", function () {\n          slide(card, -1);\n        });\n      }\n      if (nextShot) {\n        nextShot.addEventListener("click", function () {\n          slide(card, 1);\n        });\n      }\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, withRemember(card, { act: "approve", block: id }), function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          withRemember(card, {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          }),\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    }\n\n    // The fragment is the block id, then "?m=" and the matter filter a click\'s reload carries over.\n    var wanted = location.hash.replace(/^#/, "").split("?m=").map(decodeURIComponent);\n    filter.value = wanted[1] || "";\n    if (filter.selectedIndex < 0) filter.value = "";\n    if (items.length > 0) show(byId[wanted[0]] ? wanted[0] : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
 
 // src/time-review/page.ts
 var SHOT_SOURCE2 = "syncopaid_captures";
@@ -18310,12 +18314,12 @@ function cardHtml(block, parts) {
     );
   }
   const slideshow = shots.length === 0 ? "" : `<h2>Screenshots</h2><div class="shots"><div class="shot-bar"><button type="button" class="shot-prev">&larr;</button><span class="shot-count"></span><button type="button" class="shot-next">&rarr;</button>${block.state === "merged" || block.state === "split" ? "" : `<button type="button" class="act-split">Split here</button>`}</div>${shots.join("")}</div>`;
-  const evidence = rows.length === 0 && shots.length === 0 ? `<p class="none">No evidence is cited for this block.</p>` : rows.join("");
+  const evidence = rows.length > 0 ? `<h2>Evidence</h2>${rows.join("")}` : shots.length === 0 ? `<h2>Evidence</h2><p class="none">No evidence is cited for this block.</p>` : "";
   const flags = block.flags.length === 0 ? "" : `<ul class="flags">${block.flags.map((f) => `<li>${escapeHtml(label(f))}</li>`).join("")}</ul>`;
   const duration3 = minutes === null ? "" : ` (${minutes} min)`;
   const links = block.links.length === 0 ? "" : `<p class="times">${block.links.map((l) => `${escapeHtml(label(l.role))} ${escapeHtml(l.block)}`).join("; ")}</p>`;
   const tc = timecampLine(block);
-  return `<article class="card" data-id="${escapeHtml(block.id)}" data-date="${escapeHtml(block.date)}" data-matter="${escapeHtml(block.matter)}" hidden><div class="top"><span class="matter">${escapeHtml(block.matter)}</span><span class="state state-${escapeHtml(block.state)}">${escapeHtml(label(block.state))}</span></div><div class="times">${escapeHtml(block.date)} ${escapeHtml(block.start)} to ${escapeHtml(block.end)}${duration3}</div><p class="desc">${escapeHtml(block.description)}</p>${flags}${links}` + actionsHtml(block, matters, undoable(block, parts.blocks), soleCallNumber(block, day2, parts.liveCalls)) + `<p class="review-text">${escapeHtml(reviewText(block))}</p><p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p><h2>Evidence</h2>${evidence}${slideshow}</article>`;
+  return `<article class="card" data-id="${escapeHtml(block.id)}" data-date="${escapeHtml(block.date)}" data-matter="${escapeHtml(block.matter)}" hidden><div class="top"><span class="matter">${escapeHtml(block.matter)}</span><span class="state state-${escapeHtml(block.state)}">${escapeHtml(label(block.state))}</span></div><div class="times">${escapeHtml(block.date)} ${escapeHtml(block.start)} to ${escapeHtml(block.end)}${duration3}</div><p class="desc">${escapeHtml(block.description)}</p>${flags}${links}` + actionsHtml(block, matters, undoable(block, parts.blocks), soleCallNumber(block, day2, parts.liveCalls)) + `<p class="review-text">${escapeHtml(reviewText(block))}</p><p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p>${slideshow}${evidence}</article>`;
 }
 function undoable(block, all) {
   if (block.state === "merged" || block.state === "split") return true;
@@ -18357,582 +18361,13 @@ function renderDayCards(date3, blocks, day2, readings, imgBase, liveCalls) {
   return blocks.filter((b) => b.date === date3).map((b) => ({ id: b.id, html: cardHtml(b, parts) }));
 }
 
-// src/time-review/tools.ts
-var DATE3 = /^\d{4}-\d{2}-\d{2}$/;
-var BLOCK_ID = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
-var MAX_BLOCKS = 999;
-var STAGE_ATTEMPTS = 5;
-function checkDate3(tool, date3) {
-  if (typeof date3 !== "string" || !DATE3.test(date3) || Number.isNaN(Date.parse(`${date3}T00:00:00Z`))) {
-    throw new ValidationError(`${tool}: ${JSON.stringify(date3)} is not a date as YYYY-MM-DD`);
-  }
-  return date3;
-}
-function isObject2(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-function checkSource(label2, value) {
-  if (typeof value !== "string" || !GATE_SOURCES.includes(value)) {
-    throw new ValidationError(`${label2}: source must be one of ${GATE_SOURCES.join(", ")}`);
-  }
-  return value;
-}
-function nonEmpty(label2, field, value) {
-  if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${label2}: ${field} must be a non-empty string`);
-  return value;
-}
-function timeReviewSaveEvidence(dateIn, sourcesIn, rowsIn, seams = {}) {
-  const tool = "time_review__save_evidence";
-  const date3 = checkDate3(tool, dateIn);
-  if (sourcesIn === void 0 !== (rowsIn === void 0)) {
-    throw new ValidationError(`${tool}: pass both sources and rows, or neither to have the day read from the store`);
-  }
-  let sources;
-  let rows;
-  let legend;
-  if (sourcesIn === void 0) {
-    const judgedFirst = reviewDateJudgment(date3, seams);
-    if (judgedFirst) return { status: "judged", date: date3, ...judgedFirst };
-    const read2 = readDayFromStore(date3, envOf(seams));
-    if (read2.gate === "violation") return { status: "gate_violation", date: date3, missing: read2.missing };
-    ({ sources, rows, legend } = read2);
-  } else {
-    ({ sources, rows } = checkInline(tool, sourcesIn, rowsIn));
-  }
-  const judged = reviewDateJudgment(date3, seams);
-  if (judged) return { status: "judged", date: date3, ...judged };
-  const record2 = { kind: "day_evidence", date: date3, saved_at: nowOf(seams).toISOString(), sources, rows, ...legend && { legend } };
-  const sha256 = putRecord(tool, dayEvidenceKey(date3), record2, seams);
-  const short = sourcesShort(record2);
-  const saved = { status: "saved", date: date3, sha256, complete: short.length === 0, short, rows: rows.length };
-  if (!legend) return saved;
-  const header = /\| lines (\d+) \| chars (\d+)$/.exec(dayLines(record2, legend, seams)[0]);
-  return { ...saved, lines: Number(header[1]), chars: Number(header[2]) };
-}
-function dayLines(record2, legend, seams) {
-  const read2 = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
-  return linesFromRows(record2.date, legend, record2.rows, read2);
-}
-function checkInline(tool, sourcesIn, rowsIn) {
-  if (!Array.isArray(sourcesIn)) throw new ValidationError(`${tool}: sources must be a list of {source, status}`);
-  if (!Array.isArray(rowsIn)) throw new ValidationError(`${tool}: rows must be a list of evidence rows`);
-  const sources = [];
-  sourcesIn.forEach((entry, i) => {
-    const label2 = `${tool} sources[${i}]`;
-    if (!isObject2(entry)) throw new ValidationError(`${label2} must be {source, status}`);
-    const source = checkSource(label2, entry.source);
-    if (sources.some((s) => s.source === source)) throw new ValidationError(`${label2}: ${source} is listed twice`);
-    sources.push({ source, status: nonEmpty(label2, "status", entry.status) });
-  });
-  const rows = rowsIn.map((row, i) => {
-    const label2 = `${tool} rows[${i}]`;
-    if (!isObject2(row)) throw new ValidationError(`${label2} must be an object naming its source`);
-    const source = checkSource(label2, row.source);
-    if (!sources.some((s) => s.source === source)) {
-      throw new ValidationError(`${label2}: ${source} has a row but is not listed in sources`);
-    }
-    return { ...row, source };
-  });
-  return { sources, rows };
-}
-var BLOCK_FIELDS = ["start", "end", "matter", "description", "matter_basis", "bill_basis", "evidence"];
-function checkBlock(tool, index, raw) {
-  const label2 = `${tool} blocks[${index}]`;
-  if (!isObject2(raw)) throw new ValidationError(`${label2} must be an object`);
-  for (const field of Object.keys(raw)) {
-    if (!BLOCK_FIELDS.includes(field)) {
-      const why = field === "flags" || field === "state" ? "code sets flags and state from the bases" : "not a block field";
-      throw new ValidationError(`${label2}: ${field} is ${why}; allowed: ${BLOCK_FIELDS.join(", ")}`);
-    }
-  }
-  const matter_basis = checkMatterBasis(label2, raw.matter_basis);
-  const bill_basis = checkBillBasis(label2, raw.bill_basis);
-  if (!Array.isArray(raw.evidence)) throw new ValidationError(`${label2}: evidence must be a list of {source, ref}`);
-  const evidence = raw.evidence.map((entry, i) => {
-    const elabel = `${label2} evidence[${i}]`;
-    if (!isObject2(entry)) throw new ValidationError(`${elabel} must be {source, ref}`);
-    return { source: checkSource(elabel, entry.source), ref: nonEmpty(elabel, "ref", entry.ref) };
-  });
-  if (!MATTER_BASIS[matter_basis] && evidence.length === 0) {
-    throw new ValidationError(
-      `${label2}: matter_basis ${matter_basis} says the evidence carries the matter, so evidence must list at least one {source, ref}; state no_evidence if there is none`
-    );
-  }
-  return {
-    start: nonEmpty(label2, "start", raw.start),
-    end: nonEmpty(label2, "end", raw.end),
-    matter: blockMatter(label2, nonEmpty(label2, "matter", raw.matter)),
-    description: nonEmpty(label2, "description", raw.description),
-    matter_basis,
-    bill_basis,
-    ...decideFlags(matter_basis, bill_basis),
-    evidence
-  };
-}
-function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
-  const tool = "time_review__stage_day";
-  const date3 = checkDate3(tool, dateIn);
-  if (typeof token !== "string" || token === "") throw new ValidationError(`${tool}: token must be the claim token review_date__claim gave`);
-  if (!Array.isArray(blocksIn)) throw new ValidationError(`${tool}: blocks must be a list`);
-  if (blocksIn.length > MAX_BLOCKS) throw new ValidationError(`${tool}: at most ${MAX_BLOCKS} blocks a day`);
-  const checked = blocksIn.map((raw, i) => checkBlock(tool, i, raw));
-  const env = envOf(seams);
-  for (let attempt = 0; attempt < STAGE_ATTEMPTS; attempt += 1) {
-    const gate = reviewDateStageGate(date3, token, seams);
-    if (!gate.ok) {
-      const { ok: _ok, record_sha256: _sha, ...refusal } = gate;
-      return { ...refusal, date: date3 };
-    }
-    const read2 = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), env);
-    if (read2.value === null) return { status: "evidence_missing", date: date3 };
-    const short = sourcesShort(JSON.parse(read2.value));
-    if (short.length > 0) return { status: "evidence_short", date: date3, short };
-    const staged_at = nowOf(seams).toISOString();
-    const written = checked.map((fields, i) => ({
-      kind: "block",
-      id: blockId(date3, i),
-      date: date3,
-      ...fields,
-      links: [],
-      staged_at
-    }));
-    const keep2 = new Set(written.map((b) => blockKey(b.id)));
-    const existing = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
-    const checks = [
-      { namespace: NAMESPACE, key: REVIEW_DATE_PREFIX + date3, ...gate.record_sha256 === null ? { expect_absent: true } : { expect_sha256: gate.record_sha256 } },
-      { namespace: NAMESPACE, key: dayEvidenceKey(date3), expect_sha256: read2.sha256 },
-      // A block written meanwhile by another call to this tool is a change this call did not read.
-      ...existing.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 }))
-    ];
-    const writes = [
-      ...written.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
-      ...existing.filter((item) => !keep2.has(item.key)).map((item) => ({ op: "delete", namespace: NAMESPACE, key: item.key }))
-    ];
-    if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
-    return { status: "staged", date: date3, blocks: written.map((b) => ({ id: b.id, state: b.state, flags: b.flags })) };
-  }
-  throw new DataServerError(`${tool}: ${date3} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
-}
-function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows") {
-  const tool = "time_review__read_day";
-  const date3 = checkDate3(tool, dateIn);
-  if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
-  const env = envOf(seams);
-  const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env);
-  const blocks = items.map((item) => parseBlock(item.value));
-  const evidence = readDayEvidence(date3, seams);
-  const readings = {};
-  for (const block of blocks) {
-    for (const id of shownCaptureIds(block, evidence)) {
-      if (id in readings) continue;
-      const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
-      readings[id] = value === null ? null : JSON.parse(value);
-    }
-  }
-  const clear = dayIsClear(date3, blocks, seams);
-  if (formatIn === "rows" || evidence === null) return { date: date3, clear, evidence, blocks, readings };
-  const legend = evidence.legend ?? legendFromStore(date3, env);
-  if (!legend) {
-    throw new ValidationError(`${tool}: the evidence saved for ${date3} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
-  }
-  return { date: date3, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings };
-}
-function legendFromStore(date3, env) {
-  const read2 = readDayFromStore(date3, env);
-  return read2.gate === "passed" ? read2.legend : void 0;
-}
-function timeReviewRecordTimecamp(blockIn, statusIn, messageIn, seams = {}, entryIn) {
-  const tool = "time_review__record_timecamp";
-  if (typeof blockIn !== "string" || !BLOCK_ID.test(blockIn)) throw new ValidationError(`${tool}: block must be a block id as YYYY-MM-DD:nnn`);
-  if (typeof statusIn !== "string") throw new ValidationError(`${tool}: status must be text`);
-  if (messageIn !== void 0 && typeof messageIn !== "string") throw new ValidationError(`${tool}: message must be text`);
-  try {
-    if (entryIn !== void 0) normalizeEntry(`${tool} entry`, entryIn);
-    const saved = recordTimecamp(blockIn, statusIn, messageIn, seams);
-    if (entryIn !== void 0 && (statusIn === "saved" || statusIn === "unchanged")) acceptEntry(blockIn.slice(0, 10), entryIn, seams);
-    return { block: blockIn, timecamp: saved.timecamp };
-  } catch (err) {
-    if (err instanceof ValidationError) throw new ValidationError(`${tool}: ${err.message}`);
-    throw err;
-  }
-}
-
-// src/time-review/recheck.ts
-var DAY_RECHECK_PREFIX = "day_recheck:";
-var ATTEMPTS3 = 5;
-var DATE4 = /^\d{4}-\d{2}-\d{2}$/;
-var MAX_BLOCKS2 = 999;
-var recheckKey = (id) => DAY_RECHECK_PREFIX + id;
-var live = (b) => b.state !== "merged" && b.state !== "split";
-function differences(stored, fresh) {
-  const used = /* @__PURE__ */ new Set();
-  const differing = [];
-  for (const block of stored.filter(live)) {
-    const sameTimes = fresh.findIndex((f) => f.start === block.start && f.end === block.end);
-    if (sameTimes >= 0) {
-      used.add(sameTimes);
-      if (fresh[sameTimes].matter !== block.matter) differing.push({ block: block.id, reasons: ["matter_differs"] });
-    } else {
-      differing.push({ block: block.id, reasons: ["times_differ"] });
-    }
-  }
-  const unmatched = fresh.map((_, i) => i).filter((i) => !used.has(i));
-  return { differing, unmatched };
-}
-function timeReviewRecheckDay(dateIn, blocksIn, seams = {}) {
-  const tool = "time_review__recheck_day";
-  if (typeof dateIn !== "string" || !DATE4.test(dateIn) || Number.isNaN(Date.parse(`${dateIn}T00:00:00Z`))) {
-    throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
-  }
-  const date3 = dateIn;
-  if (!Array.isArray(blocksIn)) throw new ValidationError(`${tool}: blocks must be a list`);
-  if (blocksIn.length > MAX_BLOCKS2) throw new ValidationError(`${tool}: at most ${MAX_BLOCKS2} blocks a day`);
-  const fresh = blocksIn.map((raw, i) => checkBlock(tool, i, raw));
-  const env = envOf(seams);
-  for (let attempt = 0; attempt < ATTEMPTS3; attempt += 1) {
-    if (!reviewDateJudgment(date3, seams)) return { status: "not_judged", date: date3 };
-    const evidence = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), env);
-    if (evidence.value === null) return { status: "evidence_missing", date: date3 };
-    const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
-    if (listed.length === 0) return { status: "no_blocks", date: date3 };
-    const stored = listed.map((item) => parseBlock(item.value));
-    const record2 = timePipelineGet(NAMESPACE, REVIEW_DATE_PREFIX + date3, env);
-    const { differing, unmatched } = differences(stored, fresh);
-    const priorRechecks = timePipelineList(NAMESPACE, `${DAY_RECHECK_PREFIX}${date3}:`, env).items;
-    const next = Math.max(0, ...priorRechecks.map((item) => Number(item.key.slice(-3)) || 0)) + 1;
-    const id = `${date3}:${String(next).padStart(3, "0")}`;
-    const now = nowOf(seams).toISOString();
-    const saved = { kind: "day_recheck", id, date: date3, rechecked_at: now, blocks: fresh, differences: differing, unmatched };
-    const writes = [{ op: "set", namespace: NAMESPACE, key: recheckKey(id), value: JSON.stringify(saved) }];
-    const flagged = [];
-    const after = new Map(stored.map((b) => [b.id, b]));
-    for (const diff of differing) {
-      const block = { ...after.get(diff.block) };
-      if (block.review) {
-        block.superseded_review = block.review;
-        delete block.review;
-        delete block.timecamp;
-      }
-      block.state = "flagged";
-      for (const reason of diff.reasons) {
-        const flag = `recheck:${reason}`;
-        if (!block.flags.includes(flag)) block.flags = [...block.flags, flag];
-      }
-      after.set(block.id, block);
-      flagged.push(block.id);
-      writes.push({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) });
-    }
-    const checks = [
-      { namespace: NAMESPACE, key: REVIEW_DATE_PREFIX + date3, expect_sha256: record2.sha256 },
-      { namespace: NAMESPACE, key: dayEvidenceKey(date3), expect_sha256: evidence.sha256 },
-      ...listed.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
-      { namespace: NAMESPACE, key: recheckKey(id), expect_absent: true },
-      ...priorRechecks.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 }))
-    ];
-    if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
-    const clear = dayIsClear(date3, [...after.values()], seams);
-    if (differing.length === 0) return { status: "agreed", date: date3, recheck: id, unmatched, clear };
-    return { status: "differs", date: date3, recheck: id, differing, flagged, unmatched, clear };
-  }
-  throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS3} times while this call was comparing; nothing was written. Try again`, "contended");
-}
-
-// src/time-review/restructure.ts
-var ROLE_SPLIT_FROM = "split_from";
-var ROLE_MERGED_INTO = "merged_into";
-var FLAG_REDRAFT = "split:redraft_pending";
-var FLAG_MERGED = "merge:new_block";
-var ATTEMPTS4 = 5;
-var SHOT = "syncopaid_captures";
-var ID_FIELDS2 = ["id", "native_id", "capture_id", "entry_id"];
-var TIME_FIELDS = ["captured_at", "native_id", "id"];
-var MAX_MERGE = 20;
-var MAX_TEXT2 = 2e3;
-var MAX_SHORT2 = 200;
-var CLOCK = /^(\d{1,2}):(\d{2})$/;
-var BLOCK_ID2 = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
-var RESTRUCTURED = ["merged", "split"];
-var isRestructured = (b) => RESTRUCTURED.includes(b.state);
-var linkTo = (b, role) => b.links.find((l) => l.role === role)?.block;
-function checkId(label2, value) {
-  if (typeof value !== "string" || !BLOCK_ID2.test(value)) throw new ValidationError(`${label2} must be a block id as YYYY-MM-DD:nnn`);
-  return value;
-}
-function unique(list) {
-  return [...new Set(list)];
-}
-function commit(tool, date3, seams, plan) {
-  const env = envOf(seams);
-  for (let attempt = 0; attempt < ATTEMPTS4; attempt += 1) {
-    const items = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
-    const blocks = items.map((item) => parseBlock(item.value));
-    const { save, remove: remove2, result } = plan(blocks);
-    const known = new Set(blocks.map((b) => b.id));
-    const checks = [
-      ...items.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
-      ...save.filter((b) => !known.has(b.id)).map((b) => ({ namespace: NAMESPACE, key: blockKey(b.id), expect_absent: true }))
-    ];
-    const writes = [
-      ...save.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
-      ...remove2.map((id) => ({ op: "delete", namespace: NAMESPACE, key: blockKey(id) }))
-    ];
-    if (!("stale" in timePipelineApplyIf(checks, writes, env))) return result;
-  }
-  throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS4} times while this call was saving; nothing was written. Try again`, "contended");
-}
-function find(blocks, id) {
-  const found = blocks.find((b) => b.id === id);
-  if (!found) throw new ValidationError(`${id} is not a block`);
-  return found;
-}
-function refuseIssued(b) {
-  if (b.issued) {
-    throw new ValidationError(
-      `The time in block ${b.id} is on issued invoice ${b.issued.invoice_number}, so it is final. Record a later correction as an adjustment`
-    );
-  }
-}
-function nextIndex(blocks) {
-  return blocks.reduce((most, b) => Math.max(most, Number(b.id.slice(11))), 0);
-}
-function clockMinutes(text3) {
-  const m = CLOCK.exec(text3);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-}
-function sortValue(text3) {
-  const clock = clockMinutes(text3);
-  if (clock !== null) return clock;
-  const instant = Date.parse(text3);
-  return Number.isFinite(instant) ? instant : Number.POSITIVE_INFINITY;
-}
-function byStart(a, b) {
-  const diff = sortValue(a.start) - sortValue(b.start);
-  if (diff !== 0 && Number.isFinite(diff)) return diff;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-var clockText = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-function shotRow(day2, ref) {
-  if (!day2) return null;
-  if (/^\d+$/.test(ref)) {
-    const at = day2.rows[Number(ref)];
-    if (at && at.source === SHOT) return at;
-  }
-  return day2.rows.find((r) => r.source === SHOT && ID_FIELDS2.some((f) => r[f] !== void 0 && String(r[f]) === ref)) ?? null;
-}
-function shotInstant(day2, ref) {
-  const row = shotRow(day2, ref);
-  const candidates = [...row ? TIME_FIELDS.map((f) => row[f]) : [], ref];
-  for (const c of candidates) {
-    if (typeof c !== "string") continue;
-    const ms = Date.parse(c);
-    if (Number.isFinite(ms)) return { date: new Date(ms), text: c };
-  }
-  return null;
-}
-var shotName = (day2, ref) => {
-  const row = shotRow(day2, ref);
-  return row && typeof row.capture_id === "string" && row.capture_id !== "" ? row.capture_id : ref;
-};
-function splitBlock(idIn, captureIn, seams = {}) {
-  const id = checkId("The block", idIn);
-  if (typeof captureIn !== "string" || captureIn.trim() === "" || captureIn.length > MAX_SHORT2) {
-    throw new ValidationError("A split needs the screenshot to split at");
-  }
-  const capture = captureIn.trim();
-  const date3 = id.slice(0, 10);
-  const day2 = readDayEvidence(date3, seams);
-  const at = nowOf(seams).toISOString();
-  return commit("split", date3, seams, (blocks) => {
-    const b = find(blocks, id);
-    refuseIssued(b);
-    if (isRestructured(b)) throw new ValidationError(`Block ${id} is already ${b.state}; undo that first`);
-    if (b.state === "written_off") throw new ValidationError(`Block ${id} is written off and cannot be split`);
-    const cited = b.evidence.filter((e) => e.source === SHOT);
-    const chosen = cited.find((e) => e.ref === capture || shotName(day2, e.ref) === capture);
-    if (!chosen) throw new ValidationError(`Block ${id} does not cite a screenshot ${capture}`);
-    const when = shotInstant(day2, chosen.ref);
-    if (!when) throw new ValidationError(`The saved evidence does not say when screenshot ${capture} was taken`);
-    const startClock = clockMinutes(b.start);
-    const endClock = clockMinutes(b.end);
-    let cutText;
-    let before;
-    if (startClock !== null && endClock !== null) {
-      const cut = when.date.getHours() * 60 + when.date.getMinutes();
-      if (!(cut > startClock && cut < endClock)) throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
-      cutText = clockText(when.date);
-      before = (d) => d.getHours() * 60 + d.getMinutes() < cut;
-    } else {
-      const s = Date.parse(b.start);
-      const e = Date.parse(b.end);
-      const cut = when.date.getTime();
-      if (!(Number.isFinite(s) && Number.isFinite(e) && cut > s && cut < e)) {
-        throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
-      }
-      cutText = when.text;
-      before = (d) => d.getTime() < cut;
-    }
-    const evidenceFor = (first2) => b.evidence.filter((e) => {
-      if (e.source !== SHOT) return true;
-      const t = shotInstant(day2, e.ref);
-      return t === null || before(t.date) === first2;
-    });
-    const base = nextIndex(blocks);
-    const bill_basis = unique([...b.bill_basis, "description_inferred"]);
-    const half = (n, start2, end, first2) => ({
-      kind: "block",
-      id: blockId(date3, base + n),
-      date: date3,
-      start: start2,
-      end,
-      matter: b.matter,
-      description: b.description,
-      matter_basis: b.matter_basis,
-      bill_basis,
-      flags: [...decideFlags(b.matter_basis, bill_basis).flags, FLAG_REDRAFT],
-      state: "flagged",
-      evidence: evidenceFor(first2),
-      links: [{ role: ROLE_SPLIT_FROM, block: b.id }],
-      staged_at: at,
-      redraft: { status: "pending", at }
-    });
-    const first = half(0, b.start, cutText, true);
-    const second = half(1, cutText, b.end, false);
-    return { save: [{ ...b, state: "split" }, first, second], remove: [], result: { original: b.id, halves: [first.id, second.id] } };
-  });
-}
-function redraftBlock(idIn, matterIn, descriptionIn, seams = {}) {
-  const tool = "time_review__redraft";
-  const id = checkId(`${tool}: block`, idIn);
-  const text3 = (label2, value, max) => {
-    if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${tool}: ${label2} must be a non-empty text`);
-    if (value.length > max) throw new ValidationError(`${tool}: ${label2} is longer than ${max} characters`);
-    return value.trim();
-  };
-  const matter = blockMatter(tool, text3("matter", matterIn, MAX_SHORT2));
-  const description = text3("description", descriptionIn, MAX_TEXT2);
-  const at = nowOf(seams).toISOString();
-  return commit(tool, id.slice(0, 10), seams, (blocks) => {
-    const b = find(blocks, id);
-    if (b.redraft?.status !== "pending") throw new ValidationError(`${tool}: block ${id} has no redraft waiting`);
-    const next = {
-      ...b,
-      matter,
-      description,
-      flags: b.flags.filter((f) => f !== FLAG_REDRAFT),
-      state: "flagged",
-      redraft: { status: "done", at }
-    };
-    return { save: [next], remove: [], result: next };
-  });
-}
-function mergeBlocks(idsIn, seams = {}) {
-  if (!Array.isArray(idsIn) || idsIn.length < 2 || idsIn.length > MAX_MERGE) {
-    throw new ValidationError(`A merge needs between 2 and ${MAX_MERGE} blocks`);
-  }
-  const ids = unique(idsIn.map((v, i) => checkId(`Block ${i + 1}`, v)));
-  if (ids.length < 2) throw new ValidationError("A merge needs two different blocks");
-  const date3 = ids[0].slice(0, 10);
-  if (ids.some((id) => id.slice(0, 10) !== date3)) throw new ValidationError("A merge joins blocks of one day only");
-  const at = nowOf(seams).toISOString();
-  return commit("merge", date3, seams, (blocks) => {
-    const picked = ids.map((id) => find(blocks, id));
-    for (const b of picked) {
-      refuseIssued(b);
-      if (isRestructured(b)) throw new ValidationError(`Block ${b.id} is already ${b.state}; undo that first`);
-      if (b.state === "written_off") throw new ValidationError(`Block ${b.id} is written off and cannot be merged`);
-    }
-    if (unique(picked.map((b) => b.matter)).length !== 1) throw new ValidationError("A merge joins blocks of one matter only");
-    const live2 = blocks.filter((b) => !isRestructured(b)).sort(byStart);
-    const at_ = picked.map((b) => live2.indexOf(b)).sort((x, y) => x - y);
-    if (at_.some((pos, i) => i > 0 && pos !== at_[i - 1] + 1)) throw new ValidationError("A merge joins blocks that are next to each other");
-    const ordered = at_.map((pos) => live2[pos]);
-    const matter_basis = (ordered.find((b) => MATTER_BASIS[b.matter_basis]) ?? ordered[0]).matter_basis;
-    const bill_basis = unique(ordered.flatMap((b) => b.bill_basis));
-    const evidence = ordered.flatMap((b) => b.evidence).filter((e, i, all) => all.findIndex((o) => o.source === e.source && o.ref === e.ref) === i);
-    const made = {
-      kind: "block",
-      id: blockId(date3, nextIndex(blocks)),
-      date: date3,
-      start: ordered[0].start,
-      end: ordered[ordered.length - 1].end,
-      matter: ordered[0].matter,
-      description: ordered.map((b) => b.description).join("; "),
-      matter_basis,
-      bill_basis,
-      flags: [...decideFlags(matter_basis, bill_basis).flags, FLAG_MERGED],
-      state: "flagged",
-      evidence,
-      links: [],
-      staged_at: at
-    };
-    const kept = ordered.map((b) => ({ ...b, state: "merged", links: [...b.links, { role: ROLE_MERGED_INTO, block: made.id }] }));
-    return { save: [...kept, made], remove: [], result: { merged: made.id, originals: ordered.map((b) => b.id) } };
-  });
-}
-function restore(b, role, flag) {
-  return { ...b, state: "flagged", links: b.links.filter((l) => l.role !== role), flags: unique([...b.flags, flag]) };
-}
-function undoRestructure(idIn, seams = {}) {
-  const id = checkId("The block", idIn);
-  return commit("undo", id.slice(0, 10), seams, (blocks) => {
-    const b = find(blocks, id);
-    const mergedInto = linkTo(b, ROLE_MERGED_INTO);
-    const splitFrom = linkTo(b, ROLE_SPLIT_FROM);
-    const asMergeResult = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === b.id);
-    if (b.state === "split" || splitFrom) {
-      const original = splitFrom ? find(blocks, splitFrom) : b;
-      const halves = blocks.filter((h) => linkTo(h, ROLE_SPLIT_FROM) === original.id);
-      for (const x of [original, ...halves]) refuseIssued(x);
-      const moved = halves.find(isRestructured);
-      if (moved) throw new ValidationError(`Block ${moved.id} has since been ${moved.state}; undo that first`);
-      return {
-        save: [restore(original, "", "undo:split")],
-        remove: halves.map((h) => h.id),
-        result: { undone: "split", restored: [original.id], removed: halves.map((h) => h.id) }
-      };
-    }
-    if (mergedInto || asMergeResult.length > 0) {
-      const made = mergedInto ? find(blocks, mergedInto) : b;
-      const originals = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === made.id);
-      for (const x of [made, ...originals]) refuseIssued(x);
-      if (isRestructured(made)) throw new ValidationError(`Block ${made.id} has since been ${made.state}; undo that first`);
-      return {
-        save: originals.map((o) => restore(o, ROLE_MERGED_INTO, "undo:merge")),
-        remove: [made.id],
-        result: { undone: "merge", restored: originals.map((o) => o.id), removed: [made.id] }
-      };
-    }
-    throw new ValidationError(`Block ${id} is not part of a split or a merge`);
-  });
-}
-function markIssued(idsIn, invoiceIn, seams = {}) {
-  const tool = "time_review__mark_issued";
-  if (!Array.isArray(idsIn) || idsIn.length === 0) throw new ValidationError(`${tool}: blocks must be a list of block ids`);
-  const ids = unique(idsIn.map((v, i) => checkId(`${tool}: block ${i + 1}`, v)));
-  if (typeof invoiceIn !== "string" || invoiceIn.trim() === "" || invoiceIn.length > 80) {
-    throw new ValidationError(`${tool}: invoice must be the invoice number as text`);
-  }
-  const invoice_number = invoiceIn.trim();
-  const at = nowOf(seams).toISOString();
-  for (const date3 of unique(ids.map((id) => id.slice(0, 10)))) {
-    commit(tool, date3, seams, (blocks) => {
-      const save = ids.filter((id) => id.startsWith(date3)).map((id) => {
-        const b = find(blocks, id);
-        return b.issued ? b : { ...b, issued: { invoice_number, at } };
-      });
-      return { save, remove: [], result: null };
-    });
-  }
-  return { marked: ids };
-}
-
 // src/time-review/server.ts
 import { randomBytes as randomBytes4 } from "node:crypto";
 import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from "node:fs";
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "76a6ea70ca9f";
+var BUILD_STAMP = false ? null : "0c16ac5aa81d";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19277,6 +18712,295 @@ async function waitFor(check, options) {
   }
 }
 
+// src/time-review/restructure.ts
+var ROLE_SPLIT_FROM = "split_from";
+var ROLE_MERGED_INTO = "merged_into";
+var FLAG_REDRAFT = "split:redraft_pending";
+var FLAG_MERGED = "merge:new_block";
+var ATTEMPTS3 = 5;
+var SHOT = "syncopaid_captures";
+var ID_FIELDS2 = ["id", "native_id", "capture_id", "entry_id"];
+var TIME_FIELDS = ["captured_at", "native_id", "id"];
+var MAX_MERGE = 20;
+var MAX_TEXT2 = 2e3;
+var MAX_SHORT2 = 200;
+var CLOCK = /^(\d{1,2}):(\d{2})$/;
+var BLOCK_ID = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
+var RESTRUCTURED = ["merged", "split"];
+var isRestructured = (b) => RESTRUCTURED.includes(b.state);
+var linkTo = (b, role) => b.links.find((l) => l.role === role)?.block;
+function checkId(label2, value) {
+  if (typeof value !== "string" || !BLOCK_ID.test(value)) throw new ValidationError(`${label2} must be a block id as YYYY-MM-DD:nnn`);
+  return value;
+}
+function unique(list) {
+  return [...new Set(list)];
+}
+function commit(tool, date3, seams, plan) {
+  const env = envOf(seams);
+  for (let attempt = 0; attempt < ATTEMPTS3; attempt += 1) {
+    const items = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
+    const blocks = items.map((item) => parseBlock(item.value));
+    const { save, remove: remove2, result } = plan(blocks);
+    const known = new Set(blocks.map((b) => b.id));
+    const checks = [
+      ...items.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
+      ...save.filter((b) => !known.has(b.id)).map((b) => ({ namespace: NAMESPACE, key: blockKey(b.id), expect_absent: true }))
+    ];
+    const writes = [
+      ...save.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
+      ...remove2.map((id) => ({ op: "delete", namespace: NAMESPACE, key: blockKey(id) }))
+    ];
+    if (!("stale" in timePipelineApplyIf(checks, writes, env))) return result;
+  }
+  throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS3} times while this call was saving; nothing was written. Try again`, "contended");
+}
+function find(blocks, id) {
+  const found = blocks.find((b) => b.id === id);
+  if (!found) throw new ValidationError(`${id} is not a block`);
+  return found;
+}
+function refuseIssued(b) {
+  if (b.issued) {
+    throw new ValidationError(
+      `The time in block ${b.id} is on issued invoice ${b.issued.invoice_number}, so it is final. Record a later correction as an adjustment`
+    );
+  }
+}
+function nextIndex(blocks) {
+  return blocks.reduce((most, b) => Math.max(most, Number(b.id.slice(11))), 0);
+}
+function clockMinutes(text3) {
+  const m = CLOCK.exec(text3);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function sortValue(text3) {
+  const clock = clockMinutes(text3);
+  if (clock !== null) return clock;
+  const instant = Date.parse(text3);
+  return Number.isFinite(instant) ? instant : Number.POSITIVE_INFINITY;
+}
+function byStart(a, b) {
+  const diff = sortValue(a.start) - sortValue(b.start);
+  if (diff !== 0 && Number.isFinite(diff)) return diff;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+var clockText = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function shotRow(day2, ref) {
+  if (!day2) return null;
+  if (/^\d+$/.test(ref)) {
+    const at = day2.rows[Number(ref)];
+    if (at && at.source === SHOT) return at;
+  }
+  return day2.rows.find((r) => r.source === SHOT && ID_FIELDS2.some((f) => r[f] !== void 0 && String(r[f]) === ref)) ?? null;
+}
+function shotInstant(day2, ref) {
+  const row = shotRow(day2, ref);
+  const candidates = [...row ? TIME_FIELDS.map((f) => row[f]) : [], ref];
+  for (const c of candidates) {
+    if (typeof c !== "string") continue;
+    const ms = Date.parse(c);
+    if (Number.isFinite(ms)) return { date: new Date(ms), text: c };
+  }
+  return null;
+}
+var shotName = (day2, ref) => {
+  const row = shotRow(day2, ref);
+  return row && typeof row.capture_id === "string" && row.capture_id !== "" ? row.capture_id : ref;
+};
+function splitBlock(idIn, captureIn, seams = {}) {
+  const id = checkId("The block", idIn);
+  if (typeof captureIn !== "string" || captureIn.trim() === "" || captureIn.length > MAX_SHORT2) {
+    throw new ValidationError("A split needs the screenshot to split at");
+  }
+  const capture = captureIn.trim();
+  const date3 = id.slice(0, 10);
+  const day2 = readDayEvidence(date3, seams);
+  const at = nowOf(seams).toISOString();
+  return commit("split", date3, seams, (blocks) => {
+    const b = find(blocks, id);
+    refuseIssued(b);
+    if (isRestructured(b)) throw new ValidationError(`Block ${id} is already ${b.state}; undo that first`);
+    if (b.state === "written_off") throw new ValidationError(`Block ${id} is written off and cannot be split`);
+    const cited = b.evidence.filter((e) => e.source === SHOT);
+    const chosen = cited.find((e) => e.ref === capture || shotName(day2, e.ref) === capture);
+    if (!chosen) throw new ValidationError(`Block ${id} does not cite a screenshot ${capture}`);
+    const when = shotInstant(day2, chosen.ref);
+    if (!when) throw new ValidationError(`The saved evidence does not say when screenshot ${capture} was taken`);
+    const startClock = clockMinutes(b.start);
+    const endClock = clockMinutes(b.end);
+    let cutText;
+    let before;
+    if (startClock !== null && endClock !== null) {
+      const cut = when.date.getHours() * 60 + when.date.getMinutes();
+      if (!(cut > startClock && cut < endClock)) throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
+      cutText = clockText(when.date);
+      before = (d) => d.getHours() * 60 + d.getMinutes() < cut;
+    } else {
+      const s = Date.parse(b.start);
+      const e = Date.parse(b.end);
+      const cut = when.date.getTime();
+      if (!(Number.isFinite(s) && Number.isFinite(e) && cut > s && cut < e)) {
+        throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
+      }
+      cutText = when.text;
+      before = (d) => d.getTime() < cut;
+    }
+    const evidenceFor = (first2) => b.evidence.filter((e) => {
+      if (e.source !== SHOT) return true;
+      const t = shotInstant(day2, e.ref);
+      return t === null || before(t.date) === first2;
+    });
+    const base = nextIndex(blocks);
+    const bill_basis = unique([...b.bill_basis, "description_inferred"]);
+    const half = (n, start2, end, first2) => ({
+      kind: "block",
+      id: blockId(date3, base + n),
+      date: date3,
+      start: start2,
+      end,
+      matter: b.matter,
+      description: b.description,
+      matter_basis: b.matter_basis,
+      bill_basis,
+      flags: [...decideFlags(b.matter_basis, bill_basis).flags, FLAG_REDRAFT],
+      state: "flagged",
+      evidence: evidenceFor(first2),
+      links: [{ role: ROLE_SPLIT_FROM, block: b.id }],
+      staged_at: at,
+      redraft: { status: "pending", at }
+    });
+    const first = half(0, b.start, cutText, true);
+    const second = half(1, cutText, b.end, false);
+    return { save: [{ ...b, state: "split" }, first, second], remove: [], result: { original: b.id, halves: [first.id, second.id] } };
+  });
+}
+function redraftBlock(idIn, matterIn, descriptionIn, seams = {}) {
+  const tool = "time_review__redraft";
+  const id = checkId(`${tool}: block`, idIn);
+  const text3 = (label2, value, max) => {
+    if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${tool}: ${label2} must be a non-empty text`);
+    if (value.length > max) throw new ValidationError(`${tool}: ${label2} is longer than ${max} characters`);
+    return value.trim();
+  };
+  const matter = blockMatter(tool, text3("matter", matterIn, MAX_SHORT2));
+  const description = text3("description", descriptionIn, MAX_TEXT2);
+  const at = nowOf(seams).toISOString();
+  return commit(tool, id.slice(0, 10), seams, (blocks) => {
+    const b = find(blocks, id);
+    if (b.redraft?.status !== "pending") throw new ValidationError(`${tool}: block ${id} has no redraft waiting`);
+    const next = {
+      ...b,
+      matter,
+      description,
+      flags: b.flags.filter((f) => f !== FLAG_REDRAFT),
+      state: "flagged",
+      redraft: { status: "done", at }
+    };
+    return { save: [next], remove: [], result: next };
+  });
+}
+function mergeBlocks(idsIn, seams = {}) {
+  if (!Array.isArray(idsIn) || idsIn.length < 2 || idsIn.length > MAX_MERGE) {
+    throw new ValidationError(`A merge needs between 2 and ${MAX_MERGE} blocks`);
+  }
+  const ids = unique(idsIn.map((v, i) => checkId(`Block ${i + 1}`, v)));
+  if (ids.length < 2) throw new ValidationError("A merge needs two different blocks");
+  const date3 = ids[0].slice(0, 10);
+  if (ids.some((id) => id.slice(0, 10) !== date3)) throw new ValidationError("A merge joins blocks of one day only");
+  const at = nowOf(seams).toISOString();
+  return commit("merge", date3, seams, (blocks) => {
+    const picked = ids.map((id) => find(blocks, id));
+    for (const b of picked) {
+      refuseIssued(b);
+      if (isRestructured(b)) throw new ValidationError(`Block ${b.id} is already ${b.state}; undo that first`);
+      if (b.state === "written_off") throw new ValidationError(`Block ${b.id} is written off and cannot be merged`);
+    }
+    if (unique(picked.map((b) => b.matter)).length !== 1) throw new ValidationError("A merge joins blocks of one matter only");
+    const live2 = blocks.filter((b) => !isRestructured(b)).sort(byStart);
+    const at_ = picked.map((b) => live2.indexOf(b)).sort((x, y) => x - y);
+    if (at_.some((pos, i) => i > 0 && pos !== at_[i - 1] + 1)) throw new ValidationError("A merge joins blocks that are next to each other");
+    const ordered = at_.map((pos) => live2[pos]);
+    const matter_basis = (ordered.find((b) => MATTER_BASIS[b.matter_basis]) ?? ordered[0]).matter_basis;
+    const bill_basis = unique(ordered.flatMap((b) => b.bill_basis));
+    const evidence = ordered.flatMap((b) => b.evidence).filter((e, i, all) => all.findIndex((o) => o.source === e.source && o.ref === e.ref) === i);
+    const made = {
+      kind: "block",
+      id: blockId(date3, nextIndex(blocks)),
+      date: date3,
+      start: ordered[0].start,
+      end: ordered[ordered.length - 1].end,
+      matter: ordered[0].matter,
+      description: ordered.map((b) => b.description).join("; "),
+      matter_basis,
+      bill_basis,
+      flags: [...decideFlags(matter_basis, bill_basis).flags, FLAG_MERGED],
+      state: "flagged",
+      evidence,
+      links: [],
+      staged_at: at
+    };
+    const kept = ordered.map((b) => ({ ...b, state: "merged", links: [...b.links, { role: ROLE_MERGED_INTO, block: made.id }] }));
+    return { save: [...kept, made], remove: [], result: { merged: made.id, originals: ordered.map((b) => b.id) } };
+  });
+}
+function restore(b, role, flag) {
+  return { ...b, state: "flagged", links: b.links.filter((l) => l.role !== role), flags: unique([...b.flags, flag]) };
+}
+function undoRestructure(idIn, seams = {}) {
+  const id = checkId("The block", idIn);
+  return commit("undo", id.slice(0, 10), seams, (blocks) => {
+    const b = find(blocks, id);
+    const mergedInto = linkTo(b, ROLE_MERGED_INTO);
+    const splitFrom = linkTo(b, ROLE_SPLIT_FROM);
+    const asMergeResult = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === b.id);
+    if (b.state === "split" || splitFrom) {
+      const original = splitFrom ? find(blocks, splitFrom) : b;
+      const halves = blocks.filter((h) => linkTo(h, ROLE_SPLIT_FROM) === original.id);
+      for (const x of [original, ...halves]) refuseIssued(x);
+      const moved = halves.find(isRestructured);
+      if (moved) throw new ValidationError(`Block ${moved.id} has since been ${moved.state}; undo that first`);
+      return {
+        save: [restore(original, "", "undo:split")],
+        remove: halves.map((h) => h.id),
+        result: { undone: "split", restored: [original.id], removed: halves.map((h) => h.id) }
+      };
+    }
+    if (mergedInto || asMergeResult.length > 0) {
+      const made = mergedInto ? find(blocks, mergedInto) : b;
+      const originals = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === made.id);
+      for (const x of [made, ...originals]) refuseIssued(x);
+      if (isRestructured(made)) throw new ValidationError(`Block ${made.id} has since been ${made.state}; undo that first`);
+      return {
+        save: originals.map((o) => restore(o, ROLE_MERGED_INTO, "undo:merge")),
+        remove: [made.id],
+        result: { undone: "merge", restored: originals.map((o) => o.id), removed: [made.id] }
+      };
+    }
+    throw new ValidationError(`Block ${id} is not part of a split or a merge`);
+  });
+}
+function markIssued(idsIn, invoiceIn, seams = {}) {
+  const tool = "time_review__mark_issued";
+  if (!Array.isArray(idsIn) || idsIn.length === 0) throw new ValidationError(`${tool}: blocks must be a list of block ids`);
+  const ids = unique(idsIn.map((v, i) => checkId(`${tool}: block ${i + 1}`, v)));
+  if (typeof invoiceIn !== "string" || invoiceIn.trim() === "" || invoiceIn.length > 80) {
+    throw new ValidationError(`${tool}: invoice must be the invoice number as text`);
+  }
+  const invoice_number = invoiceIn.trim();
+  const at = nowOf(seams).toISOString();
+  for (const date3 of unique(ids.map((id) => id.slice(0, 10)))) {
+    commit(tool, date3, seams, (blocks) => {
+      const save = ids.filter((id) => id.startsWith(date3)).map((id) => {
+        const b = find(blocks, id);
+        return b.issued ? b : { ...b, issued: { invoice_number, at } };
+      });
+      return { save, remove: [], result: null };
+    });
+  }
+  return { marked: ids };
+}
+
 // src/time-review/server.ts
 var KIND = "time-review";
 var CLICK_PREFIX = "page_click:";
@@ -19317,14 +19041,14 @@ function startReviewPages(env = process.env, options = {}) {
   }
   return listener;
 }
-function checkScreensDir(raw) {
+function checkScreensDir(raw, tool = "time_review__serve_page") {
   if (raw === void 0 || raw === null || raw === "") return null;
   if (typeof raw !== "string" || !pathWin32.isAbsolute(raw)) {
-    throw new ValidationError("time_review__serve_page: screens_dir must be the absolute path of the syncopaid-screens folder");
+    throw new ValidationError(`${tool}: screens_dir must be the absolute path of the syncopaid-screens folder`);
   }
   const real = existsSync10(raw) && statSync4(raw).isDirectory() ? realpathSync.native(raw) : null;
   if (real === null || pathWin32.basename(real).toLowerCase() !== SCREENS_FOLDER) {
-    throw new ValidationError(`time_review__serve_page: screens_dir must be an existing folder named ${SCREENS_FOLDER}`);
+    throw new ValidationError(`${tool}: screens_dir must be an existing folder named ${SCREENS_FOLDER}`);
   }
   return real;
 }
@@ -19547,6 +19271,292 @@ async function waitClick(env = process.env) {
   return "value" in outcome ? outcome.value : { status: "pending", waited_ms: outcome.waited_ms };
 }
 
+// src/time-review/tools.ts
+var DATE3 = /^\d{4}-\d{2}-\d{2}$/;
+var BLOCK_ID2 = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
+var MAX_BLOCKS = 999;
+var STAGE_ATTEMPTS = 5;
+function checkDate3(tool, date3) {
+  if (typeof date3 !== "string" || !DATE3.test(date3) || Number.isNaN(Date.parse(`${date3}T00:00:00Z`))) {
+    throw new ValidationError(`${tool}: ${JSON.stringify(date3)} is not a date as YYYY-MM-DD`);
+  }
+  return date3;
+}
+function isObject2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function checkSource(label2, value) {
+  if (typeof value !== "string" || !GATE_SOURCES.includes(value)) {
+    throw new ValidationError(`${label2}: source must be one of ${GATE_SOURCES.join(", ")}`);
+  }
+  return value;
+}
+function nonEmpty(label2, field, value) {
+  if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${label2}: ${field} must be a non-empty string`);
+  return value;
+}
+function timeReviewSaveEvidence(dateIn, sourcesIn, rowsIn, seams = {}) {
+  const tool = "time_review__save_evidence";
+  const date3 = checkDate3(tool, dateIn);
+  if (sourcesIn === void 0 !== (rowsIn === void 0)) {
+    throw new ValidationError(`${tool}: pass both sources and rows, or neither to have the day read from the store`);
+  }
+  let sources;
+  let rows;
+  let legend;
+  if (sourcesIn === void 0) {
+    const judgedFirst = reviewDateJudgment(date3, seams);
+    if (judgedFirst) return { status: "judged", date: date3, ...judgedFirst };
+    const read2 = readDayFromStore(date3, envOf(seams));
+    if (read2.gate === "violation") return { status: "gate_violation", date: date3, missing: read2.missing };
+    ({ sources, rows, legend } = read2);
+  } else {
+    ({ sources, rows } = checkInline(tool, sourcesIn, rowsIn));
+  }
+  const judged = reviewDateJudgment(date3, seams);
+  if (judged) return { status: "judged", date: date3, ...judged };
+  const record2 = { kind: "day_evidence", date: date3, saved_at: nowOf(seams).toISOString(), sources, rows, ...legend && { legend } };
+  const sha256 = putRecord(tool, dayEvidenceKey(date3), record2, seams);
+  const short = sourcesShort(record2);
+  const saved = { status: "saved", date: date3, sha256, complete: short.length === 0, short, rows: rows.length };
+  if (!legend) return saved;
+  const header = /\| lines (\d+) \| chars (\d+)$/.exec(dayLines(record2, legend, seams)[0]);
+  return { ...saved, lines: Number(header[1]), chars: Number(header[2]) };
+}
+function dayLines(record2, legend, seams) {
+  const read2 = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
+  return linesFromRows(record2.date, legend, record2.rows, read2);
+}
+function checkInline(tool, sourcesIn, rowsIn) {
+  if (!Array.isArray(sourcesIn)) throw new ValidationError(`${tool}: sources must be a list of {source, status}`);
+  if (!Array.isArray(rowsIn)) throw new ValidationError(`${tool}: rows must be a list of evidence rows`);
+  const sources = [];
+  sourcesIn.forEach((entry, i) => {
+    const label2 = `${tool} sources[${i}]`;
+    if (!isObject2(entry)) throw new ValidationError(`${label2} must be {source, status}`);
+    const source = checkSource(label2, entry.source);
+    if (sources.some((s) => s.source === source)) throw new ValidationError(`${label2}: ${source} is listed twice`);
+    sources.push({ source, status: nonEmpty(label2, "status", entry.status) });
+  });
+  const rows = rowsIn.map((row, i) => {
+    const label2 = `${tool} rows[${i}]`;
+    if (!isObject2(row)) throw new ValidationError(`${label2} must be an object naming its source`);
+    const source = checkSource(label2, row.source);
+    if (!sources.some((s) => s.source === source)) {
+      throw new ValidationError(`${label2}: ${source} has a row but is not listed in sources`);
+    }
+    return { ...row, source };
+  });
+  return { sources, rows };
+}
+var BLOCK_FIELDS = ["start", "end", "matter", "description", "matter_basis", "bill_basis", "evidence"];
+function checkBlock(tool, index, raw) {
+  const label2 = `${tool} blocks[${index}]`;
+  if (!isObject2(raw)) throw new ValidationError(`${label2} must be an object`);
+  for (const field of Object.keys(raw)) {
+    if (!BLOCK_FIELDS.includes(field)) {
+      const why = field === "flags" || field === "state" ? "code sets flags and state from the bases" : "not a block field";
+      throw new ValidationError(`${label2}: ${field} is ${why}; allowed: ${BLOCK_FIELDS.join(", ")}`);
+    }
+  }
+  const matter_basis = checkMatterBasis(label2, raw.matter_basis);
+  const bill_basis = checkBillBasis(label2, raw.bill_basis);
+  if (!Array.isArray(raw.evidence)) throw new ValidationError(`${label2}: evidence must be a list of {source, ref}`);
+  const evidence = raw.evidence.map((entry, i) => {
+    const elabel = `${label2} evidence[${i}]`;
+    if (!isObject2(entry)) throw new ValidationError(`${elabel} must be {source, ref}`);
+    return { source: checkSource(elabel, entry.source), ref: nonEmpty(elabel, "ref", entry.ref) };
+  });
+  if (!MATTER_BASIS[matter_basis] && evidence.length === 0) {
+    throw new ValidationError(
+      `${label2}: matter_basis ${matter_basis} says the evidence carries the matter, so evidence must list at least one {source, ref}; state no_evidence if there is none`
+    );
+  }
+  return {
+    start: nonEmpty(label2, "start", raw.start),
+    end: nonEmpty(label2, "end", raw.end),
+    matter: blockMatter(label2, nonEmpty(label2, "matter", raw.matter)),
+    description: nonEmpty(label2, "description", raw.description),
+    matter_basis,
+    bill_basis,
+    ...decideFlags(matter_basis, bill_basis),
+    evidence
+  };
+}
+function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
+  const tool = "time_review__stage_day";
+  const date3 = checkDate3(tool, dateIn);
+  if (typeof token !== "string" || token === "") throw new ValidationError(`${tool}: token must be the claim token review_date__claim gave`);
+  if (!Array.isArray(blocksIn)) throw new ValidationError(`${tool}: blocks must be a list`);
+  if (blocksIn.length > MAX_BLOCKS) throw new ValidationError(`${tool}: at most ${MAX_BLOCKS} blocks a day`);
+  const checked = blocksIn.map((raw, i) => checkBlock(tool, i, raw));
+  const env = envOf(seams);
+  for (let attempt = 0; attempt < STAGE_ATTEMPTS; attempt += 1) {
+    const gate = reviewDateStageGate(date3, token, seams);
+    if (!gate.ok) {
+      const { ok: _ok, record_sha256: _sha, ...refusal } = gate;
+      return { ...refusal, date: date3 };
+    }
+    const read2 = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), env);
+    if (read2.value === null) return { status: "evidence_missing", date: date3 };
+    const short = sourcesShort(JSON.parse(read2.value));
+    if (short.length > 0) return { status: "evidence_short", date: date3, short };
+    const staged_at = nowOf(seams).toISOString();
+    const written = checked.map((fields, i) => ({
+      kind: "block",
+      id: blockId(date3, i),
+      date: date3,
+      ...fields,
+      links: [],
+      staged_at
+    }));
+    const keep2 = new Set(written.map((b) => blockKey(b.id)));
+    const existing = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
+    const checks = [
+      { namespace: NAMESPACE, key: REVIEW_DATE_PREFIX + date3, ...gate.record_sha256 === null ? { expect_absent: true } : { expect_sha256: gate.record_sha256 } },
+      { namespace: NAMESPACE, key: dayEvidenceKey(date3), expect_sha256: read2.sha256 },
+      // A block written meanwhile by another call to this tool is a change this call did not read.
+      ...existing.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 }))
+    ];
+    const writes = [
+      ...written.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
+      ...existing.filter((item) => !keep2.has(item.key)).map((item) => ({ op: "delete", namespace: NAMESPACE, key: item.key }))
+    ];
+    if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
+    return { status: "staged", date: date3, blocks: written.map((b) => ({ id: b.id, state: b.state, flags: b.flags })) };
+  }
+  throw new DataServerError(`${tool}: ${date3} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
+}
+function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn) {
+  const tool = "time_review__read_day";
+  const date3 = checkDate3(tool, dateIn);
+  if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
+  const screens = checkScreensDir(screensDirIn, tool);
+  const env = envOf(seams);
+  const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env);
+  const blocks = items.map((item) => parseBlock(item.value));
+  const evidence = readDayEvidence(date3, seams);
+  const readings = {};
+  for (const block of blocks) {
+    for (const id of shownCaptureIds(block, evidence)) {
+      if (id in readings) continue;
+      const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
+      readings[id] = value === null ? null : JSON.parse(value);
+    }
+  }
+  const clear = dayIsClear(date3, blocks, seams);
+  const missing = screens === null ? {} : {
+    missing_screenshots: Object.keys(readings).filter(
+      (id) => readings[id]?.screenshot_state === void 0 && !existsSync11(pathWin322.join(screens, `${id}.png`))
+    )
+  };
+  if (formatIn === "rows" || evidence === null) return { date: date3, clear, evidence, blocks, readings, ...missing };
+  const legend = evidence.legend ?? legendFromStore(date3, env);
+  if (!legend) {
+    throw new ValidationError(`${tool}: the evidence saved for ${date3} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
+  }
+  return { date: date3, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings, ...missing };
+}
+function legendFromStore(date3, env) {
+  const read2 = readDayFromStore(date3, env);
+  return read2.gate === "passed" ? read2.legend : void 0;
+}
+function timeReviewRecordTimecamp(blockIn, statusIn, messageIn, seams = {}, entryIn) {
+  const tool = "time_review__record_timecamp";
+  if (typeof blockIn !== "string" || !BLOCK_ID2.test(blockIn)) throw new ValidationError(`${tool}: block must be a block id as YYYY-MM-DD:nnn`);
+  if (typeof statusIn !== "string") throw new ValidationError(`${tool}: status must be text`);
+  if (messageIn !== void 0 && typeof messageIn !== "string") throw new ValidationError(`${tool}: message must be text`);
+  try {
+    if (entryIn !== void 0) normalizeEntry(`${tool} entry`, entryIn);
+    const saved = recordTimecamp(blockIn, statusIn, messageIn, seams);
+    if (entryIn !== void 0 && (statusIn === "saved" || statusIn === "unchanged")) acceptEntry(blockIn.slice(0, 10), entryIn, seams);
+    return { block: blockIn, timecamp: saved.timecamp };
+  } catch (err) {
+    if (err instanceof ValidationError) throw new ValidationError(`${tool}: ${err.message}`);
+    throw err;
+  }
+}
+
+// src/time-review/recheck.ts
+var DAY_RECHECK_PREFIX = "day_recheck:";
+var ATTEMPTS4 = 5;
+var DATE4 = /^\d{4}-\d{2}-\d{2}$/;
+var MAX_BLOCKS2 = 999;
+var recheckKey = (id) => DAY_RECHECK_PREFIX + id;
+var live = (b) => b.state !== "merged" && b.state !== "split";
+function differences(stored, fresh) {
+  const used = /* @__PURE__ */ new Set();
+  const differing = [];
+  for (const block of stored.filter(live)) {
+    const sameTimes = fresh.findIndex((f) => f.start === block.start && f.end === block.end);
+    if (sameTimes >= 0) {
+      used.add(sameTimes);
+      if (fresh[sameTimes].matter !== block.matter) differing.push({ block: block.id, reasons: ["matter_differs"] });
+    } else {
+      differing.push({ block: block.id, reasons: ["times_differ"] });
+    }
+  }
+  const unmatched = fresh.map((_, i) => i).filter((i) => !used.has(i));
+  return { differing, unmatched };
+}
+function timeReviewRecheckDay(dateIn, blocksIn, seams = {}) {
+  const tool = "time_review__recheck_day";
+  if (typeof dateIn !== "string" || !DATE4.test(dateIn) || Number.isNaN(Date.parse(`${dateIn}T00:00:00Z`))) {
+    throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
+  }
+  const date3 = dateIn;
+  if (!Array.isArray(blocksIn)) throw new ValidationError(`${tool}: blocks must be a list`);
+  if (blocksIn.length > MAX_BLOCKS2) throw new ValidationError(`${tool}: at most ${MAX_BLOCKS2} blocks a day`);
+  const fresh = blocksIn.map((raw, i) => checkBlock(tool, i, raw));
+  const env = envOf(seams);
+  for (let attempt = 0; attempt < ATTEMPTS4; attempt += 1) {
+    if (!reviewDateJudgment(date3, seams)) return { status: "not_judged", date: date3 };
+    const evidence = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), env);
+    if (evidence.value === null) return { status: "evidence_missing", date: date3 };
+    const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
+    if (listed.length === 0) return { status: "no_blocks", date: date3 };
+    const stored = listed.map((item) => parseBlock(item.value));
+    const record2 = timePipelineGet(NAMESPACE, REVIEW_DATE_PREFIX + date3, env);
+    const { differing, unmatched } = differences(stored, fresh);
+    const priorRechecks = timePipelineList(NAMESPACE, `${DAY_RECHECK_PREFIX}${date3}:`, env).items;
+    const next = Math.max(0, ...priorRechecks.map((item) => Number(item.key.slice(-3)) || 0)) + 1;
+    const id = `${date3}:${String(next).padStart(3, "0")}`;
+    const now = nowOf(seams).toISOString();
+    const saved = { kind: "day_recheck", id, date: date3, rechecked_at: now, blocks: fresh, differences: differing, unmatched };
+    const writes = [{ op: "set", namespace: NAMESPACE, key: recheckKey(id), value: JSON.stringify(saved) }];
+    const flagged = [];
+    const after = new Map(stored.map((b) => [b.id, b]));
+    for (const diff of differing) {
+      const block = { ...after.get(diff.block) };
+      if (block.review) {
+        block.superseded_review = block.review;
+        delete block.review;
+        delete block.timecamp;
+      }
+      block.state = "flagged";
+      for (const reason of diff.reasons) {
+        const flag = `recheck:${reason}`;
+        if (!block.flags.includes(flag)) block.flags = [...block.flags, flag];
+      }
+      after.set(block.id, block);
+      flagged.push(block.id);
+      writes.push({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) });
+    }
+    const checks = [
+      { namespace: NAMESPACE, key: REVIEW_DATE_PREFIX + date3, expect_sha256: record2.sha256 },
+      { namespace: NAMESPACE, key: dayEvidenceKey(date3), expect_sha256: evidence.sha256 },
+      ...listed.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
+      { namespace: NAMESPACE, key: recheckKey(id), expect_absent: true },
+      ...priorRechecks.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 }))
+    ];
+    if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
+    const clear = dayIsClear(date3, [...after.values()], seams);
+    if (differing.length === 0) return { status: "agreed", date: date3, recheck: id, unmatched, clear };
+    return { status: "differs", date: date3, recheck: id, differing, flagged, unmatched, clear };
+  }
+  throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS4} times while this call was comparing; nothing was written. Try again`, "contended");
+}
+
 // src/timekeeping-dispatch.ts
 var tools = [
   defineTool("time_pipeline__get", (args) => timePipelineGet(args.namespace, args.key)),
@@ -19589,7 +19599,7 @@ var tools = [
     "time_review__stage_day",
     (args) => timeReviewStageDay(args.date, args.token, args.blocks)
   ),
-  defineTool("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format)),
+  defineTool("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir)),
   defineTool("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, void 0, args.write_back)),
   defineTool("time_review__wait_click", () => waitClick()),
   defineTool(

@@ -112,14 +112,14 @@ export function startReviewPages(env: NodeJS.ProcessEnv = process.env, options: 
 
 /** The screenshot folder as the page may serve it: absolute, an existing folder named
  * `syncopaid-screens`, the one folder the screenshot reader reads from. */
-function checkScreensDir(raw: unknown): string | null {
+export function checkScreensDir(raw: unknown, tool = "time_review__serve_page"): string | null {
   if (raw === undefined || raw === null || raw === "") return null;
   if (typeof raw !== "string" || !pathWin32.isAbsolute(raw)) {
-    throw new ValidationError("time_review__serve_page: screens_dir must be the absolute path of the syncopaid-screens folder");
+    throw new ValidationError(`${tool}: screens_dir must be the absolute path of the syncopaid-screens folder`);
   }
   const real = existsSync(raw) && statSync(raw).isDirectory() ? realpathSync.native(raw) : null;
   if (real === null || pathWin32.basename(real).toLowerCase() !== SCREENS_FOLDER) {
-    throw new ValidationError(`time_review__serve_page: screens_dir must be an existing folder named ${SCREENS_FOLDER}`);
+    throw new ValidationError(`${tool}: screens_dir must be an existing folder named ${SCREENS_FOLDER}`);
   }
   return real;
 }

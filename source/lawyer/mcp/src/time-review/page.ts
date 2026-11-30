@@ -304,7 +304,9 @@ function cardHtml(block: BlockRecord, parts: DayParts): string {
     shots.length === 0
       ? ""
       : `<h2>Screenshots</h2><div class="shots"><div class="shot-bar"><button type="button" class="shot-prev">&larr;</button><span class="shot-count"></span><button type="button" class="shot-next">&rarr;</button>${block.state === "merged" || block.state === "split" ? "" : `<button type="button" class="act-split">Split here</button>`}</div>${shots.join("")}</div>`;
-  const evidence = rows.length === 0 && shots.length === 0 ? `<p class="none">No evidence is cited for this block.</p>` : rows.join("");
+  // Screenshots come first; the Evidence heading shows only over something.
+  const evidence =
+    rows.length > 0 ? `<h2>Evidence</h2>${rows.join("")}` : shots.length === 0 ? `<h2>Evidence</h2><p class="none">No evidence is cited for this block.</p>` : "";
   const flags = block.flags.length === 0 ? "" : `<ul class="flags">${block.flags.map((f) => `<li>${escapeHtml(label(f))}</li>`).join("")}</ul>`;
   const duration = minutes === null ? "" : ` (${minutes} min)`;
   const links = block.links.length === 0 ? "" : `<p class="times">${block.links.map((l) => `${escapeHtml(label(l.role))} ${escapeHtml(l.block)}`).join("; ")}</p>`;
@@ -317,7 +319,7 @@ function cardHtml(block: BlockRecord, parts: DayParts): string {
     actionsHtml(block, matters, undoable(block, parts.blocks), soleCallNumber(block, day, parts.liveCalls)) +
     `<p class="review-text">${escapeHtml(reviewText(block))}</p>` +
     `<p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p>` +
-    `<h2>Evidence</h2>${evidence}${slideshow}</article>`
+    `${slideshow}${evidence}</article>`
   );
 }
 

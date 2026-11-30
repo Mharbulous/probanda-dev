@@ -149,6 +149,36 @@ test("read_day lists every screenshot the page shows, and a capture with no scre
   assert.match(page, /SyncoPaid kept no screenshot of capture cap-c \(SelfSuppressed\)\./);
 });
 
+test("a card shows its screenshots above its evidence, and a card with only screenshots has no Evidence heading", async (t) => {
+  const f = await device(t);
+  fixtureDays(f);
+  stageDay(f, "2030-01-04", rows1, [block({ evidence: [{ source: "syncopaid_captures", ref: "2030-01-02T09:05:00Z" }] })]);
+  const served = await serveReviewPage(null, f.env);
+  const [, both] = (await (await fetch(`${served.url}day/${DAY1}`)).json()).cards.map((c) => c.html);
+  assert.ok(both.indexOf("<h2>Screenshots</h2>") < both.indexOf("<h2>Evidence</h2>"), both);
+  const [onlyShots] = (await (await fetch(`${served.url}day/2030-01-04`)).json()).cards.map((c) => c.html);
+  assert.ok(onlyShots.includes("<h2>Screenshots</h2>"));
+  assert.ok(!onlyShots.includes("<h2>Evidence</h2>"), onlyShots);
+});
+
+test("read_day given the screenshot folder lists the shown screenshots not in it, never one SyncoPaid kept no screenshot of", async (t) => {
+  const f = await device(t);
+  const rows = [
+    { source: "syncopaid_captures", kind: "line", ids: ["m1", "m2", "m3"], capture_ids: ["cap-a", "cap-b", "cap-c"], summary: "Synthetic window" },
+  ];
+  const shots = ["m1", "m2", "m3"].map((ref) => ({ source: "syncopaid_captures", ref }));
+  stageDay(f, DAY1, rows, [block({ evidence: shots })]);
+  const none = { kind: "capture_reading", capture_id: "cap-c", read_at: "2030-01-02T18:00:00.000Z", screenshot_state: "SelfSuppressed", answers: [] };
+  timePipelineSet("item", "capture_reading:cap-c", JSON.stringify(none), { expect_absent: true }, f.env);
+  const screens = join(f.scratch, "syncopaid-screens");
+  mkdirSync(screens);
+  writeFileSync(join(screens, "cap-a.png"), "png");
+
+  assert.deepEqual(timeReviewReadDay(DAY1, f.seams, "rows", screens).missing_screenshots, ["cap-b"]);
+  assert.ok(!("missing_screenshots" in timeReviewReadDay(DAY1, f.seams)));
+  assert.throws(() => timeReviewReadDay(DAY1, f.seams, "rows", f.scratch), /time_review__read_day: screens_dir must be an existing folder named syncopaid-screens/);
+});
+
 // The script is loaded as a function body so a test can call the pure navigation it defines.
 const nav = new Function(`${REVIEW_JS}\nreturn { nextId, firstOnDate };`)();
 

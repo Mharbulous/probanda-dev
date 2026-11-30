@@ -41,5 +41,6 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: v
 .shots { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .shot img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; }
 .shot .reading { font-size: 13px; margin-top: 6px; }
+.shot-retry[hidden], .shot-missing[hidden] { display: none; }
 .shot-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .none { color: var(--muted); font-style: italic; }

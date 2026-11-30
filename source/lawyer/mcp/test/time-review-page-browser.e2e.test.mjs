@@ -262,6 +262,45 @@ for (const [name, executable] of BROWSERS) {
 }
 
 for (const [name, executable] of BROWSERS) {
+  test(`a screenshot not in the folder says why, and Try again shows it once it is there, in ${name}`, { timeout: 120_000 }, async (t) => {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "coclerk-review-browser-")));
+    const root = join(scratch, "0. CASE DATA");
+    mkdirSync(root, { recursive: true });
+    const config = join(scratch, "probanda.json");
+    writeFileSync(config, JSON.stringify({ case_data_root: root, page_ports: { timekeeping: await freePort() } }));
+    const env = { ...process.env, COCLERK_CONFIG_PATH: config };
+    t.after(async () => {
+      await closeReviewPages();
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    });
+    stageDay({ env }, DAY1, [{ source: "syncopaid_captures", id: "cap1", capture_id: "cap1", captured_at: `${DAY1}T09:10:00` }], [block("09:00", "09:30", A, { evidence: [{ source: "syncopaid_captures", ref: "cap1" }] })]);
+    const screens = join(scratch, "syncopaid-screens");
+    mkdirSync(screens);
+    const served = await serveReviewPage(screens, env);
+
+    await withBrowser(executable, async (cdp) => {
+      const page = pageDriver(cdp);
+      for (const domain of ["Runtime", "Log", "Network", "Page"]) await cdp.send(`${domain}.enable`);
+      await cdp.send("Page.navigate", { url: served.url });
+      const SLIDE = `const s = document.querySelector(".card:not([hidden]) .shot:not([hidden])");`;
+      await page.until(`${SLIDE} const m = s && s.querySelector(".shot-missing"); return !!m && !m.hidden && m.textContent !== "";`, "the missing-screenshot line");
+      assert.equal(
+        await page.run(`${SLIDE} return s.querySelector(".shot-missing").textContent;`),
+        "This screenshot has not been unlocked on this computer. Ask Claude to unlock this day's screenshots, then click Try again."
+      );
+      assert.equal(await page.run(`${SLIDE} return s.querySelector("img").hidden;`), true);
+
+      writeFileSync(join(screens, "cap1.png"), PNG);
+      await page.run(`${SLIDE} s.querySelector(".shot-retry").click();`);
+      await page.until(`${SLIDE} const i = s.querySelector("img"); return !i.hidden && i.complete && i.naturalWidth === 1;`, "the screenshot after Try again");
+      assert.equal(await page.run(`${SLIDE} return s.querySelector(".shot-missing").hidden;`), true);
+      // The two 404s the browser logs for the missing file are the only problems.
+      assert.deepEqual(page.problems.filter((p) => !/404/.test(p)), []);
+    });
+  });
+}
+
+for (const [name, executable] of BROWSERS) {
   test(`a ticked Remember box sends the call number with the Approve in ${name}`, { timeout: 120_000 }, async (t) => {
     const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "coclerk-review-browser-")));
     const root = join(scratch, "0. CASE DATA");
