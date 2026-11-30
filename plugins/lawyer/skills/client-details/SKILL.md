@@ -3,7 +3,7 @@ name: client-details
 description: "Use when loading a client details export (a spreadsheet of clients and their contact details, one row per client or matter, .xlsx or CSV) into the firm's contact records, or for 'import my client list'. Not for phone contacts (/address-book), a trust listing or invoice export, or one new client (practice-data's Opening a Matter)."
 ---
 
-<!-- lawyer v0.35.4 -->
+<!-- lawyer v0.35.5 -->
 > **Installed copy.** Relative paths below cite this skill's shipped tree.
 > Resolve in order: current file's dir, `${CLAUDE_SKILL_DIR}/<path>`, then `${CLAUDE_SKILL_DIR}/../<path>` (so `shared/x.md` is `${CLAUDE_SKILL_DIR}/../shared/x.md`).
 > `${CLAUDE_SKILL_DIR}` is this SKILL.md's directory even if unsubstituted: never search or guess.
