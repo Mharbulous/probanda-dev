@@ -75,6 +75,8 @@ const PRACTICE_TOOL_NAMES = [
   "practice_data__contact_lookup",
   "practice_data__contact_checks",
   "practice_data__merge_contact",
+  "practice_data__client_details_scan",
+  "practice_data__client_details_apply",
 ];
 
 test("upsert_anchor schema exposes amend (#194)", () => {
