@@ -1,4 +1,4 @@
-// build-stamp: a0d49376c145
+// build-stamp: fb64aa2944fb
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "a0d49376c145";
+var BUILD_STAMP = false ? null : "fb64aa2944fb";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -77064,7 +77064,9 @@ function hasKvStore(dbPath, nonEmpty2 = false) {
 function isKvRead(op) {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }
+var kvRequestObserver = {};
 function runKv(request2, options) {
+  kvRequestObserver.see?.(request2);
   return runPythonDriver({
     label: options.label,
     driver: helperFile(),

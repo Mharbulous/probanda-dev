@@ -114,6 +114,7 @@ if (typeof document !== "undefined") {
 
     /** Refreshes what the session writes after a click (the TimeCamp line) and each day's clear mark. */
     function refresh() {
+      if (document.hidden) return;
       fetch(base + "state")
         .then(function (res) {
           return res.ok ? res.json() : null;

@@ -1,4 +1,4 @@
-// build-stamp: 125d01e39a18
+// build-stamp: e1f0fc62d513
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -16078,7 +16078,7 @@ function jsonText(name, result) {
 
 // src/time-pipeline/backend.ts
 import { createHash as createHash2 } from "node:crypto";
-import { join as join4 } from "node:path";
+import { join as join5 } from "node:path";
 
 // src/device-identity.ts
 import { randomBytes } from "node:crypto";
@@ -16189,6 +16189,10 @@ function deviceIdentity(env = process.env) {
   }
   return { device_id: config2.device_id, device_name: config2.device_name };
 }
+
+// src/kv/backend.ts
+import { existsSync as existsSync3, readdirSync as readdirSync3, statSync } from "node:fs";
+import { extname, join as join4 } from "node:path";
 
 // src/python-driver.ts
 import { createHash } from "node:crypto";
@@ -16875,10 +16879,33 @@ print(json.dumps(main()))
 function helperFile() {
   return pythonDriverFile("kv-sqlite", PY_HELPER);
 }
+function kvStoreDir(dbPath) {
+  const ext = extname(dbPath);
+  return ext ? dbPath.slice(0, -ext.length) : dbPath;
+}
+function kvStoreMarker(dbPath) {
+  const dir = kvStoreDir(dbPath);
+  let files = [];
+  try {
+    files = readdirSync3(dir).filter((name) => name.toLowerCase().endsWith(".db")).sort().map((name) => join4(dir, name));
+  } catch {
+    files = [];
+  }
+  return [dbPath, ...files].map((p) => {
+    try {
+      const st = statSync(p);
+      return `${p}|${st.size}|${st.mtimeMs}|${st.ctimeMs}`;
+    } catch {
+      return `${p}|none`;
+    }
+  }).join("\n");
+}
 function isKvRead(op) {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }
+var kvRequestObserver = {};
 function runKv(request, options) {
+  kvRequestObserver.see?.(request);
   return runPythonDriver({
     label: options.label,
     driver: helperFile(),
@@ -16890,11 +16917,11 @@ function runKv(request, options) {
 }
 
 // src/practice/matter-data-root.ts
-import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync2 } from "node:fs";
 var CONFIG_STATUS_HINT = "Call practice_data__config_status to see what is missing and the candidate root.";
 function resolveCaseDataRoot(env = process.env, fallback) {
   const configFile = configPath(env);
-  if (!existsSync3(configFile)) {
+  if (!existsSync4(configFile)) {
     const derived = fallback?.() ?? null;
     if (derived !== null) return derived;
     throw new ValidationError(
@@ -16912,7 +16939,7 @@ function resolveCaseDataRoot(env = process.env, fallback) {
       `${configFile} is missing "case_data_root" (the path to your "0. CASE DATA" folder). Add it, or set the COCLERK_DB_PATH env override. ` + CONFIG_STATUS_HINT
     );
   }
-  if (!existsSync3(root)) {
+  if (!existsSync4(root)) {
     throw new ValidationError(
       `Configured case_data_root does not exist: ${root}. Update ${configFile} after moving the Litigation Documents library, or restore that root. No _practice directory was created.`
     );
@@ -16936,7 +16963,7 @@ function pythonTimeoutMs(env, defaultMs, variable) {
 function resolveTimePipelineDbPath(env = process.env) {
   if (env.COCLERK_TIME_PIPELINE_DB_PATH) return env.COCLERK_TIME_PIPELINE_DB_PATH;
   const root = resolveCaseDataRoot(env);
-  return join4(root, "_practice", env.COCLERK_TIME_PIPELINE_DB_NAME || "time_pipeline.db");
+  return join5(root, "_practice", env.COCLERK_TIME_PIPELINE_DB_NAME || "time_pipeline.db");
 }
 function timePipelineTimeoutMs(op, env = process.env) {
   const defaultMs = isKvRead(op) ? READ_TIMEOUT_MS : op === "bulk_apply" ? WRITE_TIMEOUT_MS : EXECUTE_TIMEOUT_MS;
@@ -17062,7 +17089,7 @@ function timePipelineExport(namespace, prefix, path, env = process.env) {
 
 // src/time-pipeline/review-date.ts
 import { randomUUID } from "node:crypto";
-import { existsSync as existsSync4, mkdirSync as mkdirSync3, readFileSync as readFileSync3, writeFileSync as writeFileSync3 } from "node:fs";
+import { existsSync as existsSync5, mkdirSync as mkdirSync3, readFileSync as readFileSync3, writeFileSync as writeFileSync3 } from "node:fs";
 import { dirname as dirname2, resolve } from "node:path";
 
 // src/time-review/fingerprint.ts
@@ -17437,7 +17464,7 @@ function reviewDateExport(fromIn, toIn, outPath, seams = {}) {
 }
 function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
   if (judgedBy.trim() === "") throw new ValidationError("review_date__import_file: judged_by must name who judged the dates");
-  if (!existsSync4(path)) throw new ValidationError(`review_date__import_file: ${path} not found`);
+  if (!existsSync5(path)) throw new ValidationError(`review_date__import_file: ${path} not found`);
   const marks = /* @__PURE__ */ new Map();
   readFileSync3(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
     if (raw.trim() === "") return;
@@ -17590,27 +17617,27 @@ function timeReviewExportBlocks(fromIn, toIn, outPath, seams = {}) {
 }
 
 // src/time-review/day-read.ts
-import { existsSync as existsSync6, readFileSync as readFileSync5 } from "node:fs";
-import { join as join7 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync5 } from "node:fs";
+import { join as join8 } from "node:path";
 
 // src/repo-root.ts
-import { existsSync as existsSync5, readFileSync as readFileSync4, readdirSync as readdirSync3, statSync } from "node:fs";
+import { existsSync as existsSync6, readFileSync as readFileSync4, readdirSync as readdirSync4, statSync as statSync2 } from "node:fs";
 import { homedir as homedir2 } from "node:os";
-import { basename, dirname as dirname4, join as join5, resolve as resolve3 } from "node:path";
+import { basename, dirname as dirname4, join as join6, resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
 var CHECKOUT_LAYOUTS = [
-  { skills: join5("source", "skills"), marker: join5("source", "lawyer", "mcp") },
-  { skills: join5(".claude", "skills"), marker: join5(".claude", "skills", "plugin-packager") }
+  { skills: join6("source", "skills"), marker: join6("source", "lawyer", "mcp") },
+  { skills: join6(".claude", "skills"), marker: join6(".claude", "skills", "plugin-packager") }
 ];
 function checkoutSkillsRoot(repoRoot) {
-  const layout = CHECKOUT_LAYOUTS.find((candidate) => isDirectory(join5(repoRoot, candidate.skills)));
-  return join5(repoRoot, (layout ?? CHECKOUT_LAYOUTS[0]).skills);
+  const layout = CHECKOUT_LAYOUTS.find((candidate) => isDirectory(join6(repoRoot, candidate.skills)));
+  return join6(repoRoot, (layout ?? CHECKOUT_LAYOUTS[0]).skills);
 }
 var SELF_DIR = dirname4(fileURLToPath(import.meta.url));
 var INSTALL_ROOT = resolve3(SELF_DIR, "..", "..");
 function installSkillsRoot(installRoot) {
-  const dir = join5(installRoot, "skills");
-  return isDirectory(join5(dir, "shared")) ? dir : void 0;
+  const dir = join6(installRoot, "skills");
+  return isDirectory(join6(dir, "shared")) ? dir : void 0;
 }
 var AUTODETECT_OFF = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
 function resolveRepoRoot(env = process.env, request) {
@@ -17650,7 +17677,7 @@ function remember(cacheKey, root, tried) {
   return { root, tried };
 }
 function isRepoRoot(dir) {
-  return CHECKOUT_LAYOUTS.some((layout) => isDirectory(join5(dir, layout.skills)) && isDirectory(join5(dir, layout.marker)));
+  return CHECKOUT_LAYOUTS.some((layout) => isDirectory(join6(dir, layout.skills)) && isDirectory(join6(dir, layout.marker)));
 }
 function walkUp(startDir) {
   let cursor = resolve3(startDir);
@@ -17662,7 +17689,7 @@ function walkUp(startDir) {
   }
 }
 function readConfigRepoRoot(cfgPath, tried) {
-  if (!existsSync5(cfgPath)) {
+  if (!existsSync6(cfgPath)) {
     tried.push(`"repo_root" in ${cfgPath} -- file not found`);
     return void 0;
   }
@@ -17680,19 +17707,19 @@ function readConfigRepoRoot(cfgPath, tried) {
 }
 function conventionalCandidates(env) {
   const home = env.USERPROFILE || env.HOME || homedir2();
-  return home ? [join5(home, "Git", "probanda-dev")] : [];
+  return home ? [join6(home, "Git", "probanda-dev")] : [];
 }
 function bundledSkillFolders(installRoot = INSTALL_ROOT) {
   const dir = installSkillsRoot(installRoot);
   if (!dir) return [];
-  return readdirSync3(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+  return readdirSync4(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
 }
 function pluginVersion(installRoot = INSTALL_ROOT) {
   return pluginManifest(installRoot).version;
 }
 function pluginManifest(installRoot) {
   try {
-    const manifest = JSON.parse(readFileSync4(join5(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
+    const manifest = JSON.parse(readFileSync4(join6(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
     return {
       name: typeof manifest?.name === "string" ? manifest.name : null,
       version: typeof manifest?.version === "string" ? manifest.version : null
@@ -17736,14 +17763,14 @@ function siblingInstalls(installRoot = INSTALL_ROOT, names = SIBLING_PLUGINS) {
 }
 function childDirs(dir) {
   try {
-    return readdirSync3(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => join5(dir, entry.name));
+    return readdirSync4(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => join6(dir, entry.name));
   } catch {
     return [];
   }
 }
 function modifiedMs(dir) {
   try {
-    return statSync(dir).mtimeMs;
+    return statSync2(dir).mtimeMs;
   } catch {
     return 0;
   }
@@ -17762,12 +17789,12 @@ function resolveShippedRoot(relPath, env = process.env, request = {}) {
   const bundle = installSkillsRoot(installRoot);
   const segment = relPath.split(/[\\/]/)[0];
   if (bundle !== void 0 && segment !== "" && segment !== "." && segment !== ".." && !segment.includes(":")) {
-    if (isDirectory(join5(bundle, segment))) {
+    if (isDirectory(join6(bundle, segment))) {
       const own = pluginManifest(installRoot);
       return { root: bundle, shipped_from: "install", plugin: own.name, plugin_version: own.version };
     }
     for (const sibling of siblingInstalls(installRoot)) {
-      if (isDirectory(join5(sibling.skills, segment))) {
+      if (isDirectory(join6(sibling.skills, segment))) {
         return { root: sibling.skills, shipped_from: "install", plugin: sibling.name, plugin_version: sibling.version };
       }
     }
@@ -17785,7 +17812,7 @@ ${rosterLine(installRoot, segment, request.plugin)}`, code);
 }
 function isDirectory(dir) {
   try {
-    return statSync(dir).isDirectory();
+    return statSync2(dir).isDirectory();
   } catch {
     return false;
   }
@@ -17793,7 +17820,7 @@ function isDirectory(dir) {
 function rosterLine(installRoot, segment, plugin) {
   const bundled = bundledSkillFolders(installRoot);
   if (bundled.length === 0) {
-    return `This plugin bundles no skill source (${join5(installRoot, "skills", "shared")} not found), so this install is incomplete. Check for updates in the desktop app, then fully restart it.`;
+    return `This plugin bundles no skill source (${join6(installRoot, "skills", "shared")} not found), so this install is incomplete. Check for updates in the desktop app, then fully restart it.`;
   }
   const siblings = siblingInstalls(installRoot).map((sibling) => `${sibling.name} ${sibling.version ?? "(no version)"}`);
   const folder = segment ? `"${segment}"` : "this path's folder";
@@ -17817,11 +17844,11 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/timecamping-db-path.ts
-import { join as join6 } from "node:path";
+import { join as join7 } from "node:path";
 function resolveTimecampingDbPath(env = process.env) {
   if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
   const root = resolveCaseDataRoot(env);
-  return join6(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
+  return join7(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
 }
 
 // src/time-review/day-read.ts
@@ -17852,8 +17879,8 @@ print(json.dumps(main()))
 function referenceSql(name, env) {
   const rel = `timecamping-data/references/${name}`;
   const shipped = resolveShippedRoot(rel, env, { plugin: "billing" });
-  const path = join7(shipped.root, ...rel.split("/"));
-  if (!existsSync6(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
+  const path = join8(shipped.root, ...rel.split("/"));
+  if (!existsSync7(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
   return readFileSync5(path, "utf-8");
 }
 function fullEnd(start2, end) {
@@ -17935,7 +17962,7 @@ var review_css_default = ':root { --ink: #1d2733; --muted: #5b6776; --line: #d5d
 var review_html_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Time review</title>\n<style>\n{{CSS}}\n</style>\n</head>\n<body>\n<header>\n<h1>Time review</h1>\n<label for="date-picker">Date</label>\n<select id="date-picker">{{DATES}}</select>\n<label for="matter-filter">Matter</label>\n<select id="matter-filter">{{MATTERS}}</select>\n<button id="prev" type="button">Previous</button>\n<button id="next" type="button">Next</button>\n<button id="next-flagged" type="button">Next flagged</button>\n<span id="day-clear" class="day-clear" role="status"></span>\n<span id="nav-note" role="status"></span>\n</header>\n<main>\n{{CARDS}}\n</main>\n<script type="application/json" id="review-index">{{INDEX}}</script>\n<script type="application/json" id="review-clear">{{CLEAR}}</script>\n<script>\n{{JS}}\n</script>\n</body>\n</html>';
 
 // src/time-review/templates/review.js.ts
-var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the cards the server\n// rendered, filters them, swaps screenshots, and posts the Approve, Correct, Write off, Split, Merge\n// and Undo clicks to the page\'s own listener, which saves them to the blocks. It draws nothing from a model.\n// nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var cards = {};\n    Array.prototype.forEach.call(document.querySelectorAll(".card"), function (el) {\n      cards[el.getAttribute("data-id")] = el;\n    });\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n\n    function showClear() {\n      var date = current === null ? picker.value : cards[current].getAttribute("data-date");\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      note.textContent = "";\n      if (current !== null) cards[current].hidden = true;\n      current = id;\n      cards[id].hidden = false;\n      var date = cards[id].getAttribute("data-date");\n      if (picker.value !== date) picker.value = date;\n      slide(cards[id], 0);\n      showClear();\n      window.scrollTo(0, 0);\n    }\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id;\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || cards[current].getAttribute("data-matter") === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    Array.prototype.forEach.call(document.querySelectorAll(".shot-prev"), function (b) {\n      b.addEventListener("click", function () {\n        slide(b.closest(".card"), -1);\n      });\n    });\n    Array.prototype.forEach.call(document.querySelectorAll(".shot-next"), function (b) {\n      b.addEventListener("click", function () {\n        slide(b.closest(".card"), 1);\n      });\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    Object.keys(cards).forEach(function (id) {\n      var card = cards[id];\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, { act: "approve", block: id }, function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          },\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    });\n\n    var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));\n    if (items.length > 0) show(cards[wanted] ? wanted : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
+var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the cards the server\n// rendered, filters them, swaps screenshots, and posts the Approve, Correct, Write off, Split, Merge\n// and Undo clicks to the page\'s own listener, which saves them to the blocks. It draws nothing from a model.\n// nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var cards = {};\n    Array.prototype.forEach.call(document.querySelectorAll(".card"), function (el) {\n      cards[el.getAttribute("data-id")] = el;\n    });\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n\n    function showClear() {\n      var date = current === null ? picker.value : cards[current].getAttribute("data-date");\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      note.textContent = "";\n      if (current !== null) cards[current].hidden = true;\n      current = id;\n      cards[id].hidden = false;\n      var date = cards[id].getAttribute("data-date");\n      if (picker.value !== date) picker.value = date;\n      slide(cards[id], 0);\n      showClear();\n      window.scrollTo(0, 0);\n    }\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id;\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      if (document.hidden) return;\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || cards[current].getAttribute("data-matter") === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    Array.prototype.forEach.call(document.querySelectorAll(".shot-prev"), function (b) {\n      b.addEventListener("click", function () {\n        slide(b.closest(".card"), -1);\n      });\n    });\n    Array.prototype.forEach.call(document.querySelectorAll(".shot-next"), function (b) {\n      b.addEventListener("click", function () {\n        slide(b.closest(".card"), 1);\n      });\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    Object.keys(cards).forEach(function (id) {\n      var card = cards[id];\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, { act: "approve", block: id }, function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          },\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    });\n\n    var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));\n    if (items.length > 0) show(cards[wanted] ? wanted : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
 
 // src/time-review/page.ts
 var SHOT_SOURCE = "syncopaid_captures";
@@ -17943,7 +17970,7 @@ var MAX_FIELDS = 8;
 var MAX_VALUE = 200;
 function loadReviewModel(seams = {}) {
   const env = seams.env ?? process.env;
-  const blocks = timePipelineList(NAMESPACE, BLOCK_PREFIX, env).items.map((item) => JSON.parse(item.value)).sort(byTime);
+  const blocks = loadBlocks(seams);
   const evidence = {};
   for (const date3 of new Set(blocks.map((b) => b.date))) evidence[date3] = readDayEvidence(date3, seams);
   const readings = {};
@@ -17956,9 +17983,16 @@ function loadReviewModel(seams = {}) {
       readings[id] = value === null ? void 0 : JSON.parse(value);
     }
   }
+  return { blocks, evidence, readings, clear: clearByDate(blocks, seams) };
+}
+function loadBlocks(seams = {}) {
+  const env = seams.env ?? process.env;
+  return timePipelineList(NAMESPACE, BLOCK_PREFIX, env).items.map((item) => JSON.parse(item.value)).sort(byTime);
+}
+function clearByDate(blocks, seams = {}) {
   const clear = {};
   for (const date3 of new Set(blocks.map((b) => b.date))) clear[date3] = dayIsClear(date3, blocks, seams);
-  return { blocks, evidence, readings, clear };
+  return clear;
 }
 function reviewText(block) {
   const r = block.review;
@@ -18645,28 +18679,28 @@ function markIssued(idsIn, invoiceIn, seams = {}) {
 
 // src/time-review/server.ts
 import { randomBytes as randomBytes4 } from "node:crypto";
-import { existsSync as existsSync9, realpathSync, statSync as statSync3 } from "node:fs";
+import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from "node:fs";
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "125d01e39a18";
+var BUILD_STAMP = false ? null : "e1f0fc62d513";
 
 // src/local-page/links.ts
-import { mkdirSync as mkdirSync6, readdirSync as readdirSync4, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync2, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
-import { dirname as dirname6, join as join9 } from "node:path";
+import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
+import { dirname as dirname6, join as join10 } from "node:path";
 
 // src/local-page/token.ts
 import { createHmac, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
-import { existsSync as existsSync7, linkSync as linkSync2, mkdirSync as mkdirSync5, readFileSync as readFileSync6, unlinkSync as unlinkSync2, writeFileSync as writeFileSync5 } from "node:fs";
-import { dirname as dirname5, join as join8 } from "node:path";
+import { existsSync as existsSync8, linkSync as linkSync2, mkdirSync as mkdirSync5, readFileSync as readFileSync6, unlinkSync as unlinkSync2, writeFileSync as writeFileSync5 } from "node:fs";
+import { dirname as dirname5, join as join9 } from "node:path";
 var SECRET_FILE = "page-api.secret";
 var SECRET_BYTES = 32;
 function secretPath(env) {
-  return join8(dirname5(configPath(env)), SECRET_FILE);
+  return join9(dirname5(configPath(env)), SECRET_FILE);
 }
 function deviceSecret(env) {
   const path = secretPath(env);
-  if (!existsSync7(path)) {
+  if (!existsSync8(path)) {
     mkdirSync5(dirname5(path), { recursive: true });
     const temp = `${path}.${process.pid}.${randomBytes3(6).toString("hex")}.tmp`;
     writeFileSync5(temp, randomBytes3(SECRET_BYTES), { flag: "wx" });
@@ -18696,7 +18730,7 @@ var LINKS_DIR = "page-links";
 var ID_RE = /^[A-Za-z0-9_-]{32}$/;
 var MAX_AGE_MS = 30 * 24 * 3600 * 1e3;
 function linksDir(env) {
-  return join9(dirname6(configPath(env)), LINKS_DIR);
+  return join10(dirname6(configPath(env)), LINKS_DIR);
 }
 function linkId(kind, target, env) {
   return deviceHmac(`link
@@ -18708,7 +18742,7 @@ function deviceLink(kind, target, env) {
   const dir = linksDir(env);
   mkdirSync6(dir, { recursive: true });
   const record2 = { kind, target, created_at: (/* @__PURE__ */ new Date()).toISOString() };
-  const path = join9(dir, `${id}.json`);
+  const path = join10(dir, `${id}.json`);
   const temp = `${path}.${process.pid}.tmp`;
   writeFileSync6(temp, JSON.stringify(record2));
   renameSync2(temp, path);
@@ -18724,14 +18758,14 @@ function readRecord(path) {
 }
 function resolveLink(kind, id, env) {
   if (!ID_RE.test(id)) return null;
-  const record2 = readRecord(join9(linksDir(env), `${id}.json`));
+  const record2 = readRecord(join10(linksDir(env), `${id}.json`));
   if (!record2 || record2.kind !== kind) return null;
   return sameText(id, linkId(kind, record2.target, env)) ? record2.target : null;
 }
 function recordPaths(env) {
   const dir = linksDir(env);
   try {
-    return readdirSync4(dir).filter((name) => name.endsWith(".json")).map((name) => join9(dir, name));
+    return readdirSync5(dir).filter((name) => name.endsWith(".json")).map((name) => join10(dir, name));
   } catch (err) {
     if (err.code === "ENOENT") return [];
     throw err;
@@ -18754,7 +18788,7 @@ function sweepLinks(env, now = Date.now()) {
   for (const path of recordPaths(env)) {
     let written;
     try {
-      written = statSync2(path).mtimeMs;
+      written = statSync3(path).mtimeMs;
     } catch {
       continue;
     }
@@ -18766,7 +18800,7 @@ function sweepLinks(env, now = Date.now()) {
 import { createServer, get } from "node:http";
 
 // src/local-page/ports.ts
-import { existsSync as existsSync8, readFileSync as readFileSync8 } from "node:fs";
+import { existsSync as existsSync9, readFileSync as readFileSync8 } from "node:fs";
 var DEFAULT_PAGE_PORTS = { lawyer: 47615, "file-manager": 47616, timekeeping: 47617 };
 var PagePortError = class extends Error {
   constructor(message, code) {
@@ -18778,7 +18812,7 @@ var PagePortError = class extends Error {
 var isPort = (value) => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 65535;
 function pagePort(bundle, env) {
   const path = configPath(env);
-  if (!existsSync8(path)) return DEFAULT_PAGE_PORTS[bundle];
+  if (!existsSync9(path)) return DEFAULT_PAGE_PORTS[bundle];
   const config2 = JSON.parse(readFileSync8(path, "utf-8"));
   const ports = config2?.page_ports;
   if (ports !== void 0 && ports !== null) {
@@ -19037,7 +19071,7 @@ function checkScreensDir(raw) {
   if (typeof raw !== "string" || !pathWin32.isAbsolute(raw)) {
     throw new ValidationError("time_review__serve_page: screens_dir must be the absolute path of the syncopaid-screens folder");
   }
-  const real = existsSync9(raw) && statSync3(raw).isDirectory() ? realpathSync.native(raw) : null;
+  const real = existsSync10(raw) && statSync4(raw).isDirectory() ? realpathSync.native(raw) : null;
   if (real === null || pathWin32.basename(real).toLowerCase() !== SCREENS_FOLDER) {
     throw new ValidationError(`time_review__serve_page: screens_dir must be an existing folder named ${SCREENS_FOLDER}`);
   }
@@ -19062,7 +19096,7 @@ async function serveReviewPage(screensDirIn, env = process.env, writeBackIn = tr
   clearClicks(env);
   const target = { screens_dir: screens, serve: randomBytes4(9).toString("base64url"), ...writeBackIn === false ? { write_back: false } : {} };
   const id = deviceLink(KIND, JSON.stringify(target), env);
-  const served = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadReviewModel({ env }).blocks.length };
+  const served = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadBlocks({ env }).length };
   return warning ? { ...served, warning } : served;
 }
 async function holderWarning(port) {
@@ -19106,7 +19140,7 @@ function image(target, captureId2, res) {
   let real;
   try {
     real = realpathSync.native(pathWin32.join(target.screens_dir, `${captureId2}.png`));
-    if (!statSync3(real).isFile()) throw new Error("not a file");
+    if (!statSync4(real).isFile()) throw new Error("not a file");
   } catch {
     return text2(res, 404, "The screenshot is not in the folder", REPLY);
   }
@@ -19116,14 +19150,20 @@ function image(target, captureId2, res) {
   }
   file(res, real, pathWin32.basename(real), "image/png");
 }
+var stateCache;
 function state(res, env) {
-  const model = loadReviewModel({ env });
-  const blocks = {};
-  for (const b of model.blocks) {
-    const line = timecampLine(b);
-    blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
+  const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
+  if (stateCache?.marker !== marker) {
+    const seams = { env };
+    const model = loadBlocks(seams);
+    const blocks = {};
+    for (const b of model) {
+      const line = timecampLine(b);
+      blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
+    }
+    stateCache = { marker, reply: { blocks, clear: clearByDate(model, seams) } };
   }
-  json(res, 200, { blocks, clear: model.clear }, REPLY);
+  json(res, 200, stateCache.reply, REPLY);
 }
 async function click(id, target, req, res, env) {
   let body;

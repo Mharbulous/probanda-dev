@@ -33,7 +33,7 @@ const MAX_VALUE = 200;
  * screenshot they cite. Writes nothing and opens no file. */
 export function loadReviewModel(seams: ReviewDateSeams = {}): ReviewModel {
   const env = seams.env ?? process.env;
-  const blocks = (timePipelineList(NAMESPACE, BLOCK_PREFIX, env).items.map((item) => JSON.parse(item.value)) as BlockRecord[]).sort(byTime);
+  const blocks = loadBlocks(seams);
   const evidence: ReviewModel["evidence"] = {};
   for (const date of new Set(blocks.map((b) => b.date))) evidence[date] = readDayEvidence(date, seams);
   const readings: ReviewModel["readings"] = {};
@@ -46,9 +46,20 @@ export function loadReviewModel(seams: ReviewDateSeams = {}): ReviewModel {
       readings[id] = value === null ? undefined : (JSON.parse(value) as CaptureReading);
     }
   }
+  return { blocks, evidence, readings, clear: clearByDate(blocks, seams) };
+}
+
+/** Every staged block in page order, and nothing else from the store. */
+export function loadBlocks(seams: ReviewDateSeams = {}): BlockRecord[] {
+  const env = seams.env ?? process.env;
+  return (timePipelineList(NAMESPACE, BLOCK_PREFIX, env).items.map((item) => JSON.parse(item.value)) as BlockRecord[]).sort(byTime);
+}
+
+/** Per date of the blocks: judged, with no flagged block. */
+export function clearByDate(blocks: BlockRecord[], seams: ReviewDateSeams = {}): ReviewModel["clear"] {
   const clear: ReviewModel["clear"] = {};
   for (const date of new Set(blocks.map((b) => b.date))) clear[date] = dayIsClear(date, blocks, seams);
-  return { blocks, evidence, readings, clear };
+  return clear;
 }
 
 /** The line a card shows for what the click recorded, or "". */

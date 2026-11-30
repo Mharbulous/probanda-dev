@@ -601,6 +601,29 @@ export function hasKvStore(dbPath: string, nonEmpty = false): boolean {
   }
 }
 
+/** A text that changes whenever a file of the store is written, added or removed: each file's
+ * path, size, and modified and changed times. Opens no database, so a caller can skip a read when
+ * it is unchanged. Taken before the read, a write landing during the read changes it again. */
+export function kvStoreMarker(dbPath: string): string {
+  const dir = kvStoreDir(dbPath);
+  let files: string[] = [];
+  try {
+    files = readdirSync(dir).filter((name) => name.toLowerCase().endsWith(".db")).sort().map((name) => join(dir, name));
+  } catch {
+    files = [];
+  }
+  return [dbPath, ...files]
+    .map((p) => {
+      try {
+        const st = statSync(p);
+        return `${p}|${st.size}|${st.mtimeMs}|${st.ctimeMs}`;
+      } catch {
+        return `${p}|none`;
+      }
+    })
+    .join("\n");
+}
+
 export type KvOp = "get" | "set" | "set_if" | "list" | "delete" | "delete_if" | "bulk_apply" | "export" | "dump" | "apply" | "apply_if" | "init";
 
 /** One write of an `apply` call. */
@@ -669,7 +692,11 @@ export function isKvRead(op: KvOp): boolean {
   return op === "get" || op === "list" || op === "export" || op === "dump";
 }
 
+/** Test seam: sees each request runKv sends, as the time review page's read test does. */
+export const kvRequestObserver: { see?: (request: KvRequest) => void } = {};
+
 export function runKv(request: KvRequest, options: KvCallOptions): Record<string, unknown> {
+  kvRequestObserver.see?.(request);
   return runPythonDriver({
     label: options.label,
     driver: helperFile(),

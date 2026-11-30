@@ -31,9 +31,10 @@ import { STRICT_CSP, file as sendFile, html, json, readBody, text } from "../loc
 import { waitFor } from "../local-page/wait.js";
 import { pythonTimeoutMs } from "../python-timeout.js";
 import { pluginVersion } from "../repo-root.js";
-import { timePipelineDelete, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
+import { kvStoreMarker } from "../kv/backend.js";
+import { resolveTimePipelineDbPath, timePipelineDelete, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
 import { type ActFields, applyAct, isAct } from "./act.js";
-import { loadReviewModel, renderReviewPage, timecampLine } from "./page.js";
+import { clearByDate, loadBlocks, loadReviewModel, renderReviewPage, timecampLine } from "./page.js";
 import { NAMESPACE } from "./records.js";
 import { mergeBlocks, splitBlock, undoRestructure } from "./restructure.js";
 
@@ -133,7 +134,7 @@ export async function serveReviewPage(screensDirIn: unknown, env: NodeJS.Process
   clearClicks(env);
   const target: Target = { screens_dir: screens, serve: randomBytes(9).toString("base64url"), ...(writeBackIn === false ? { write_back: false } : {}) };
   const id = deviceLink(KIND, JSON.stringify(target), env);
-  const served: ServeResult = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadReviewModel({ env }).blocks.length };
+  const served: ServeResult = { url: `http://127.0.0.1:${port}/t/${id}/`, screenshots: screens !== null, blocks: loadBlocks({ env }).length };
   return warning ? { ...served, warning } : served;
 }
 
@@ -209,14 +210,31 @@ function image(target: Target, captureId: string, res: ServerResponse): void {
   sendFile(res, real, pathWin32.basename(real), "image/png");
 }
 
+interface StateReply {
+  blocks: Record<string, { timecamp_text: string; timecamp_class: string }>;
+  clear: Record<string, boolean>;
+}
+
+/** The last state reply, with the store marker it was read under. */
+let stateCache: { marker: string; reply: StateReply } | undefined;
+
+/** Each open tab polls this every few seconds. It reads only the block records and what each day's
+ * clear mark needs, never a day's evidence, and an unchanged store is answered from memory with no
+ * Python started: a store read blocks the event loop, and a poll that always read would leave the
+ * page and its screenshots no turn. */
 function state(res: ServerResponse, env: NodeJS.ProcessEnv): void {
-  const model = loadReviewModel({ env });
-  const blocks: Record<string, { timecamp_text: string; timecamp_class: string }> = {};
-  for (const b of model.blocks) {
-    const line = timecampLine(b);
-    blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
+  const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
+  if (stateCache?.marker !== marker) {
+    const seams = { env };
+    const model = loadBlocks(seams);
+    const blocks: StateReply["blocks"] = {};
+    for (const b of model) {
+      const line = timecampLine(b);
+      blocks[b.id] = { timecamp_text: line.text, timecamp_class: line.cls };
+    }
+    stateCache = { marker, reply: { blocks, clear: clearByDate(model, seams) } };
   }
-  json(res, 200, { blocks, clear: model.clear }, REPLY);
+  json(res, 200, stateCache.reply, REPLY);
 }
 
 async function click(id: string, target: Target, req: IncomingMessage, res: ServerResponse, env: NodeJS.ProcessEnv): Promise<void> {

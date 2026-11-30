@@ -15,6 +15,8 @@ const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { loadReviewModel, renderReviewPage } = await import("../build/time-review/page.js");
 const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
 const { default: REVIEW_JS } = await import("../build/time-review/templates/review.js.js");
+const { kvRequestObserver } = await import("../build/kv/backend.js");
+const { pythonStarts } = await import("../build/python-spawn.js");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SNAPSHOT = join(HERE, "fixtures", "time-review-page.snapshot.html");
@@ -250,4 +252,50 @@ test("served with no write-back, an approved card shows no write line; served as
   assert.equal(stored.state, "approved");
   assert.equal(stored.timecamp, undefined);
   assert.equal(await lineAfterApprove(undefined, `${DAY2}:002`), "Waiting for the session to write this to TimeCamp.");
+});
+
+/** Three days of about 2,000 evidence rows each, one block on each day, as real days are sized. */
+function largeDays(f) {
+  const days = ["2030-02-04", "2030-02-05", "2030-02-06"];
+  for (const date of days) {
+    const rows = Array.from({ length: 2000 }, (_, i) => ({ source: "gcal_events", id: `e${i}`, summary: `Synthetic event ${i}`, start: "09:00" }));
+    stageDay(f, date, rows, [block({ evidence: [{ source: "gcal_events", ref: "e1" }] })]);
+  }
+  return days;
+}
+
+test("the page's state poll reads the block records and the review dates, never a day's evidence", async (t) => {
+  const f = await device(t);
+  const days = largeDays(f);
+  const served = await serveReviewPage(undefined, f.env);
+  const seen = [];
+  kvRequestObserver.see = (request) => seen.push(request);
+  t.after(() => delete kvRequestObserver.see);
+  const state = await (await fetch(`${served.url}state`)).json();
+  assert.deepEqual(Object.keys(state.blocks).sort(), days.map((d) => `${d}:001`));
+  assert.deepEqual(Object.keys(state.clear).sort(), days);
+  assert.ok(seen.length > 0);
+  for (const r of seen) {
+    const blockList = r.op === "list" && r.prefix === "block:";
+    const reviewDate = r.op === "get" && String(r.key).startsWith("review_date:");
+    assert.ok(blockList || reviewDate, `state read ${JSON.stringify({ op: r.op, key: r.key, prefix: r.prefix })}`);
+  }
+});
+
+test("an unchanged store answers the state poll without starting Python; a click makes it read again", async (t) => {
+  const f = await device(t);
+  fixtureDays(f);
+  const served = await serveReviewPage(undefined, f.env);
+  const first = await (await fetch(`${served.url}state`)).json();
+  const starts = pythonStarts.count;
+  assert.deepEqual(await (await fetch(`${served.url}state`)).json(), first);
+  assert.equal(pythonStarts.count, starts);
+  const posted = await fetch(`${served.url}click`, { method: "POST", body: JSON.stringify({ act: "approve", block: `${DAY1}:001` }) });
+  assert.equal(posted.status, 200);
+  const after = await (await fetch(`${served.url}state`)).json();
+  assert.equal(after.blocks[`${DAY1}:001`].timecamp_text, "Waiting for the session to write this to TimeCamp.");
+});
+
+test("a hidden tab does not poll", () => {
+  assert.match(REVIEW_JS, /function refresh\(\) \{\s*if \(document\.hidden\) return;/);
 });
