@@ -1,4 +1,4 @@
-// build-stamp: 15691e370e91
+// build-stamp: f8a16a578800
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -18113,6 +18113,9 @@ function captureId(day2, ref) {
   }
   return ref;
 }
+function shownCaptureIds(block, day2) {
+  return block.evidence.filter((ref) => ref.source === SHOT_SOURCE).map((ref) => captureId(day2, ref.ref));
+}
 function shortText(value) {
   const text3 = typeof value === "string" ? value : JSON.stringify(value);
   return text3.length > MAX_VALUE ? `${text3.slice(0, MAX_VALUE)}\u2026` : text3;
@@ -18142,19 +18145,21 @@ function readingHtml(reading) {
 function cardHtml(block, parts) {
   const { day: day2, readings, imgBase, matters } = parts;
   const minutes = minutesBetween(block.start, block.end);
-  const shots = [];
+  const shots = shownCaptureIds(block, day2).map((id) => {
+    const state2 = readings[id]?.screenshot_state;
+    if (state2 !== void 0) {
+      return `<div class="shot" data-capture="${escapeHtml(id)}" hidden><p class="none">SyncoPaid kept no screenshot of capture ${escapeHtml(id)} (${escapeHtml(state2)}).</p></div>`;
+    }
+    const image2 = imgBase === null ? "" : `<img data-src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}">`;
+    return `<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image2}</div>${readingHtml(readings[id])}</div>`;
+  });
   const rows = [];
   for (const ref of block.evidence) {
+    if (ref.source === SHOT_SOURCE) continue;
     const row = rowFor(day2, ref.source, ref.ref);
-    if (ref.source === SHOT_SOURCE) {
-      const id = captureId(day2, ref.ref);
-      const image2 = imgBase === null ? "" : `<img data-src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}">`;
-      shots.push(`<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image2}</div>${readingHtml(readings[id])}</div>`);
-    } else {
-      rows.push(
-        `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` + (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
-      );
-    }
+    rows.push(
+      `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` + (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
+    );
   }
   const slideshow = shots.length === 0 ? "" : `<h2>Screenshots</h2><div class="shots"><div class="shot-bar"><button type="button" class="shot-prev">&larr;</button><span class="shot-count"></span><button type="button" class="shot-next">&rarr;</button>${block.state === "merged" || block.state === "split" ? "" : `<button type="button" class="act-split">Split here</button>`}</div>${shots.join("")}</div>`;
   const evidence = rows.length === 0 && shots.length === 0 ? `<p class="none">No evidence is cited for this block.</p>` : rows.join("");
@@ -18358,9 +18363,7 @@ function timeReviewReadDay(dateIn, seams = {}) {
   const evidence = readDayEvidence(date3, seams);
   const readings = {};
   for (const block of blocks) {
-    for (const ref of block.evidence) {
-      if (ref.source !== "syncopaid_captures") continue;
-      const id = captureId(evidence, ref.ref);
+    for (const id of shownCaptureIds(block, evidence)) {
       if (id in readings) continue;
       const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
       readings[id] = value === null ? null : JSON.parse(value);
@@ -18759,7 +18762,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "15691e370e91";
+var BUILD_STAMP = false ? null : "f8a16a578800";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";

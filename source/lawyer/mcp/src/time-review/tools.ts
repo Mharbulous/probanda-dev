@@ -13,7 +13,7 @@ import {
 import { dayIsClear, recordTimecamp } from "./act.js";
 import { readDayFromStore } from "./day-read.js";
 import { acceptEntry, normalizeEntry } from "./fingerprint.js";
-import { captureId } from "./page.js";
+import { shownCaptureIds } from "./page.js";
 import { checkBillBasis, checkMatterBasis, decideFlags, MATTER_BASIS } from "./flags.js";
 import {
   BLOCK_PREFIX,
@@ -234,8 +234,9 @@ export function timeReviewStageDay(
 }
 
 /** The day's saved evidence (or null), its staged blocks in order, whether the day is clear
- * (judged, with no flagged block) and the saved reading of each screenshot the blocks cite, by
- * capture id (null where none is saved). Writes nothing and opens no image. */
+ * (judged, with no flagged block) and the saved reading of each screenshot the page shows for the
+ * day's blocks (shownCaptureIds), by capture id (null where none is saved). Writes nothing and
+ * opens no image. */
 export function timeReviewReadDay(
   dateIn: unknown,
   seams: ReviewDateSeams = {}
@@ -253,9 +254,7 @@ export function timeReviewReadDay(
   const evidence = readDayEvidence(date, seams);
   const readings: Record<string, unknown> = {};
   for (const block of blocks) {
-    for (const ref of block.evidence) {
-      if (ref.source !== "syncopaid_captures") continue;
-      const id = captureId(evidence, ref.ref);
+    for (const id of shownCaptureIds(block, evidence)) {
       if (id in readings) continue;
       const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
       readings[id] = value === null ? null : JSON.parse(value);

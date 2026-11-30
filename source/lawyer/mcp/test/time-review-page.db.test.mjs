@@ -10,9 +10,9 @@ import test from "node:test";
 
 const { reviewDateClaim } = await import("../build/time-pipeline/review-date.js");
 const { timePipelineSet } = await import("../build/time-pipeline/backend.js");
-const { timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
+const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
-const { loadShell } = await import("../build/time-review/page.js");
+const { loadShell, shownCaptureIds } = await import("../build/time-review/page.js");
 const { wholePage } = await import("./helpers/time-review-page.mjs");
 const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
 const { default: REVIEW_JS } = await import("../build/time-review/templates/review.js.js");
@@ -123,6 +123,30 @@ test("the page is the same text every time it is built from the same store", asy
   const page = await wholePage(f.seams);
   assert.equal(page, await wholePage(f.seams));
   assert.ok(!page.includes("<img"));
+});
+
+test("read_day lists every screenshot the page shows, and a capture with no screenshot shows a plain line", async (t) => {
+  const f = await device(t);
+  const rows = [
+    { source: "syncopaid_captures", kind: "line", ids: ["m1", "m2", "m3"], capture_ids: ["cap-a", "cap-b", "cap-c"], summary: "Synthetic window" },
+  ];
+  const shots = [
+    { source: "syncopaid_captures", ref: "m1" },
+    { source: "syncopaid_captures", ref: "m3" },
+  ];
+  stageDay(f, DAY1, rows, [block({ evidence: shots })]);
+  const none = { kind: "capture_reading", capture_id: "cap-c", read_at: "2030-01-02T18:00:00.000Z", screenshot_state: "SelfSuppressed", answers: [] };
+  timePipelineSet("item", "capture_reading:cap-c", JSON.stringify(none), { expect_absent: true }, f.env);
+
+  const day = timeReviewReadDay(DAY1, f.seams);
+  assert.deepEqual(day.blocks.flatMap((b) => shownCaptureIds(b, day.evidence)), ["cap-a", "cap-c"]);
+  assert.deepEqual(Object.keys(day.readings), ["cap-a", "cap-c"]);
+  assert.equal(day.readings["cap-a"], null);
+
+  const page = await wholePage(f.seams, "/t/ID/img/");
+  assert.match(page, /\/t\/ID\/img\/cap-a"/);
+  assert.ok(!page.includes("/t/ID/img/cap-c"), "a capture with no screenshot gets no image");
+  assert.match(page, /SyncoPaid kept no screenshot of capture cap-c \(SelfSuppressed\)\./);
 });
 
 // The script is loaded as a function body so a test can call the pure navigation it defines.

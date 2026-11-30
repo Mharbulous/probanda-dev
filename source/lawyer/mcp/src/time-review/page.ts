@@ -22,6 +22,9 @@ import JS from "./templates/review.js.js";
 export interface CaptureReading {
   reading?: Record<string, unknown>;
   answers?: unknown[];
+  /** SyncoPaid's `screenshotState` for a capture it kept no screenshot of: the card says so in
+   * place of an image. */
+  screenshot_state?: string;
 }
 
 /** What the shell needs: every staged block, and per date whether it is clear. */
@@ -131,6 +134,13 @@ export function captureId(day: DayEvidenceRecord | null | undefined, ref: string
   return ref;
 }
 
+/** The capture id of each screenshot a block's card shows, in the order it shows them: one per
+ * `syncopaid_captures` reference the block cites. The one rule for which screenshots the page
+ * shows; `time_review__read_day` lists the same ones. */
+export function shownCaptureIds(block: BlockRecord, day: DayEvidenceRecord | null | undefined): string[] {
+  return block.evidence.filter((ref) => ref.source === SHOT_SOURCE).map((ref) => captureId(day, ref.ref));
+}
+
 function shortText(value: unknown): string {
   const text = typeof value === "string" ? value : JSON.stringify(value);
   return text.length > MAX_VALUE ? `${text.slice(0, MAX_VALUE)}…` : text;
@@ -179,21 +189,23 @@ interface DayParts {
 function cardHtml(block: BlockRecord, parts: DayParts): string {
   const { day, readings, imgBase, matters } = parts;
   const minutes = minutesBetween(block.start, block.end);
-  const shots: string[] = [];
+  const shots = shownCaptureIds(block, day).map((id) => {
+    const state = readings[id]?.screenshot_state;
+    if (state !== undefined) {
+      return `<div class="shot" data-capture="${escapeHtml(id)}" hidden><p class="none">SyncoPaid kept no screenshot of capture ${escapeHtml(id)} (${escapeHtml(state)}).</p></div>`;
+    }
+    // data-src, not src: the script asks for the file when this slide shows (review.js slide).
+    const image = imgBase === null ? "" : `<img data-src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}">`;
+    return `<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image}</div>${readingHtml(readings[id])}</div>`;
+  });
   const rows: string[] = [];
   for (const ref of block.evidence) {
+    if (ref.source === SHOT_SOURCE) continue;
     const row = rowFor(day, ref.source, ref.ref);
-    if (ref.source === SHOT_SOURCE) {
-      const id = captureId(day, ref.ref);
-      // data-src, not src: the script asks for the file when this slide shows (review.js slide).
-      const image = imgBase === null ? "" : `<img data-src="${escapeHtml(imgBase)}${encodeURIComponent(id)}" alt="Screenshot ${escapeHtml(id)}">`;
-      shots.push(`<div class="shot" data-capture="${escapeHtml(id)}" hidden><div>${image}</div>${readingHtml(readings[id])}</div>`);
-    } else {
-      rows.push(
-        `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` +
-          (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
-      );
-    }
+    rows.push(
+      `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` +
+        (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
+    );
   }
   const slideshow =
     shots.length === 0
