@@ -1,4 +1,4 @@
-// build-stamp: 680d80c52068
+// build-stamp: e7d9ad8f5a27
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "680d80c52068";
+var BUILD_STAMP = false ? null : "e7d9ad8f5a27";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -126753,6 +126753,12 @@ function timecampToolDefinitions() {
           task_ids: { type: "array", items: { type: "string" }, description: "Keep only entries on these tasks or their active descendants." },
           user_ids: { type: "array", items: { type: "string" }, description: "Keep only entries of these TimeCamp user ids." },
           billable: { type: "boolean", description: "true keeps billable entries only, false non-billable only." },
+          entry_ids: { type: "array", items: { type: "string" }, description: "Keep only entries with these ids." },
+          fields: {
+            type: "array",
+            items: { type: "string" },
+            description: "Return only these keys of each row, e.g. id, task_id, description. Totals still count whole rows."
+          },
           out_file: OUT_FILE_INPUT
         },
         required: ["from", "to"],
@@ -126780,13 +126786,15 @@ function timecampToolDefinitions() {
     },
     {
       name: "update_entry",
-      description: "Move one TimeCamp time entry to another task and set its note (read back as `description`). The entry's billable flag follows the new task. Changes TimeCamp. Call it only after the practitioner has said to commit this entry's change. The answer is not the check: re-read the entry's date with entries and compare task_id and description. " + STOP_RULE,
+      description: "Move one TimeCamp time entry to another task and set its note (read back as `description`). The entry's billable flag follows the new task. Changes TimeCamp. Call it only after the practitioner has said to commit this entry's change. The answer is not the check: re-read the entry's date with entries and compare task_id and description. With verify and date, the one call checks what status checks, sends the update, re-reads the entry and returns {id, start, end, task, note, matches}; matches true is the check. " + STOP_RULE,
       inputSchema: {
         type: "object",
         properties: {
           entry_id: { type: "string", description: "The entry's id." },
           task_id: { type: "string", description: "The TimeCamp task to move it to." },
-          note: { type: "string", description: "The entry's whole new note, replacing the old one." }
+          note: { type: "string", description: "The entry's whole new note, replacing the old one." },
+          verify: { type: "boolean", description: "true checks status first and re-reads the entry after the write. Needs date." },
+          date: { type: "string", pattern: DATE2, description: "The entry's own date, YYYY-MM-DD, where verify re-reads it." }
         },
         required: ["entry_id", "task_id", "note"],
         additionalProperties: false

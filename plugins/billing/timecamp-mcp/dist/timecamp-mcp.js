@@ -1,4 +1,4 @@
-// build-stamp: 0aefa8e91db3
+// build-stamp: 88adf589cf28
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15867,7 +15867,7 @@ function pluginManifest(installRoot) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "0aefa8e91db3";
+var BUILD_STAMP = false ? null : "88adf589cf28";
 
 // src/local-page/listener.ts
 import { createServer, get } from "node:http";
@@ -16190,6 +16190,12 @@ function timecampToolDefinitions() {
           task_ids: { type: "array", items: { type: "string" }, description: "Keep only entries on these tasks or their active descendants." },
           user_ids: { type: "array", items: { type: "string" }, description: "Keep only entries of these TimeCamp user ids." },
           billable: { type: "boolean", description: "true keeps billable entries only, false non-billable only." },
+          entry_ids: { type: "array", items: { type: "string" }, description: "Keep only entries with these ids." },
+          fields: {
+            type: "array",
+            items: { type: "string" },
+            description: "Return only these keys of each row, e.g. id, task_id, description. Totals still count whole rows."
+          },
           out_file: OUT_FILE_INPUT
         },
         required: ["from", "to"],
@@ -16217,13 +16223,15 @@ function timecampToolDefinitions() {
     },
     {
       name: "update_entry",
-      description: "Move one TimeCamp time entry to another task and set its note (read back as `description`). The entry's billable flag follows the new task. Changes TimeCamp. Call it only after the practitioner has said to commit this entry's change. The answer is not the check: re-read the entry's date with entries and compare task_id and description. " + STOP_RULE,
+      description: "Move one TimeCamp time entry to another task and set its note (read back as `description`). The entry's billable flag follows the new task. Changes TimeCamp. Call it only after the practitioner has said to commit this entry's change. The answer is not the check: re-read the entry's date with entries and compare task_id and description. With verify and date, the one call checks what status checks, sends the update, re-reads the entry and returns {id, start, end, task, note, matches}; matches true is the check. " + STOP_RULE,
       inputSchema: {
         type: "object",
         properties: {
           entry_id: { type: "string", description: "The entry's id." },
           task_id: { type: "string", description: "The TimeCamp task to move it to." },
-          note: { type: "string", description: "The entry's whole new note, replacing the old one." }
+          note: { type: "string", description: "The entry's whole new note, replacing the old one." },
+          verify: { type: "boolean", description: "true checks status first and re-reads the entry after the write. Needs date." },
+          date: { type: "string", pattern: DATE, description: "The entry's own date, YYYY-MM-DD, where verify re-reads it." }
         },
         required: ["entry_id", "task_id", "note"],
         additionalProperties: false
@@ -16354,11 +16362,14 @@ async function entries(token, args) {
     rows = rows.filter((r) => keep.has(String(r.task_id)));
   }
   rows = keepIds(rows, "user_id", args.user_ids);
+  rows = keepIds(rows, "id", args.entry_ids);
   if (typeof args.billable === "boolean") {
     const want = args.billable ? 1 : 0;
     rows = rows.filter((r) => Number(r.billable) === want);
   }
   const result = { from, to, count: rows.length, totals: totals(rows) };
+  const fields = args.fields;
+  if (fields?.length) rows = rows.map((r) => Object.fromEntries(fields.filter((f) => Object.hasOwn(r, f)).map((f) => [f, r[f]])));
   if (outFile === void 0) return { ...result, rows };
   await writeRowsFile("entries", outFile, rows);
   return { ...result, out_file: outFile };
@@ -16441,7 +16452,38 @@ async function activities(token, args) {
 }
 async function updateEntry(token, args) {
   const sent = { id: String(args.entry_id), task_id: String(args.task_id), note: String(args.note) };
+  const date3 = args.date;
+  if (args.verify === true) {
+    if (date3 === void 0) {
+      throw new ValidationError("update_entry.verify needs update_entry.date, the entry's own date as YYYY-MM-DD; nothing was sent. Call again with date");
+    }
+    try {
+      await currentUser(token);
+    } catch (error2) {
+      const message = error2 instanceof Error ? error2.message : String(error2);
+      throw new TimeCampError(`the status check failed, so the update was not sent: ${message}`, error2.code ?? "data_error");
+    }
+  }
   const echo = await apiRequest(token, "PUT", "entries/", void 0, new URLSearchParams(sent));
+  if (args.verify === true) {
+    const body = await apiRequest(token, "GET", "entries/", new URLSearchParams({ from: date3, to: date3, format: "json" }));
+    if (!Array.isArray(body)) throw new TimeCampError("the update was sent, but TimeCamp's entries answer for the re-read is not a list; re-read the date with entries");
+    const [row] = keepIds(body, "id", [sent.id]);
+    if (!row) {
+      throw new ValidationError(
+        `the update was sent, but entry ${sent.id} is not among ${date3}'s entries; update_entry.date must be the entry's own date, YYYY-MM-DD. Calling again with the right date is safe: it sends the same values`
+      );
+    }
+    const note = String(row.description ?? "");
+    return {
+      id: sent.id,
+      start: row.start_time,
+      end: row.end_time,
+      task: String(row.task_id),
+      note,
+      matches: String(row.task_id) === sent.task_id && note === sent.note
+    };
+  }
   return {
     sent: { entry_id: sent.id, task_id: sent.task_id, note: sent.note },
     echo,

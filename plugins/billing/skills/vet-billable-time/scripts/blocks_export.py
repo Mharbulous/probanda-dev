@@ -7,7 +7,8 @@ block behind an invoice line.
     blocks_export.py lookup --line-map F --date D [--person P]
 
 --blocks is the file time_review__export_blocks wrote, { days: [{date, clear, blocks}] }. --matter is
-the matter number, matched as the whole of a block's matter or its first word. --user is the
+the matter number, matched as the whole of a block's matter or its first word; a client number in
+front of either is ignored. --user is the
 practitioner's roster name, which every line carries: the timekeeping store holds one practitioner's
 time. --people is {user_name: {initials, rate, rate_source}}. --last-billed is the matter's last billed
 date. --entries, given only when the registry enables TimeCamp, is the connector's out_file for the
@@ -69,8 +70,12 @@ def span(start, end):
     return max(0, last - first) if first is not None and last is not None else None
 
 
+CLIENT_PREFIX = re.compile(r"^\d*\.")
+
+
 def on_matter(block, matter):
-    name = str(block.get("matter") or "").strip()
+    name = CLIENT_PREFIX.sub("", str(block.get("matter") or "").strip())
+    matter = CLIENT_PREFIX.sub("", matter.strip())
     return name == matter or name.split(" ")[0] == matter
 
 

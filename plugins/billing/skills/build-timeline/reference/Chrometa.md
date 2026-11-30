@@ -118,7 +118,7 @@ Overlap is half-open, `[start, end)`. 4 further activities end at exactly 00:00 
 
 ## Idempotency
 
-Because the replace scope (Step 4) is the entire fixed 2019-01-2020-03 window and every Chrometa row lies inside it by construction, Step 4.2's usual per-row range check is unnecessary here: delete every id currently in `index:activity:by-source:chrometa` unconditionally, then insert the freshly-parsed set. A first run reports all-new; any re-run reports all-replaced — safe to re-run if the export is corrected or this file's logic changes later.
+Because the replace scope (Step 4) is the entire fixed 2019-01-2020-03 window and every Chrometa row lies inside it by construction, Step 4's usual per-row range check is unnecessary here: delete every id currently in `index:activity:by-source:chrometa` unconditionally, then insert the freshly-parsed set. A first run reports all-new; any re-run reports all-replaced — safe to re-run if the export is corrected or this file's logic changes later.
 
 ## Running the import
 

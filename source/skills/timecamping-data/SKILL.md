@@ -75,7 +75,7 @@ SELECT id AS proposal_id, evidence_chain, rationale FROM proposals
  WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id;
 ```
 
-**The uncovered read is the billing read's other companion:** the proposals of the same matter over the same dates that name no TimeCamp entry, for the estimates `/vet-billable-time` proposes. Pass this as `sql` with `params: ["<first date>", "<last date>", "<matter ref>"]`. The matter ref is the bare matter number as `/timecamping` stores it in `proposed_matter_ref` and `final_matter_ref`, for example `L8145`. A proposal with no matter ref has no row:
+**The uncovered read is the billing read's other companion:** the proposals of the same matter over the same dates that name no TimeCamp entry, for the estimates `/vet-billable-time` proposes. Pass this as `sql` with `params: ["<first date>", "<last date>", "<matter ref>"]`. The matter ref is the bare matter number as `/timecamping` stores it in `proposed_matter_ref` and `final_matter_ref`: the letter and digits only, with no client name. A proposal with no matter ref has no row:
 
 ```sql
 SELECT p.id AS proposal_id, p.status, p.proposed_matter_ref, p.proposed_description, p.start_ts, p.end_ts,

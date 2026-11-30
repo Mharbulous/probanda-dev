@@ -21,7 +21,8 @@ description: Sole gatekeeper for the timecamping database — evidence-source ta
 | Operation Routing | Always: choosing the tool for a read, ingest, write or migration, and reading a day's consolidated evidence |
 | Bulk ingest file | Loading a day's source rows, or the call archive, through `bulk_upsert` |
 | Schema reference | Checking table shape, schema version or the canonical schema file |
-| CRUD guidance | Writing proposals, determinations or presumptions, or re-running a write |
+| CRUD guidance | Reading an evidence chain, counting presumptions, or checking an enum's values |
+| `references/writes.md` | Writing proposals, determinations, presumptions or source rows, re-running a write, or a reopen, backfill or manual-completion record |
 | Configuration | Locating the database file or its test overrides |
 | Anti-Patterns | Before touching the database in any way not listed above |
 
@@ -37,7 +38,7 @@ Design source of truth: `Engineering/1. Design/2026-08-28_timecamping-evidence-f
 |---|---|---|
 | Read-only SQL against the schema, or the canonical consolidated-day read | `timecamping_data__query` | `{sql, params?}` — a single `SELECT`/`WITH`/`PRAGMA`; no `db_path` parameter (server-resolved, single fixed file); fails clearly if the database doesn't exist yet — run `migrate` first |
 | Loading a day's source rows and fetch statuses | `timecamping_data__bulk_upsert` | `{path}` — an absolute path to a JSONL file in the shape under Bulk ingest file, below; one transaction that upserts each line on its `key`, no `db_path` parameter. **A non-success result does not prove the file did not commit — verify before you retry**, for the same reasons as `execute`: re-read the day's `source_fetch_log` rows and the per-table counts with `timecamping_data__query`. Re-running the same file is safe, because it upserts in place and ids do not change |
-| Every other write: recording proposals/determinations/presumptions | `timecamping_data__execute` | `{sql_script}` — one transaction, no `db_path` parameter. **A non-success result does not prove the script did not commit — verify before you retry.** An error, a rejection, a timeout, or no response at all can each arrive on a write that already landed; the backend itself has no step after the copy-back that can fail, but a harness rejection or a bridge give-up after the call was dispatched reports non-success without the backend having failed at all. Before any further write or retry, re-read the rows the script targeted with `timecamping_data__query` and re-run only if they show the write did not land — what a blind re-run costs is per-table, see CRUD guidance |
+| Every other write: recording proposals/determinations/presumptions | `timecamping_data__execute` | `{sql_script}` — one transaction, no `db_path` parameter. **A non-success result does not prove the script did not commit — verify before you retry.** An error, a rejection, a timeout, or no response at all can each arrive on a write that already landed; the backend itself has no step after the copy-back that can fail, but a harness rejection or a bridge give-up after the call was dispatched reports non-success without the backend having failed at all. Before any further write or retry, re-read the rows the script targeted with `timecamping_data__query` and re-run only if they show the write did not land — what a blind re-run costs is per-table, see `references/writes.md` |
 | A matter's phone calls in a date range, or every call in one | `timecamping_data__calls` | `{from, to, matter?, numbers?, timeline_file?}` — every call with its direction, duration and outcome, matched to practice contacts on the digits of their numbers. `numbers` adds numbers from outside the contacts, in any format. A call forwarded to the iPhone and also in a carrier's log returns once, as the carrier's call with `also_on_iphone`; a `pair_flag` is for the practitioner to check. It also returns `contacts_without_phone`, `numbers_searched`, `uncovered_dates`, `uncovered_by_provider` (each provider's registry id and the dates it is short), `no_provider_dates` and `unserved_dates` (the dates the gate's `telus_calls` and `telus_calls:iphone` each have no provider). `timeline_file` writes the range's calls, paired, as `/build-timeline` set lines. Load the archive first (Call archive, below). It reads a per-source table, so `/timecamping` never uses it before its gate releases |
 | Schema migration | `timecamping_data__migrate` | `{}` — no parameters at all; separate spawn, sole schema-guard bypass, same containment discipline as this codebase's other generic-connection-primitive gatekeepers; run before the first `query`/`execute` against a fresh database |
 
@@ -61,22 +62,30 @@ Design source of truth: `Engineering/1. Design/2026-08-28_timecamping-evidence-f
 
 **The backfill overlay is the second sanctioned read, with one use** (#1270): after a backfill has ingested a closed day's newly registered `sent_mail` and `icloud_events` rows, it lays those rows over the day's existing proposals. Read `references/backfill.sql` verbatim and pass it to `timecamping_data__query` with `params: ["<YYYY-MM-DD>"]`, exactly as for `splice.sql`. It embeds the same seven-source gate. Its columns are `source` (`sm` or `ic`), `source_row_id`, `start_ts`, `end_ts`, `summary` (the same text the consolidated read prints for that row), then the overlapping proposal's `proposal_id`, `proposal_status`, `proposed_matter_ref`, `proposal_start_ts`, `proposal_end_ts`, `written_back` and `entered_by_hand_at`, and last `timecamp_entries`: the target date's `timecamp_time_entries` rows covering the source row, as a JSON array of `{id, timecamp_task_id, task_display}` objects (`id` is the entry's id in the consolidated read's `tte` lines), or NULL when no entry covers it. Coverage uses the same overlap rule as proposals and depends only on the source row, so a row overlapping two proposals carries the same value on both its result rows. A NULL `timecamp_entries` is the overlay's test for possible unrecorded work: most of a day's entries never became proposals, so a NULL proposal column alone means only that no proposal covers the row. Such a row with a non-NULL `timecamp_entries` is tested against its covering entry's task instead, and a contradiction there is also possible unrecorded work. There is one row per source row and overlapping non-superseded proposal: a sent email overlaps a proposal when `start_ts <= sent_ts < end_ts`, and an iCloud event when the spans intersect. A row overlapping two proposals appears twice, and a row overlapping none appears once with every proposal column NULL. A `GATE` row (`source = 'GATE'`, `summary` the violation text, every other column NULL) comes alone and halts the caller exactly as a violation line does. The overlay is never an inference-pass input.
 
-**The billing read is the third sanctioned read, with one use:** `/vet-billable-time` joins a matter's TimeCamp entries to their determinations, on days `/timecamping` has already judged. Pass this as `sql` with `params: ["<first date>", "<last date>"]`. It returns one row per entry and live proposal naming that entry in its evidence chain; an entry no live proposal names has no row:
+**The billing read is the third sanctioned read, with one use:** `/vet-billable-time` joins a matter's TimeCamp entries to their determinations, on days `/timecamping` has already judged. Pass this as `sql` with `params: ["<first date>", "<last date>", "<JSON array of the matter's TimeCamp entry ids>"]`, the ids as strings, for example `"[\"901\",\"902\"]"`. It returns one row per given entry and live proposal naming that entry in its evidence chain, whatever matter the proposal names. An entry no live proposal names has no row. `matter_ref` is the determination's `final_matter_ref` when the determination names one, else the proposal's `proposed_matter_ref`: a row whose `matter_ref` is not the matter is a wrong-matter entry, for `/timecamping` to correct. The other columns are the fields of a `tie_out.py` line, and `description` is the determination's wording when it has one, else the proposal's:
 
 ```sql
-SELECT t.native_id AS entry_id, p.id AS proposal_id, p.status, p.corroboration, p.proposed_matter_ref,
-       p.proposed_description, p.evidence_chain, p.rationale, d.decision, d.final_matter_ref,
-       d.final_description, d.practitioner_note
+SELECT t.native_id AS entry_id, p.id AS proposal_id, d.id AS determination_id, d.decision,
+       COALESCE(d.final_matter_ref, p.proposed_matter_ref) AS matter_ref,
+       COALESCE(d.final_description, p.proposed_description) AS description
   FROM timecamp_time_entries t
   JOIN proposals p ON p.status IN ('committed_silent','committed_after_ceremony')
    AND EXISTS (SELECT 1 FROM json_each(p.evidence_chain) c, json_each(c.value, '$.source_row_ids') r
                 WHERE json_extract(c.value, '$.source_table') = 'timecamp_time_entries' AND r.value = t.id)
   LEFT JOIN determinations d ON d.proposal_id = p.id
  WHERE t.local_date BETWEEN ? AND ?
+   AND t.native_id IN (SELECT value FROM json_each(?))
  ORDER BY t.local_date, t.start_ts;
 ```
 
-**The uncovered read is its companion:** the proposals over the same dates that name no TimeCamp entry, for the estimates `/vet-billable-time` proposes. Pass this as `sql` with the same `params`:
+**The batch detail read is its companion:** the evidence chain and rationale of the proposals the caller names, and no others. Pass this as `sql` with `params: ["<JSON array of proposal ids>"]`, for example `["[12,15,31]"]`:
+
+```sql
+SELECT id AS proposal_id, evidence_chain, rationale FROM proposals
+ WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id;
+```
+
+**The uncovered read is the billing read's other companion:** the proposals of the same matter over the same dates that name no TimeCamp entry, for the estimates `/vet-billable-time` proposes. Pass this as `sql` with `params: ["<first date>", "<last date>", "<matter ref>"]`. The matter ref is the bare matter number as `/timecamping` stores it in `proposed_matter_ref` and `final_matter_ref`: the letter and digits only, with no client name. A proposal with no matter ref has no row:
 
 ```sql
 SELECT p.id AS proposal_id, p.status, p.proposed_matter_ref, p.proposed_description, p.start_ts, p.end_ts,
@@ -84,13 +93,14 @@ SELECT p.id AS proposal_id, p.status, p.proposed_matter_ref, p.proposed_descript
   FROM proposals p
   LEFT JOIN determinations d ON d.proposal_id = p.id
  WHERE date(p.start_ts) BETWEEN ? AND ?
+   AND COALESCE(d.final_matter_ref, p.proposed_matter_ref) = ?
    AND p.status IN ('committed_silent','committed_after_ceremony') AND p.entered_by_hand_at IS NULL
    AND NOT EXISTS (SELECT 1 FROM json_each(p.evidence_chain) c
                     WHERE json_extract(c.value, '$.source_table') = 'timecamp_time_entries')
  ORDER BY p.start_ts;
 ```
 
-**The coverage read** is the source log for a range of dates. Pass this as `sql` with the same `params`, and write the rows to a file as they come. `tie_out.py` takes the file for a bill's dates, and `python <this skill's scripts/coverage_report.py> --coverage <file> --date <D> [<D> ...]` prints each date's coverage report from it: the sources read, the sources missing with their recorded reason, and what no source records.
+**The coverage read** is the source log for a range of dates. Pass this as `sql` with `params: ["<first date>", "<last date>"]`, and write the rows to a file as they come. `tie_out.py` takes the file for a bill's dates, and `python <this skill's scripts/coverage_report.py> --coverage <file> --date <D> [<D> ...]` prints each date's coverage report from it: the sources read, the sources missing with their recorded reason, and what no source records.
 
 ```sql
 SELECT source_name, local_date, status, row_count, error_detail, fetched_at FROM source_fetch_log WHERE local_date BETWEEN ? AND ?;
@@ -147,62 +157,13 @@ Each of the first three also writes the source's status line: `fetched` with the
 
 **Not stored, deliberately**: what a proposal's matter reference *means* (`practice_data__matter_lookup` is the authority on matters); raw screenshot bytes (only a `screenshot_ref` handle — the SyncoPaid tool's own image store is the authority); anything about a matter's parties, proceedings, or filings (that lives in `/matter-data`, and in other per-matter data stores outside this plugin).
 
-**Current version**: `db_meta.schema_version = 6` (v1 migration, issue #430 — the initial build; the additive 1 → 2 hop, issue #454 — registering Google Calendar as the fifth evidence source; the 2 → 3 hop, issue #938 — rewriting every `proposals.evidence_chain` entry's scalar `source_row_id` into a `source_row_ids` list, with no DDL change; the additive 3 → 4 hop, issue #997 — `proposals.entered_by_hand_at`; the additive 4 → 5 hop, issue #1199 — registering the iCloud calendar as the sixth evidence source; the additive 5 → 6 hop, issue #1261 — registering sent mail as the seventh evidence source), 12 tables. A database at an older version fails any statement naming a newer column: run `timecamping_data__migrate` first.
+**Current version**: `db_meta.schema_version = 7` (v1 migration, issue #430 — the initial build; the additive 1 → 2 hop, issue #454 — registering Google Calendar as the fifth evidence source; the 2 → 3 hop, issue #938 — rewriting every `proposals.evidence_chain` entry's scalar `source_row_id` into a `source_row_ids` list, with no DDL change; the additive 3 → 4 hop, issue #997 — `proposals.entered_by_hand_at`; the additive 4 → 5 hop, issue #1199 — registering the iCloud calendar as the sixth evidence source; the additive 5 → 6 hop, issue #1261 — registering sent mail as the seventh evidence source; the additive 6 → 7 hop — keeping SyncoPaid's whole matter match on each capture), 12 tables. A database at an older version fails any statement naming a newer column: run `timecamping_data__migrate` first.
 
 ## CRUD guidance
 
-- **What a re-run costs is per-table.** Source-row ingests are self-protecting (`native_id` upserts), and so is `source_fetch_log` (`UNIQUE (source_name, local_date)`) — a re-run overwrites rather than duplicates. `determinations.proposal_id` and `presumptions.identifier` are `UNIQUE`, so a re-run errors loudly instead of duplicating. **`proposals` has no unique key**: re-running a supersede-then-insert script supersedes the rows the first run inserted and inserts a second copy under new ids, silently. Verify with a read before re-running any `proposals` write.
-- **A day's source rows arrive through `bulk_upsert`, never through an `execute` script.** Its `ON CONFLICT ... DO UPDATE` keeps each row's `id`, so `proposals.evidence_chain` stays valid across re-fetches. A bulk re-ingest is additive: it updates and inserts but never deletes, so a row that a later re-fetch no longer returns stays in the table with its older `fetched_at`.
-- **A source row's `native_id` is the idempotent re-fetch key** (`UNIQUE` on every source table) — re-fetching a day upserts by `native_id`, it never blindly re-inserts and duplicates.
-- **`source_fetch_log` upserts on `(source_name, local_date)`.** Re-running a day's fetch overwrites that day's row per source rather than accumulating history — the gate only ever needs to know the *current* terminal status, not a log of attempts. **`source_name` is the source's table name** — the gate joins on it, so a status filed under a source's informal name (`gcal` rather than `gcal_events`) leaves the real source looking never-fetched and blocks the day.
-- **Re-running a day's inference pass supersedes, never accumulates.** Before inserting new `proposals` rows for a `local_date` already populated, set the prior rows' `status = 'superseded'` first. A **terminal** proposal (`written_back = 1`, or `entered_by_hand_at` set) is exempt: leave it as it is, since superseding it would re-categorize something already in TimeCamp. Before a re-run's inference pass, hand the caller the day's terminal spans: `SELECT id, start_ts, end_ts, proposed_matter_ref FROM proposals WHERE local_date = ? AND status <> 'superseded' AND (written_back = 1 OR entered_by_hand_at IS NOT NULL)`. Time those spans cover is covered for the uncovered-time rule. A reopened proposal (below) keeps `written_back = 1` as history but is `superseded`, so its span is covered by its successor, not by it.
-- **Manual-completion record: an uncovered proposal entered by hand is `entered_by_hand_at`, never `written_back`.** An uncovered proposal has no entry to write to, so the practitioner creates the entry by hand. Only on the practitioner's explicit confirmation for that one proposal, stamp it with a guarded update: `UPDATE proposals SET entered_by_hand_at = <UTC now> WHERE id = <id> AND entered_by_hand_at IS NULL AND written_back = 0 AND status IN ('committed_silent','committed_after_ceremony')`, then re-read the row. `status` keeps its Step 6 outcome and `written_back` stays 0, because no API write happened. A `pending` proposal has not passed Step 6 and the guard leaves it untouched. No `determinations` row is written: that table holds the block's ceremony answer, one per proposal. The pending write-back report and the unbilled-time list both exclude rows with `entered_by_hand_at` set.
-- **Reopen record: the only way a committed proposal changes after Step 6** (#1270). When a backfill's newly ingested evidence contradicts a committed proposal and the practitioner answers the ceremony, write one `execute` script for that one answered item, with the caller's literals substituted. `<old>` is a `proposal_id` the backfill overlay returned. The script is idempotent on retry:
-
-  ```sql
-  UPDATE proposals SET status = 'superseded'
-   WHERE id = <old> AND status IN ('committed_silent','committed_after_ceremony');
-  INSERT INTO proposals (local_date, start_ts, end_ts, proposed_timecamp_task_id, proposed_matter_ref,
-      proposed_description, evidence_chain, rationale, corroboration, has_conflict, needs_ceremony,
-      ceremony_grid_row, status, proposed_at, written_back, written_back_at, entered_by_hand_at)
-  SELECT local_date, start_ts, end_ts, <task_id>, <matter_ref>, <description>, <chain>,
-         'REOPENS proposal ' || id || ': ' || <why>, 'conflict', 1, 1, <grid_row>, <new_status>, <now>,
-         CASE WHEN <decision> = 'approved' THEN written_back ELSE 0 END,
-         CASE WHEN <decision> = 'approved' THEN written_back_at END,
-         CASE WHEN <decision> = 'approved' THEN entered_by_hand_at END
-    FROM proposals WHERE id = <old> AND status = 'superseded'
-     AND NOT EXISTS (SELECT 1 FROM proposals r WHERE r.rationale LIKE 'REOPENS proposal <old>:%');
-  INSERT INTO determinations (proposal_id, decided_at, decision, final_timecamp_task_id, final_matter_ref,
-      final_description, practitioner_note, ceremony_kind, corroborates)
-  SELECT id, <now>, <decision>, <final_task_id>, <final_matter_ref>, <final_description>, <note>, 'conflict', <corroborates>
-    FROM proposals WHERE rationale LIKE 'REOPENS proposal <old>:%'
-     AND NOT EXISTS (SELECT 1 FROM determinations d WHERE d.proposal_id = proposals.id);
-  ```
-
-  `<chain>` is the old proposal's evidence chain plus the contradicting `sent_mail` or `icloud_events` rows, each with `role: 'conflict'`. `<decision>` is `approved` (the old categorization stands), `corrected` or `written_off`, and `<new_status>` is always `committed_after_ceremony`. `rejected` is never a reopen answer, because it leaves the span with no live terminal proposal, so a later run re-flags it. A partial answer (only part of the span was another matter) is `corrected`, with the split stated in `<note>` for the practitioner to apply by hand, because the successor copies the old span and Step 7 cannot split entries. A `pending` or `rejected` old proposal is never reopened: the first guard leaves it untouched, so the script writes nothing, and the caller's re-read shows it. An `approved` answer ("the old categorization stands") copies the old row's `written_back`, `written_back_at` and `entered_by_hand_at`, because TimeCamp already carries exactly that categorization, so the successor never enters the Step 7 report. Any other answer leaves `written_back = 0`, and the successor goes through Step 7, or through the manual-completion record when the old row had `entered_by_hand_at`. After the script, re-read the old row, the successor and its determination before any retry (the verify-before-retry rule above).
-- **Possible-unrecorded-work record** (#1270). A backfill item with no covering TimeCamp entry (`timecamp_entries` NULL in the overlay), or whose recipients map to no matter, or a sent email that contradicts its covering entry's task when no proposal overlaps it (every proposal column NULL, `timecamp_entries` not NULL), is answered with a fresh proposal and its determination in one `execute` script, guarded by its own rationale prefix, `BACKFILL <source_table> <row id>:`. `<source_table>` is `sent_mail` or `icloud_events`, the full table name of the overlay's `sm` or `ic` row, and `<row id>` its `source_row_id`:
-
-  ```sql
-  INSERT INTO proposals (local_date, start_ts, end_ts, proposed_timecamp_task_id, proposed_matter_ref,
-      proposed_description, evidence_chain, rationale, corroboration, has_conflict, needs_ceremony,
-      ceremony_grid_row, status, proposed_at)
-  SELECT <date>, <start_ts>, <end_ts>, <task_id>, <matter_ref>, <description>, <chain>,
-         'BACKFILL <source_table> <row id>: ' || <why>, <corroboration>, 0, 1, <grid_row>, <new_status>, <now>
-   WHERE NOT EXISTS (SELECT 1 FROM proposals WHERE rationale LIKE 'BACKFILL <source_table> <row id>:%');
-  INSERT INTO determinations (proposal_id, decided_at, decision, final_timecamp_task_id, final_matter_ref,
-      final_description, practitioner_note, ceremony_kind, corroborates)
-  SELECT id, <now>, <decision>, <final_task_id>, <final_matter_ref>, <final_description>, <note>, 'elicitation', <corroborates>
-    FROM proposals WHERE rationale LIKE 'BACKFILL <source_table> <row id>:%'
-     AND NOT EXISTS (SELECT 1 FROM determinations d WHERE d.proposal_id = proposals.id);
-  ```
-
-  `<new_status>` is `committed_after_ceremony` for `approved`, `corrected` and `written_off`, and `rejected` for `rejected`. The span and matter come from the practitioner's answer, and `<note>` records the times he gave. When no TimeCamp entry covers the span, `<why>` also carries `UNCOVERED — no TimeCamp entry`, so the proposal lands in the Possible unbilled time list. "Nothing to record" is a proposal with `status = 'rejected'` and a determination with `decision = 'rejected'`, so the item is never raised again. Re-read both rows before any retry.
 - **`evidence_chain` is a JSON array of `{source_table, source_row_ids, role}` objects** — the polymorphic link from a proposal back to the source rows that carried its conclusion. `source_table` is the full table name the consolidated read's `SOURCES` legend gives for the line's alias, never the alias. `source_row_ids` is always an array: the cited evidence line's bracketed member ids, pasted in order, so a merged line is cited with every row it stands for and an unmerged line with its one id. There is no SQL-enforced foreign key across the seven possible `source_table` targets (SQLite cannot express a polymorphic FK); a proposal's evidence chain is only as sound as the code that wrote it. **A standing fact enters the chain as `{source_table, source_row_ids: null, role: 'standing_fact'}`**, with the consolidated read's `detail` string (the fact and its own dates) carried in the proposal's `rationale` — the fact is an aggregate over many rows, so there is no row id to point at, and a reader re-derives it from the same consolidated read. Schema version 3 rewrote every older entry's scalar `source_row_id` into this shape.
-- **A presumption offer or re-approval is NOT a `determinations` row.** It stamps the `presumptions` row directly (`approved_at`, `correlation_at_approval`, `suspended_at`, `suspension_reason`, `voided_at`) — `determinations` is exclusively for block-level ceremony answers (design doc step 7), keyed one-to-one to a `proposals` row.
 - **Presumption counting reads only live proposals**: `determinations d JOIN proposals p ON p.id = d.proposal_id WHERE p.status <> 'superseded'`. A reopened span then counts once, through its successor, although the table holds both determinations.
-- **Void-on-overlap is recorded on the proposal, not the presumption.** When a block matches 2+ approved presumptions, neither applies; stamp `proposals.overlapping_presumption_ids` (JSON array of the matched `presumptions.id` values) so both presumptions' running-correlation recomputation can exclude this proposal from their counts — a presumption's own row is untouched by an overlap event.
 - **CHECK-constrained enum columns are closed sets** — see `references/schema.sql` for the exact values (`corroboration`, `status`, `decision`, `ceremony_kind`, `raw_type`, etc.). `source_fetch_log.source_name` is deliberately **not** constrained — the design doc anticipates later-registered sources (email, calendars, Chrometa), and a CHECK would force a schema migration per registration.
-- **Migrations are additive and self-contained.** A future hop in `references/migrations.sql` must end by stamping `db_meta.schema_version` to its own target version — the runner applies the hop's SQL verbatim and does no stamping of its own.
 
 ## Configuration
 

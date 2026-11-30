@@ -273,7 +273,7 @@ def build_operations(kept, zone, fetched_at):
 
     # 1. Drop every Chrometa activity row currently stored. The replace scope is
     #    the whole fixed window and every Chrometa row lies inside it, so this
-    #    replaces Step 4.2's per-row range check outright.
+    #    replaces Step 4's per-row range check outright.
     ops.append({"op": "delete_prefix", "prefix": "activity:%s:" % SOURCE})
 
     # 2. The rows themselves.

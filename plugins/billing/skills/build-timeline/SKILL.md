@@ -247,33 +247,49 @@ A date in `uncovered_by_provider` is handled as the provider's reference says
 
 ### Step 3: Normalize each raw record
 
-For each raw record returned by a source:
+TimeCamp's rows stay in the `activities` out_file: Step 4's script normalizes
+them, and the session never reads them. Phone calls are already rows in the
+calls read's `timeline_file`. For each raw record of any other source:
 
 1. Classify as **activity** (start + end) or **event** (single instant).
 2. Compute row ID `{source}:{native_id}` per the source's reference file.
 3. Build the row per the schemas above. Store each source's records
    independently without collapsing overlaps or classifying.
+4. Write it to a scratch file as one `set` line:
+   `{"op":"set","key":"activity:{id}","value":"{the row as compact JSON}"}`
+   (`event:{id}` for an event).
 
 ### Step 4: Replace-by-source within range
 
 A date's replacement is **one `/time-pipeline-data` bulk apply** covering every
-source fetched for that date (once per date for a range). Never delete rows one
-at a time. For each source fetched:
+source fetched for that date (once per date for a range), written by
+`scripts/replace_by_source.py`. Never delete rows one at a time, and never write
+the file by hand.
 
-1. Load `index:activity:by-source:{source}` and `index:event:by-source:{source}`.
-2. Load each row and check whether its timestamp or interval overlaps the date
-   (even partially).
-3. Append to the date's JSONL file in order: `delete` lines for in-range rows
-   (`activity:{id}` or `event:{id}`); `set` lines for freshly-fetched rows;
-   `set` lines for each by-source index (in-range IDs removed, fresh IDs added);
-   and for each touched by-date index, a `merge` line with `drop_prefix`
-   `{source}:` and `add` set to this source's IDs for that date.
+1. For each source fetched, export two prefixes of namespace `timeline` through
+   `/time-pipeline-data` (`time_pipeline__export`), each to a new scratch file:
+   its by-source index, `index:activity:by-source:{source}`, and its stored rows,
+   `activity:{source}:`. Sent mail's are `index:event:by-source:sent_mail` and
+   `event:sent_mail:`.
+2. Run `python scripts/replace_by_source.py --date {YYYY-MM-DD} --store {the
+   export files} --out {a scratch file}`, with `--timecamp` the `activities`
+   out_file, `--rows` the calls read's `timeline_file` and Step 3's files, and
+   `--sources` each source fetched with no row, so its stored rows on the date
+   are still replaced. Add `--timezone` when `time_tracking.timezone` is not
+   `America/Vancouver`. Read only the line it prints: per source, the rows
+   fetched, new, replaced and removed, which Step 6 reports.
+3. Apply the file once.
 
-Then apply the file once. Re-fetching Telus for 2026-04-15 replaces only Telus
-rows on that date; other sources and downstream annotations keyed to stable IDs
-stay intact.
+The file holds, per source: `delete` lines for its stored rows whose timestamp
+or interval overlaps the date (even partially); `set` lines for its fetched
+rows; a `set` line for each by-source index (in-range IDs removed, fresh IDs
+added); and for each by-date index it touches, a `merge` line with
+`drop_prefix` `{source}:` and `add` set to the source's IDs for that date after
+the replace, so a neighbouring date a row reaches across midnight keeps its
+other rows. Re-fetching Telus for 2026-04-15 replaces only Telus rows on that
+date; other sources and downstream annotations keyed to stable IDs stay intact.
 
-**Scaling note:** Step 4.2 scans `index:activity:by-source:{source}`, which is
+**Scaling note:** Step 4.1 exports every stored row of the source, which is
 O(all rows from that source). If fetches exceed a second or two, shard by date
 (`index:activity:by-source-and-date:{source}:{YYYY-MM-DD}`).
 
@@ -329,6 +345,7 @@ Do not present fetched rows as a table unless asked (see Queries).
 | Script | Purpose | Arguments |
 |---|---|---|
 | `scripts/chrometa_to_jsonl.py` | Convert the Chrometa historical `.xlsx` export into a `time_pipeline__bulk_apply` JSONL write-operations file | `--out OUT [--xlsx XLSX] [--sheet SHEET] [--timezone TIMEZONE]` |
+| `scripts/replace_by_source.py` | Write one date's Step 4 replace-by-source file from the fetched files and the stores' exports | `--date DATE --out OUT [--timecamp F] [--rows F ...] [--sources S ...] [--store F ...] [--timezone TIMEZONE]` |
 
 Invoke via `run_script("scripts/chrometa_to_jsonl.py", args=["--out", "chrometa.jsonl"])` (or `python scripts/chrometa_to_jsonl.py --out chrometa.jsonl`), then pass the output file to `time-pipeline-data` `bulk apply`.
 
@@ -383,7 +400,7 @@ When the practitioner asks to inspect the raw timeline:
 
 - Raw observation storage only: does not reconcile overlapping sources, fill untracked gaps, or assign matters.
 - Raw timeline inspection is capped at a 60-minute window per request.
-- Step 4.2 scans the full per-source activity index until date-sharded indexes are added.
+- Step 4.1 exports every stored row of a source until date-sharded indexes are added.
 
 ## Troubleshooting
 
