@@ -15,7 +15,8 @@ Environment: ACTIVITY_EVAL_ROOT (folder above), SYNCOPAID_DIAGNOSTICS (path of S
 Commands:
   fetch DATE [DATE ...]            cache each date's captures
   survey DATE [DATE ...]           print capture counts by program
-  sample RUN --dates D.. --n 10 --seed S   pick stretches on dates no other run used, decrypt, write page
+  sample RUN --dates D.. --n 10 --seed S [--balance]   pick stretches on dates no other run used, decrypt, write page
+  page RUN                         rewrite a run's label page
   briefs RUN                       print each stretch's brief, separated by lines of ====
   labels RUN CODE                  save the code the label page produced
   score RUN [RUN ...]              compare replies with labels, per class
@@ -23,6 +24,7 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import base64
 import html
 import json
 import os
@@ -112,6 +114,61 @@ def recorded(captures: list[dict], run: list[int]) -> list[int]:
     return keep
 
 
+def session_guess(dates: list[str]) -> dict[str, str]:
+    """A rough class per UTC minute, from what this PC's Claude Code sessions called then. Used only to spread the
+    sample across classes: never a label, never shown to the agent, and blind to Cowork, which keeps no local log."""
+    lo, hi = min(dates), (date.fromisoformat(max(dates)) + timedelta(days=2)).isoformat()
+    since = datetime.fromisoformat(lo).timestamp() - 86400
+    votes: dict[str, Counter] = {}
+    for f in (Path.home() / ".claude" / "projects").glob("*/*.jsonl"):
+        if f.stat().st_mtime < since:
+            continue
+        names, minutes = Counter(), set()
+        for raw in f.open(encoding="utf-8", errors="ignore"):
+            if '"timestamp"' not in raw:
+                continue
+            try:
+                rec = json.loads(raw)
+            except ValueError:
+                continue
+            stamp = rec.get("timestamp", "")
+            if not lo <= stamp[:10] < hi:
+                continue
+            minutes.add(stamp[:16])
+            content = (rec.get("message") or {}).get("content")
+            for c in content if isinstance(content, list) else []:
+                if isinstance(c, dict) and c.get("type") == "tool_use":
+                    names[c.get("name", "") + ":" + str((c.get("input") or {}).get("skill", ""))] += 1
+        billing = sum(v for k, v in names.items() if re.search(r"plugin_billing|billing:|timecamp", k))
+        client = sum(v for k, v in names.items() if re.search(r"matter_data|drafting|litigator:|lawyer:(ingest|matter)|research_filing|mail__", k))
+        edits = sum(v for k, v in names.items() if k.split(":")[0] in ("Edit", "Write"))
+        guess = ("billing" if billing >= 5 and billing >= edits else "client" if client >= 5 and client > edits
+                 else "coding" if edits else None)
+        for m in minutes if guess else ():
+            votes.setdefault(m, Counter())[guess] += 1
+    rank = {"billing": 0, "client": 1, "coding": 2}  # a minute shared with coding sessions goes to the rarer class
+    return {m: min(c, key=rank.get) for m, c in votes.items()}
+
+
+def balanced(pool: list, n: int, rng: random.Random, dates: list[str]) -> list:
+    guess = session_guess(dates)
+    groups: dict[str, list] = {}
+    for item in pool:
+        caps, run_idx = item[1], item[2]
+        start, end = instant(caps[run_idx[0]]), instant(caps[run_idx[-1]])
+        seen = Counter(guess.get((start + timedelta(minutes=k)).isoformat()[:16])
+                       for k in range(int((end - start).total_seconds() // 60) + 1))
+        seen.pop(None, None)
+        groups.setdefault(min(seen, key=lambda c: (c != "billing", c != "client")) if seen else None, []).append(item)
+    print("stretches by session guess:", {k: len(v) for k, v in groups.items()})
+    picked = []
+    for cls in ("billing", "client", "coding"):
+        take = groups.get(cls, [])
+        picked += rng.sample(take, min(len(take), n // 3 + (cls == "billing" and n % 3 > 0)))
+    rest = [p for p in pool if p not in picked]
+    return picked + rng.sample(rest, n - len(picked))
+
+
 def spread(items: list[int], k: int) -> list[int]:
     return [items[round(j * (len(items) - 1) / (k - 1))] for j in range(k)]
 
@@ -129,7 +186,7 @@ def used_dates() -> set[str]:
     return used
 
 
-def sample(run: str, dates: list[str], n: int, seed: int) -> None:
+def sample(run: str, dates: list[str], n: int, seed: int, balance: bool = False) -> None:
     run_dir = root() / "runs" / run
     if run_dir.exists():
         sys.exit(f"{run_dir} exists already.")
@@ -142,7 +199,8 @@ def sample(run: str, dates: list[str], n: int, seed: int) -> None:
         pool += [(day, caps, r) for r in stretches(caps)]
     if len(pool) < n:
         sys.exit(f"Only {len(pool)} stretches on unused dates.")
-    picked = random.Random(seed).sample(pool, n)
+    rng = random.Random(seed)
+    picked = balanced(pool, n, rng, dates) if balance else rng.sample(pool, n)
     picked.sort(key=lambda p: p[1][p[2][0]]["capturedAtUtc"])
     screens = run_dir / "syncopaid-screens"
     screens.mkdir(parents=True)
@@ -166,18 +224,29 @@ def sample(run: str, dates: list[str], n: int, seed: int) -> None:
 
 
 def page(run: str, items: list[dict]) -> str:
+    """Screenshots embedded in the page (a browser may refuse local image files), each with its program and title,
+    then the programs just before and after."""
+    screens = root() / "runs" / run / "syncopaid-screens"
     cards = []
     for s in items:
-        shots = "".join(f'<figure><a href="syncopaid-screens/{p}" target="_blank"><img src="syncopaid-screens/{p}"></a>'
-                        f"<figcaption>{t}</figcaption></figure>" for p, t in zip(s["pngs"], s["times"]))
+        rows, neighbours = s["brief"].split("\nNEIGHBOURS\n")
+        shots = ""
+        for p, row in zip(s["pngs"], rows.strip().splitlines()):
+            _, _, time, prog, title = row.split(" | ", 4)
+            data = base64.b64encode((screens / p).read_bytes()).decode()
+            shots += (f'<figure><img src="data:image/png;base64,{data}" onclick="this.classList.toggle(\'big\')">'
+                      f"<figcaption><b>{html.escape(prog)}</b> {html.escape(title)} <small>{time[:5]}</small></figcaption></figure>")
+        around = "".join(f"<li><b>{html.escape(n.split(' | ')[2])}</b> {html.escape(n.split(' | ', 3)[3])}</li>"
+                         for n in neighbours.splitlines() if n.strip())
         choices = "".join(f'<label><input type="radio" name="s{s["n"]}" value="{c[0] if c != "coding" else "k"}"> {c}</label>'
                           for c in CLASSES)
-        cards.append(f'<section><h2>{s["n"]}. {s["date"]}</h2><div class="shots">{shots}</div><div>{choices}</div></section>')
+        cards.append(f'<section><h2>{s["n"]}.</h2>{shots}<p>Programs just before and after:</p><ul>{around}</ul>'
+                     f'<div class="pick">{choices}</div></section>')
     return f"""<!doctype html><meta charset="utf-8"><title>Label {html.escape(run)}</title>
-<style>body{{font:15px system-ui;margin:16px;background:#fff;color:#111}}section{{border-top:1px solid #ccc;padding:8px 0}}
-.shots{{display:flex;gap:8px;flex-wrap:wrap}}img{{width:440px;border:1px solid #999}}label{{margin-right:18px}}
-#code{{font:18px monospace}}</style>
-<p>For each stretch, pick what was being worked on. Click an image to open it full size.
+<style>body{{font:15px system-ui;margin:16px;background:#fff;color:#111}}section{{border-top:3px solid #888;padding:8px 0}}
+figure{{margin:8px 0}}img{{width:100%;max-width:1400px;border:1px solid #999;cursor:zoom-in}}img.big{{max-width:none;width:auto}}
+.pick{{font-size:18px;padding:8px 0}}label{{margin-right:24px}}#code{{font:18px monospace}}</style>
+<p>For each stretch, pick what was being worked on. Click a screenshot to see it at full size.
 client = a client's matter. coding = building or fixing software, any software. billing = time review, invoices, accounts. other = none of these.</p>
 {''.join(cards)}
 <p><button onclick="make()">Make code</button> <span id="code"></span></p>
@@ -190,13 +259,19 @@ LETTER = {"c": "client", "k": "coding", "b": "billing", "o": "other"}
 
 def save_labels(run: str, code: str) -> None:
     items = json.loads((root() / "runs" / run / "stretches.json").read_text(encoding="utf-8"))
-    found = dict(re.findall(r"(\d+)([ckbo])", code))
+    # One letter labels the whole stretch; one letter per capture labels a mixed stretch, e.g. 6ccb.
+    found = dict(re.findall(r"(\d+)([ckbo]+)", code))
     missing = [s["n"] for s in items if str(s["n"]) not in found]
     if missing:
         sys.exit(f"No label for stretch {missing}.")
-    labels = {str(s["n"]): LETTER[found[str(s["n"])]] for s in items}
+    labels = {}
+    for s in items:
+        letters = found[str(s["n"])]
+        if len(letters) not in (1, len(s["captures"])):
+            sys.exit(f"Stretch {s['n']} has {len(s['captures'])} captures but {len(letters)} letters.")
+        labels[str(s["n"])] = [LETTER[c] for c in letters * (len(s["captures"]) if len(letters) == 1 else 1)]
     (root() / "runs" / run / "labels.json").write_text(json.dumps(labels, indent=1), encoding="utf-8")
-    print(f"{run}: {Counter(labels.values())}")
+    print(f"{run}: {Counter(x for v in labels.values() for x in v)}")
 
 
 def parse_reply(text: str) -> dict[str, tuple[str, bool]]:
@@ -216,9 +291,11 @@ def score(runs: list[str]) -> None:
         items = json.loads((run_dir / "stretches.json").read_text(encoding="utf-8"))
         labels = json.loads((run_dir / "labels.json").read_text(encoding="utf-8"))
         for s in items:
-            truth = labels[str(s["n"])]
+            truths = labels[str(s["n"])]
+            if isinstance(truths, str):  # labels saved before per-capture labels
+                truths = [truths] * len(s["captures"])
             reply = parse_reply((run_dir / "replies" / f"{s['n']}.txt").read_text(encoding="utf-8"))
-            for cap in s["captures"]:
+            for cap, truth in zip(s["captures"], truths):
                 guess, sure = reply.get(cap, ("missing", False))
                 pairs.append((truth, guess, sure))
                 if guess != truth:
@@ -246,7 +323,9 @@ def main() -> None:
     s.add_argument("--dates", nargs="+", required=True)
     s.add_argument("--n", type=int, default=10)
     s.add_argument("--seed", type=int, required=True)
+    s.add_argument("--balance", action="store_true", help="spread picks across classes by session_guess")
     sub.add_parser("briefs").add_argument("run")
+    sub.add_parser("page").add_argument("run")
     lab = sub.add_parser("labels")
     lab.add_argument("run")
     lab.add_argument("code")
@@ -261,10 +340,13 @@ def main() -> None:
         for name, count in counts.most_common(25):
             print(f"{count:6} {name}{'  *' if name in AMBIGUOUS else ''}")
     elif a.cmd == "sample":
-        sample(a.run, a.dates, a.n, a.seed)
+        sample(a.run, a.dates, a.n, a.seed, a.balance)
     elif a.cmd == "briefs":
         items = json.loads((root() / "runs" / a.run / "stretches.json").read_text(encoding="utf-8"))
         print("\n====\n".join(f"STRETCH {s['n']}\n{s['brief']}" for s in items))
+    elif a.cmd == "page":
+        items = json.loads((root() / "runs" / a.run / "stretches.json").read_text(encoding="utf-8"))
+        (root() / "runs" / a.run / "label.html").write_text(page(a.run, items), encoding="utf-8")
     elif a.cmd == "labels":
         save_labels(a.run, a.code)
     else:
