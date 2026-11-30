@@ -52,10 +52,11 @@ Design source of truth: `Engineering/1. Design/2026-08-28_timecamping-evidence-f
 
 **The backfill overlay is the second sanctioned read, with one use** (#1270): after a backfill has ingested a closed day's newly registered `sent_mail` and `icloud_events` rows, it lays those rows over the day's existing proposals. Read `references/backfill.sql` verbatim and pass it to `timecamping_data__query` with `params: ["<YYYY-MM-DD>"]`, exactly as for `splice.sql`. It embeds the same seven-source gate. Its columns are `source` (`sm` or `ic`), `source_row_id`, `start_ts`, `end_ts`, `summary` (the same text the consolidated read prints for that row), then the overlapping proposal's `proposal_id`, `proposal_status`, `proposed_matter_ref`, `proposal_start_ts`, `proposal_end_ts`, `written_back` and `entered_by_hand_at`, and last `timecamp_entries`: the target date's `timecamp_time_entries` rows covering the source row, as a JSON array of `{id, timecamp_task_id, task_display}` objects (`id` is the entry's id in the consolidated read's `tte` lines), or NULL when no entry covers it. Coverage uses the same overlap rule as proposals and depends only on the source row, so a row overlapping two proposals carries the same value on both its result rows. A NULL `timecamp_entries` is the overlay's test for possible unrecorded work: most of a day's entries never became proposals, so a NULL proposal column alone means only that no proposal covers the row. Such a row with a non-NULL `timecamp_entries` is tested against its covering entry's task instead, and a contradiction there is also possible unrecorded work. There is one row per source row and overlapping non-superseded proposal: a sent email overlaps a proposal when `start_ts <= sent_ts < end_ts`, and an iCloud event when the spans intersect. A row overlapping two proposals appears twice, and a row overlapping none appears once with every proposal column NULL. A `GATE` row (`source = 'GATE'`, `summary` the violation text, every other column NULL) comes alone and halts the caller exactly as a violation line does. The overlay is never an inference-pass input.
 
-**The billing read is the third sanctioned read, with one use:** `/vet-billable-time` joins a matter's TimeCamp entries to their determinations, on days `/timecamping` has already judged. Pass this as `sql` with `params: ["<first date>", "<last date>", "<matter ref>"]`. It returns one row per entry and live proposal naming that entry in its evidence chain, where the proposal's matter is the given one: the determination's `final_matter_ref` when the determination names one, else the proposal's `proposed_matter_ref`. An entry no such proposal names has no row. Its columns are the fields of a `tie_out.py` line, and `description` is the determination's wording when it has one, else the proposal's:
+**The billing read is the third sanctioned read, with one use:** `/vet-billable-time` joins a matter's TimeCamp entries to their determinations, on days `/timecamping` has already judged. Pass this as `sql` with `params: ["<first date>", "<last date>", "<JSON array of the matter's TimeCamp entry ids>"]`, the ids as strings, for example `"[\"901\",\"902\"]"`. It returns one row per given entry and live proposal naming that entry in its evidence chain, whatever matter the proposal names. An entry no live proposal names has no row. `matter_ref` is the determination's `final_matter_ref` when the determination names one, else the proposal's `proposed_matter_ref`: a row whose `matter_ref` is not the matter is a wrong-matter entry, for `/timecamping` to correct. The other columns are the fields of a `tie_out.py` line, and `description` is the determination's wording when it has one, else the proposal's:
 
 ```sql
 SELECT t.native_id AS entry_id, p.id AS proposal_id, d.id AS determination_id, d.decision,
+       COALESCE(d.final_matter_ref, p.proposed_matter_ref) AS matter_ref,
        COALESCE(d.final_description, p.proposed_description) AS description
   FROM timecamp_time_entries t
   JOIN proposals p ON p.status IN ('committed_silent','committed_after_ceremony')
@@ -63,7 +64,7 @@ SELECT t.native_id AS entry_id, p.id AS proposal_id, d.id AS determination_id, d
                 WHERE json_extract(c.value, '$.source_table') = 'timecamp_time_entries' AND r.value = t.id)
   LEFT JOIN determinations d ON d.proposal_id = p.id
  WHERE t.local_date BETWEEN ? AND ?
-   AND COALESCE(d.final_matter_ref, p.proposed_matter_ref) = ?
+   AND t.native_id IN (SELECT value FROM json_each(?))
  ORDER BY t.local_date, t.start_ts;
 ```
 
@@ -74,7 +75,7 @@ SELECT id AS proposal_id, evidence_chain, rationale FROM proposals
  WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id;
 ```
 
-**The uncovered read is the billing read's other companion:** the proposals of the same matter over the same dates that name no TimeCamp entry, for the estimates `/vet-billable-time` proposes. Pass this as `sql` with the billing read's `params`:
+**The uncovered read is the billing read's other companion:** the proposals of the same matter over the same dates that name no TimeCamp entry, for the estimates `/vet-billable-time` proposes. Pass this as `sql` with `params: ["<first date>", "<last date>", "<matter ref>"]`. The matter ref is the bare matter number as `/timecamping` stores it in `proposed_matter_ref` and `final_matter_ref`, for example `L8145`. A proposal with no matter ref has no row:
 
 ```sql
 SELECT p.id AS proposal_id, p.status, p.proposed_matter_ref, p.proposed_description, p.start_ts, p.end_ts,
