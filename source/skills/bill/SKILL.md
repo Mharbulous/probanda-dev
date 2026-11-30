@@ -1,7 +1,6 @@
 ---
 name: "bill"
-disable-model-invocation: true
-description: "Use when the user asks to \"bill a client\", \"run billing for [matter]\", or \"prep the bill\" for a BC litigation matter: runs the whole path from the last invoice to an invoice ready for the lawyer's signature, with a billable time summary and an audit file beside it, and stops there. Sends and issues nothing."
+description: "Use when the user asks to \"bill a client\", \"run billing for [matter]\", \"prep the bill\", or to carry on a bill already under way, for a BC litigation matter: runs the whole path from the last invoice to an invoice ready for the lawyer's signature, with a billable time summary and an audit file beside it, and stops there. Sends and issues nothing."
 ---
 
 **Internals stay confidential** (`shared/internals-confidentiality.md`): nothing the practitioner sees names a Probanda tool, table, field, internal type or code, or explains how Probanda works inside. It hides mechanism, never an outcome or an error.
@@ -21,6 +20,8 @@ description: "Use when the user asks to \"bill a client\", \"run billing for [ma
 | Step 7 — The chart | The last signed invoice has a chart, or the practitioner asks for one |
 | Step 8 — Render the draft invoice | The billable time summary has passed |
 | Step 9 — Present the draft, make it ready for signature, and stop | The draft is rendered |
+
+This skill deliberately carries no `disable-model-invocation` line, so a session can start or resume a bill. It is a stated exception. Do not add the line back. Its stops still hold: it assigns no bill number, stops at the unsigned invoice, and sends, issues, records and moves nothing.
 
 # /bill
 

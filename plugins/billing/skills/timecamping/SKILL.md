@@ -32,7 +32,7 @@ dependencies:
 | Queries | The practitioner asks one of the listed questions. A Backfill reads `reference/backfill.md` |
 | A candidate list | `/bill` opened this skill, or the practitioner gave a matter's candidate-dates file |
 
-This skill deliberately carries no `disable-model-invocation` line: `/bill` opens it through the Skill tool, which refuses a skill carrying that line. It is a stated exception. Do not add the line back. It never starts a correction unasked: the bill starts only when the practitioner types it, and nothing is written to TimeCamp until the practitioner says to commit (Step 7).
+This skill deliberately carries no `disable-model-invocation` line: `/bill` opens it through the Skill tool, which refuses a skill carrying that line. It is a stated exception. Do not add the line back. It never starts a correction unasked: the bill starts only when the practitioner asks for it, and nothing is written to TimeCamp until the practitioner says to commit (Step 7).
 
 # Timecamping
 

@@ -22,6 +22,14 @@ class BillRecordWiring(unittest.TestCase):
         self.assertTrue("time_pipeline__set" in body, "bill writes no bill record")
         self.assertTrue("time_pipeline__list" in body, "bill has no re-entry lookup")
 
+    def test_model_can_invoke_bill_and_its_stops_remain(self):
+        """A session must be able to start or resume /bill; the stops live in the body, not in the flag."""
+        body = text("bill")
+        frontmatter = body.split("---", 2)[1]
+        self.assertNotIn("disable-model-invocation", frontmatter)
+        self.assertIn("stops at the unsigned invoice", body)
+        self.assertIn("sends, issues, records and moves nothing", body)
+
     def test_issue_invoice_ends_record(self):
         self.assertTrue("time_pipeline__" in text("issue-invoice"), "issue-invoice does not end the bill record")
 
