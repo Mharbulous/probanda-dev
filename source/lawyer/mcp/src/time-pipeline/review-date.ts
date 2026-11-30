@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 import { DataServerError, ValidationError } from "../errors.js";
+import { loadChunkPlan } from "../time-review/chunks.js";
 import { fingerprintForJudge } from "../time-review/fingerprint.js";
 import { BLOCK_PREFIX } from "../time-review/records.js";
 import {
@@ -167,8 +168,26 @@ export function reviewDateRejudge(dateIn: unknown, holder: string, seams: Review
 
 type ClaimLost = { status: "claim_lost"; date: string };
 export type RenewResult = { status: "renewed"; date: string; expires_at: string } | ClaimLost;
-export type JudgeResult = { status: "judged"; date: string; judged_at: string; judged_by: string } | ClaimLost;
+export type JudgeResult =
+  | { status: "judged"; date: string; judged_at: string; judged_by: string }
+  | { status: "chunks_missing"; date: string; missing: number[] }
+  | { status: "plan_changed"; date: string }
+  | ClaimLost;
 export type ReleaseResult = { status: "released"; date: string } | ClaimLost;
+
+/** What time_review__stage_day records for a chunked day (shape: docs plan 4.6), or null. */
+interface ChunksStaged {
+  token: string;
+  plan_sha: string;
+  chunks: Record<string, { blocks: string[]; staged_at: string }>;
+}
+
+function chunksStagedOf(record: ReviewDateRecord): ChunksStaged | null {
+  const staged = record.chunks_staged;
+  return staged && typeof staged === "object" ? (staged as ChunksStaged) : null;
+}
+
+const range = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 
 /** The stored claim when it is still this token's, lapsed or not; else null. */
 function ownClaim(current: ReviewDateRecord | null, token: string): Claim | null {
@@ -196,9 +215,20 @@ export function reviewDateJudge(
   seams: ReviewDateSeams = {}
 ): JudgeResult {
   const date = checkDate("review_date__judge", dateIn);
+  // The day's chunk plan is a pure function of its saved rows: computed once, not on each retry.
+  const plan = loadChunkPlan(date, seams);
   return change<JudgeResult>("review_date__judge", date, seams, (current) => {
     const claim = ownClaim(current, token);
     if (!claim || !current) return { result: { status: "claim_lost", date } };
+    if (plan !== null && plan.chunks.length > 1) {
+      const n = plan.chunks.length;
+      const staged = chunksStagedOf(current);
+      if (staged === null || staged.token !== token) return { result: { status: "chunks_missing", date, missing: range(n) } };
+      if (staged.plan_sha !== plan.plan_sha) return { result: { status: "plan_changed", date } };
+      const have = staged.chunks && typeof staged.chunks === "object" ? staged.chunks : {};
+      const missing = range(n).filter((k) => !(String(k) in have));
+      if (missing.length > 0) return { result: { status: "chunks_missing", date, missing } };
+    }
     const judged_at = nowOf(seams).toISOString();
     // The day's TimeCamp entries as judged, saved as one field of this record so an older copy
     // reads and rewrites the record unchanged (time_review__compare_day reads it on resume).
@@ -224,12 +254,17 @@ export function reviewDateRelease(
 
 export type DateStatus =
   | { date: string; status: "not_started" }
-  | { date: string; status: "in_progress"; holder: string; expires_at: string }
+  | { date: string; status: "in_progress"; holder: string; expires_at: string; chunks_staged?: number[] }
   | { date: string; status: "judged"; judged_at: string; judged_by: string | null };
 
 function statusOf(date: string, record: ReviewDateRecord | null, now: Date): DateStatus {
   if (record?.judged_at) return { date, status: "judged", judged_at: record.judged_at, judged_by: record.judged_by };
-  if (record && isLive(record.claim, now)) return { date, status: "in_progress", holder: record.claim.holder, expires_at: record.claim.expires_at };
+  if (record && isLive(record.claim, now)) {
+    const staged = chunksStagedOf(record);
+    const base = { date, status: "in_progress" as const, holder: record.claim.holder, expires_at: record.claim.expires_at };
+    if (staged === null || staged.token !== record.claim.token || !staged.chunks || typeof staged.chunks !== "object") return base;
+    return { ...base, chunks_staged: Object.keys(staged.chunks).map(Number).filter(Number.isInteger).sort((a, b) => a - b) };
+  }
   return { date, status: "not_started" };
 }
 

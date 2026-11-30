@@ -37,7 +37,7 @@ export function reviewDateToolDefinitions(): ToolDefinition[] {
     {
       name: "review_date__judge",
       description:
-        "Mark a claimed date judged, with judged_by the claim's holder. Works after the claim lapsed if no other run has claimed the date since. Returns { status: \"judged\", judged_at, judged_by }, or { status: \"claim_lost\" } when the claim is no longer this token's." + ROUTE,
+        "Mark a claimed date judged, with judged_by the claim's holder. Works after the claim lapsed if no other run has claimed the date since. Returns { status: \"judged\", judged_at, judged_by }, or { status: \"claim_lost\" } when the claim is no longer this token's. A day cut into chunks is judged only once every chunk is staged under this token: otherwise { status: \"chunks_missing\", missing } names the chunk numbers not yet staged, or { status: \"plan_changed\" } says the day's chunks moved since they were staged. Nothing is written on either." + ROUTE,
       inputSchema: objectSchema([
         { name: "date", type: "str" },
         { name: "token", type: "str" },
@@ -55,7 +55,7 @@ export function reviewDateToolDefinitions(): ToolDefinition[] {
     {
       name: "review_date__status",
       description:
-        "The review status of each date: { date, status: \"not_started\" }, { date, status: \"in_progress\", holder, expires_at } or { date, status: \"judged\", judged_at, judged_by }. Writes nothing." + ROUTE,
+        "The review status of each date: { date, status: \"not_started\" }, { date, status: \"in_progress\", holder, expires_at } or { date, status: \"judged\", judged_at, judged_by }. An in_progress date whose day is cut into chunks also lists chunks_staged, the chunk numbers staged so far under its live claim. Writes nothing." + ROUTE,
       inputSchema: {
         type: "object",
         properties: { dates: { type: "array", items: { type: "string" } } },
