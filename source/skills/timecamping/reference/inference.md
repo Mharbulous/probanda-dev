@@ -35,7 +35,8 @@ day," never "contributes nothing."
 ## Step 5: presumptions, evidence doctrine and uncovered time
 
 **Grouping and classification presumptions** (P1–P7 settled across the #419
-fixtures, P8 across #421's, P9–P10 on #853; the editable list this skill
+fixtures, P8 across #421's, P9–P10 on #853, P11 by the practitioner on
+2026-11-30; the editable list this skill
 carries):
 
 - **P1 — forward merge**: uncategorized time under a minute belongs to the
@@ -155,6 +156,30 @@ carries):
   (proposal 64). `Switching File` entries
   are in the default review queue alongside amber, identified by task, never
   by their brown colour, which `Write-off` and `MS Teams Write off` share.
+- **P11 — billing work goes to `BILLING`, never to the client billed**: the
+  firm does not bill a client for the work of billing them. Billing work is
+  identified only from positive direct content: preparing, revising,
+  reviewing, signing or sending an invoice, statement of account or time
+  summary; reviewing, correcting or exporting time entries for a bill; a
+  payment reminder or retainer request; a trust transfer to pay a bill;
+  recording a payment received; answering a client's question about a bill.
+  A file number or client name on an invoice or statement of account names
+  the client billed, never the matter worked, so it is no evidence for that
+  client matter. Not billing work: legal work about fees or costs done for a
+  client, such as a bill of costs, a costs assessment or a fee review, which
+  is that client's matter. The write-back target is the child task of
+  `BILLING` (65587674) that the content matches (`Review, sign and send
+  bills` for signing and sending), read from the synced task tree as P9
+  reads `PERSONAL`'s children, never `BILLING` itself, a top-level project
+  (Step 7 item 1). When no child matches, the proposal is a ceremony that
+  lists `BILLING`'s children, and no task is created.
+  `billing:day-reviewer` reads no task tree, so it writes the block's matter
+  as the word `BILLING`. Its bases follow the evidence like any block's:
+  content that shows billing work names its matter and adds no flag of its
+  own, even where a TimeCamp entry sits on the client billed, because that
+  label is a keyword guess from the file number on the invoice. A doubt
+  whether the work is billing or legal work about fees is stated as a doubt
+  and flags the block.
 
 **Within a block, apply the evidence doctrine in full:**
 

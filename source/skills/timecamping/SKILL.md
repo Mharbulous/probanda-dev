@@ -202,7 +202,7 @@ that record's `answers` list: read it, add the answer, and save with
 Record the viewed capture ids in the proposal's evidence record. A proposal
 resting on a covered stretch without them is not ready to commit.
 
-Before grouping, read `reference/inference.md`: the presumptions P1–P10,
+Before grouping, read `reference/inference.md`: the presumptions P1–P11,
 the evidence doctrine, uncovered time and the re-run rules.
 
 Output is a proposal per block — matter, note, evidence chain, and which
