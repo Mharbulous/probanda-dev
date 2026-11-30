@@ -1,4 +1,4 @@
-// build-stamp: b1ee4e88a915
+// build-stamp: 10a405fddd04
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15582,7 +15582,7 @@ function reviewDateToolDefinitions() {
     },
     {
       name: "review_date__judge",
-      description: `Mark a claimed date judged, with judged_by the claim's holder. Works after the claim lapsed if no other run has claimed the date since. Returns { status: "judged", judged_at, judged_by }, or { status: "claim_lost" } when the claim is no longer this token's.` + ROUTE,
+      description: `Mark a claimed date judged, with judged_by the claim's holder. Works after the claim lapsed if no other run has claimed the date since. Returns { status: "judged", judged_at, judged_by }, or { status: "claim_lost" } when the claim is no longer this token's. A day cut into chunks is judged only once every chunk is staged under this token: otherwise { status: "chunks_missing", missing } names the chunk numbers not yet staged, or { status: "plan_changed" } says the day's chunks moved since they were staged. Nothing is written on either.` + ROUTE,
       inputSchema: objectSchema([
         { name: "date", type: "str" },
         { name: "token", type: "str" }
@@ -15598,7 +15598,7 @@ function reviewDateToolDefinitions() {
     },
     {
       name: "review_date__status",
-      description: 'The review status of each date: { date, status: "not_started" }, { date, status: "in_progress", holder, expires_at } or { date, status: "judged", judged_at, judged_by }. Writes nothing.' + ROUTE,
+      description: 'The review status of each date: { date, status: "not_started" }, { date, status: "in_progress", holder, expires_at } or { date, status: "judged", judged_at, judged_by }. An in_progress date whose day is cut into chunks also lists chunks_staged, the chunk numbers staged so far under its live claim. Writes nothing.' + ROUTE,
       inputSchema: {
         type: "object",
         properties: { dates: { type: "array", items: { type: "string" } } },
@@ -15699,7 +15699,7 @@ function timeReviewToolDefinitions() {
   return [
     {
       name: "time_review__save_evidence",
-      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id, and a telus_calls line `calls`, each member call\'s { number, direction, name, known_as, provider, result, seconds } in order (number null when withheld; known_as every name a carrier\'s log gives the same number on any date) -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. A day saved from the date alone also keeps the read\'s SOURCES and FORMAT lines as `legend`. Returns { status: "saved", sha256, complete, short, rows, lines, chars } -- short lists the sources with no outcome, rows counts the rows saved, and lines and chars are the DAY header\'s counts of the day as time_review__read_day serves it with format "lines" (absent for rows passed inline) -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
+      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id, and a telus_calls line `calls`, each member call\'s { number, direction, name, known_as, provider, result, seconds } in order (number null when withheld; known_as every name a carrier\'s log gives the same number on any date) -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. A day saved from the date alone also keeps the read\'s SOURCES and FORMAT lines as `legend`. Returns { status: "saved", sha256, complete, short, rows, lines, chars, chunk_plan, chunks } -- short lists the sources with no outcome, rows counts the rows saved, lines and chars are the DAY header\'s counts of the whole day as time_review__read_day serves it with format "lines", and chunk_plan ("whole", "gaps" or "forced") and chunks ([{ index, lines, chars, from, to }], the lines and chars of each chunk\'s own DAY header and the instants it owns, null at an open end) say how a day over 400,000 characters is cut for one reviewer each (lines, chars, chunk_plan and chunks are absent for rows passed inline) -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
@@ -15721,12 +15721,13 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__stage_day",
-      description: "Stage one day's reviewed blocks, holding the claim `token` that review_date__claim gave for the date. For each block state its start, end, matter, description, the basis of the matter (`matter_basis`, one value), what goes on the bill (`bill_basis`, a list that is empty when nothing is in doubt) and its evidence ({ source, ref }). Code sets the block's `flags` and `state` (flagged or auto_assigned) from the bases: you cannot pass either, and a block that states any doubtful value is always flagged. Staging again before the date is judged replaces the date's blocks. Returns { status: \"staged\", blocks: [{ id, state, flags }] }, or a refusal that writes nothing: judged, held (another run holds the claim), claim_lost (this token holds none), evidence_missing (no day_evidence saved for the date), evidence_short (a gate source has no outcome in it; `short` names them)." + ROUTE2,
+      description: "Stage one day's reviewed blocks, holding the claim `token` that review_date__claim gave for the date. For each block state its start, end, matter, description, the basis of the matter (`matter_basis`, one value), what goes on the bill (`bill_basis`, a list that is empty when nothing is in doubt) and its evidence ({ source, ref }). Code sets the block's `flags` and `state` (flagged or auto_assigned) from the bases: you cannot pass either, and a block that states any doubtful value is always flagged. Staging again before the date is judged replaces the date's blocks. For a day cut into more than one chunk (time_review__save_evidence says how many), pass `chunk`, the chunk number from 1: it stages only that chunk's blocks, replaces only that chunk's earlier blocks, and every block must lie inside the interval the chunk owns (its CHUNK line in time_review__read_day), else the call is refused naming the block. Returns { status: \"staged\", blocks: [{ id, state, flags }] } (with `chunk` when a chunk was staged), or a refusal that writes nothing: judged, held (another run holds the claim), claim_lost (this token holds none), evidence_missing (no day_evidence saved for the date), evidence_short (a gate source has no outcome in it; `short` names them), chunk_required (the day has several chunks and none was passed; `chunks` is how many), no_such_chunk (`chunks` is how many the day has), plan_changed (the day's evidence moved since this token staged its first chunk, so the cuts moved; release the date and start again)." + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
           date: { type: "string" },
           token: { type: "string" },
+          chunk: { type: "integer", minimum: 1 },
           blocks: {
             type: "array",
             items: {
@@ -15759,14 +15760,15 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__read_day",
-      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. In lines form the reply text is one line of JSON holding everything but the lines (`evidence` then has `sources` only), followed by the day\'s lines, one to a line, unquoted. A line that holds a line break or starts with a double quote is sent JSON-encoded, in double quotes. With `format: "summary"` the result is { date, clear, blocks: [{ id, state }], readings } with no evidence, `readings` being only the capture ids of the screenshots the blocks cite. Pass `block`, a block id as YYYY-MM-DD:nnn, to read that one block (`date` may then be left out, and `format` is not taken): { date, clear, block, rows, readings }, `block` being its record, `rows` each evidence reference it cites as { source, ref, row } (row the saved evidence row it points at, or null), and `readings` those of the screenshots it cites. Writes nothing and opens no image.' + ROUTE2,
+      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. In lines form the reply text is one line of JSON holding everything but the lines (`evidence` then has `sources` only), followed by the day\'s lines, one to a line, unquoted. A line that holds a line break or starts with a double quote is sent JSON-encoded, in double quotes. With `format: "summary"` the result is { date, clear, blocks: [{ id, state }], readings } with no evidence, `readings` being only the capture ids of the screenshots the blocks cite. Pass `block`, a block id as YYYY-MM-DD:nnn, to read that one block (`date` may then be left out, and `format` is not taken): { date, clear, block, rows, readings }, `block` being its record, `rows` each evidence reference it cites as { source, ref, row } (row the saved evidence row it points at, or null), and `readings` those of the screenshots it cites. Pass `chunk` (from 1, with format "lines" or "summary", never with `block`) to read one chunk of a day cut into several: with "lines" the lines are that chunk\'s own, a `DAY <date> | lines N | chars M` header counting every line after it, then `CHUNK <k> of <n> | owns <from>..<to>` (an open end is empty), then the SOURCES and FORMAT lines and the chunk\'s evidence lines, and the reply adds `chunk` { index, count, owns_from, owns_to, plan_sha }; with "summary" it adds the same `chunk`, so `chunk.count` says how many chunks a judged day has. A chunk past the last is refused as no_such_chunk. Writes nothing and opens no image.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
           date: { type: "string" },
           format: { type: "string", enum: ["rows", "lines", "summary"] },
           screens_dir: { type: "string" },
-          block: { type: "string" }
+          block: { type: "string" },
+          chunk: { type: "integer", minimum: 1 }
         },
         additionalProperties: false
       },
@@ -15813,11 +15815,12 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__recheck_day",
-      description: 'Compare mode: save a fresh reviewer\'s blocks for a JUDGED day as a day_recheck record, and flag each stored block it disagrees with. Pass `blocks` as time_review__stage_day takes them (start, end, matter, description, matter_basis, bill_basis, evidence), judged from the day\'s evidence alone. No claim token is needed and the stored blocks are never replaced: a stored block with no fresh block of the same start and end, or whose matter the fresh block names differently, goes back to flagged (flag `recheck:times_differ` or `recheck:matter_differs`; its approval is kept on the block as superseded_review), and its matter, description and times are left as they were. A block the fresh judgment agrees with is not touched. Returns { status: "agreed" | "differs", recheck, differing, flagged, unmatched, clear } (`unmatched` lists indexes of fresh blocks no stored block covers; they are kept in the record only), or { status: "not_judged" | "no_blocks" | "evidence_missing" } writing nothing. Writes nothing to TimeCamp.' + ROUTE2,
+      description: 'Compare mode: save a fresh reviewer\'s blocks for a JUDGED day as a day_recheck record, and flag each stored block it disagrees with. Pass `blocks` as time_review__stage_day takes them (start, end, matter, description, matter_basis, bill_basis, evidence), judged from the day\'s evidence alone. No claim token is needed and the stored blocks are never replaced: a stored block with no fresh block of the same start and end, or whose matter the fresh block names differently, goes back to flagged (flag `recheck:times_differ` or `recheck:matter_differs`; its approval is kept on the block as superseded_review), and its matter, description and times are left as they were. A block the fresh judgment agrees with is not touched. Returns { status: "agreed" | "differs", recheck, differing, flagged, unmatched, clear } (`unmatched` lists indexes of fresh blocks no stored block covers; they are kept in the record only), or { status: "not_judged" | "no_blocks" | "evidence_missing" } writing nothing. For a day cut into several chunks pass `chunk` (from 1): only the stored blocks that start inside that chunk are compared, each fresh block must lie inside it, the day_recheck record and the reply name the chunk, and a call without `chunk` is refused as { status: "chunk_required", chunks } (or { status: "no_such_chunk", chunks } for a chunk past the last). Writes nothing to TimeCamp.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
           date: { type: "string" },
+          chunk: { type: "integer", minimum: 1 },
           blocks: {
             type: "array",
             items: {
@@ -17164,12 +17167,250 @@ function timePipelineExport(namespace, prefix, path, env = process.env) {
 
 // src/time-pipeline/review-date.ts
 import { randomUUID } from "node:crypto";
-import { existsSync as existsSync5, mkdirSync as mkdirSync3, readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
-import { dirname as dirname2, resolve } from "node:path";
+import { existsSync as existsSync7, mkdirSync as mkdirSync3, readFileSync as readFileSync6, writeFileSync as writeFileSync3 } from "node:fs";
+import { dirname as dirname3, resolve as resolve2 } from "node:path";
+
+// src/time-review/chunks.ts
+import { createHash as createHash4 } from "node:crypto";
+
+// src/time-review/day-read.ts
+import { existsSync as existsSync6, readFileSync as readFileSync5 } from "node:fs";
+import { join as join8 } from "node:path";
+
+// src/repo-root.ts
+import { existsSync as existsSync5, readFileSync as readFileSync3, readdirSync as readdirSync4, statSync as statSync2 } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { basename, dirname as dirname2, join as join6, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+var CHECKOUT_LAYOUTS = [
+  { skills: join6("source", "skills"), marker: join6("source", "lawyer", "mcp") },
+  { skills: join6(".claude", "skills"), marker: join6(".claude", "skills", "plugin-packager") }
+];
+function checkoutSkillsRoot(repoRoot) {
+  const layout = CHECKOUT_LAYOUTS.find((candidate) => isDirectory(join6(repoRoot, candidate.skills)));
+  return join6(repoRoot, (layout ?? CHECKOUT_LAYOUTS[0]).skills);
+}
+var SELF_DIR = dirname2(fileURLToPath(import.meta.url));
+var INSTALL_ROOT = resolve(SELF_DIR, "..", "..");
+function installSkillsRoot(installRoot) {
+  const dir = join6(installRoot, "skills");
+  return isDirectory(join6(dir, "shared")) ? dir : void 0;
+}
+var AUTODETECT_OFF = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
+function resolveRepoRoot(env = process.env, request) {
+  if (env.COCLERK_REPO_ROOT) return env.COCLERK_REPO_ROOT;
+  const found = autoDetect(env, request.startDir ?? SELF_DIR);
+  if (found.root) return found.root;
+  throw new DataServerError(missingMessage(request.subject, env, found.tried), request.code);
+}
+var cache = /* @__PURE__ */ new Map();
+function autoDetect(env, startDir) {
+  const tried = [];
+  const flag = env.COCLERK_REPO_ROOT_AUTODETECT;
+  if (typeof flag === "string" && AUTODETECT_OFF.has(flag.trim().toLowerCase())) {
+    tried.push(`auto-detection disabled by COCLERK_REPO_ROOT_AUTODETECT=${flag}`);
+    return { tried };
+  }
+  const cacheKey = `${startDir}\0${env.APPDATA ?? ""}\0${env.USERPROFILE ?? ""}\0${env.HOME ?? ""}\0${env.COCLERK_CONFIG_PATH ?? ""}`;
+  const cached2 = cache.get(cacheKey);
+  if (cached2) return { root: cached2, tried };
+  const walked = walkUp(startDir);
+  if (walked) return remember(cacheKey, walked, tried);
+  tried.push(`walk-up from ${startDir} -- no ancestor holds ${CHECKOUT_LAYOUTS.map((layout) => `${layout.skills} with ${layout.marker}`).join(", or ")}`);
+  const cfgPath = configPath(env);
+  const declared = readConfigRepoRoot(cfgPath, tried);
+  if (declared) return remember(cacheKey, declared, tried);
+  const probes = conventionalCandidates(env);
+  for (const probe of probes) {
+    if (isRepoRoot(probe)) return remember(cacheKey, probe, tried);
+  }
+  tried.push(
+    probes.length ? `conventional location${probes.length > 1 ? "s" : ""} (${probes.join(", ")}) -- no match` : "conventional location -- neither USERPROFILE nor HOME is set"
+  );
+  return { tried };
+}
+function remember(cacheKey, root, tried) {
+  cache.set(cacheKey, root);
+  return { root, tried };
+}
+function isRepoRoot(dir) {
+  return CHECKOUT_LAYOUTS.some((layout) => isDirectory(join6(dir, layout.skills)) && isDirectory(join6(dir, layout.marker)));
+}
+function walkUp(startDir) {
+  let cursor = resolve(startDir);
+  for (; ; ) {
+    if (isRepoRoot(cursor)) return cursor;
+    const parent = dirname2(cursor);
+    if (parent === cursor) return void 0;
+    cursor = parent;
+  }
+}
+function readConfigRepoRoot(cfgPath, tried) {
+  if (!existsSync5(cfgPath)) {
+    tried.push(`"repo_root" in ${cfgPath} -- file not found`);
+    return void 0;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync3(cfgPath, "utf-8"));
+  } catch (err) {
+    tried.push(`"repo_root" in ${cfgPath} -- not valid JSON (${err.message})`);
+    return void 0;
+  }
+  const value = parsed?.repo_root;
+  if (typeof value === "string" && value !== "") return value;
+  tried.push(`"repo_root" in ${cfgPath} -- key absent or empty`);
+  return void 0;
+}
+function conventionalCandidates(env) {
+  const home = env.USERPROFILE || env.HOME || homedir2();
+  return home ? [join6(home, "Git", "probanda-dev")] : [];
+}
+function bundledSkillFolders(installRoot = INSTALL_ROOT) {
+  const dir = installSkillsRoot(installRoot);
+  if (!dir) return [];
+  return readdirSync4(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+}
+function pluginVersion(installRoot = INSTALL_ROOT) {
+  return pluginManifest(installRoot).version;
+}
+function pluginManifest(installRoot) {
+  try {
+    const manifest = JSON.parse(readFileSync3(join6(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
+    return {
+      name: typeof manifest?.name === "string" ? manifest.name : null,
+      version: typeof manifest?.version === "string" ? manifest.version : null
+    };
+  } catch {
+    return { name: null, version: null };
+  }
+}
+var SIBLING_PLUGINS = ["lawyer", "researcher", "litigator", "solicitor", "file-manager", "billing"];
+function siblingInstalls(installRoot = INSTALL_ROOT, names = SIBLING_PLUGINS) {
+  if (installSkillsRoot(installRoot) === void 0) return [];
+  const own = resolve(installRoot);
+  const parent = dirname2(own);
+  const candidates = new Set(childDirs(parent));
+  if (basename(own) === pluginManifest(own).version) {
+    for (const branch of childDirs(dirname2(parent))) {
+      for (const dir of childDirs(branch)) candidates.add(dir);
+    }
+  }
+  candidates.delete(own);
+  const winners = /* @__PURE__ */ new Map();
+  for (const dir of candidates) {
+    const manifest = pluginManifest(dir);
+    if (manifest.name === null || !names.includes(manifest.name)) continue;
+    const skills = installSkillsRoot(dir);
+    if (skills === void 0) continue;
+    const rank = [
+      (manifest.version ?? "").split(".").map((part) => Number.parseInt(part, 10) || 0),
+      [Number(/~g(\d+)$/.exec(basename(dir))?.[1] ?? 0)],
+      [modifiedMs(dir)]
+    ];
+    const held = winners.get(manifest.name);
+    if (!held || compareRank(rank, held.rank) > 0) {
+      winners.set(manifest.name, { sibling: { name: manifest.name, version: manifest.version, installRoot: dir, skills }, rank });
+    }
+  }
+  return names.flatMap((name) => {
+    const held = winners.get(name);
+    return held ? [held.sibling] : [];
+  });
+}
+function childDirs(dir) {
+  try {
+    return readdirSync4(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => join6(dir, entry.name));
+  } catch {
+    return [];
+  }
+}
+function modifiedMs(dir) {
+  try {
+    return statSync2(dir).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+function compareRank(a, b) {
+  for (let key = 0; key < a.length; key++) {
+    for (let i = 0; i < Math.max(a[key].length, b[key].length); i++) {
+      const diff = (a[key][i] ?? 0) - (b[key][i] ?? 0);
+      if (diff !== 0) return diff;
+    }
+  }
+  return 0;
+}
+function resolveShippedRoot(relPath, env = process.env, request = {}) {
+  const installRoot = request.installRoot ?? INSTALL_ROOT;
+  const bundle = installSkillsRoot(installRoot);
+  const segment = relPath.split(/[\\/]/)[0];
+  if (bundle !== void 0 && segment !== "" && segment !== "." && segment !== ".." && !segment.includes(":")) {
+    if (isDirectory(join6(bundle, segment))) {
+      const own = pluginManifest(installRoot);
+      return { root: bundle, shipped_from: "install", plugin: own.name, plugin_version: own.version };
+    }
+    for (const sibling of siblingInstalls(installRoot)) {
+      if (isDirectory(join6(sibling.skills, segment))) {
+        return { root: sibling.skills, shipped_from: "install", plugin: sibling.name, plugin_version: sibling.version };
+      }
+    }
+  }
+  const code = request.code ?? "skills_root_missing";
+  try {
+    const repoRoot = resolveRepoRoot(env, { code, subject: request.subject ?? "the skills tree" });
+    return { root: checkoutSkillsRoot(repoRoot), shipped_from: "checkout", plugin: null, plugin_version: null };
+  } catch (err) {
+    if (!(err instanceof DataServerError) || err.code !== code) throw err;
+    throw new DataServerError(`${err.message}
+
+${rosterLine(installRoot, segment, request.plugin)}`, code);
+  }
+}
+function isDirectory(dir) {
+  try {
+    return statSync2(dir).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function rosterLine(installRoot, segment, plugin) {
+  const bundled = bundledSkillFolders(installRoot);
+  if (bundled.length === 0) {
+    return `This plugin bundles no skill source (${join6(installRoot, "skills", "shared")} not found), so this install is incomplete. Check for updates in the desktop app, then fully restart it.`;
+  }
+  const siblings = siblingInstalls(installRoot).map((sibling) => `${sibling.name} ${sibling.version ?? "(no version)"}`);
+  const folder = segment ? `"${segment}"` : "this path's folder";
+  return `This installed plugin bundles skill source for: ${bundled.join(", ")}. ${folder} is not among them. ` + (siblings.length ? `Plugins found installed beside this one: ${siblings.join(", ")}. None of them holds ${folder} either. ` : "No other Probanda plugin (lawyer, researcher, litigator, solicitor, file-manager or billing) was found installed beside this one. ") + (plugin ? `The "${plugin}" plugin ships ${folder}. Install it, or update it, in the desktop app, then fully restart.` : `The plugin that holds ${folder} is not installed on this PC's copy of the plugins (in Cowork, that copy is the desktop app's store). Check for updates in the desktop app, then restart it.`);
+}
+function missingMessage(subject, env, tried) {
+  const cfg = configPath(env);
+  return [
+    `cannot locate ${subject}: no installed Probanda plugin holds it, and no development checkout was found.`,
+    "",
+    "Tried, in order:",
+    `  1. COCLERK_REPO_ROOT environment variable -- ${env.COCLERK_REPO_ROOT === "" ? "set but empty" : "not set"}`,
+    ...tried.map((t, i) => `  ${i + 2}. ${t}`),
+    "",
+    "Practitioner: check for updates to the Probanda plugins in the desktop app, then fully restart the app.",
+    "If this error comes back, run /lawyer:suggestion naming it.",
+    'Maintainer only: set COCLERK_REPO_ROOT to a development checkout, or add a "repo_root" key to',
+    `  ${cfg}, set to its path (create the file if it does not exist; it may already hold "case_data_root"),`,
+    "  then fully restart the app."
+  ].join("\n");
+}
+
+// src/timecamping-db-path.ts
+import { join as join7 } from "node:path";
+function resolveTimecampingDbPath(env = process.env) {
+  if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
+  const root = resolveCaseDataRoot(env);
+  return join7(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
+}
 
 // src/time-review/fingerprint.ts
 import { createHash as createHash3 } from "node:crypto";
-import { readFileSync as readFileSync3 } from "node:fs";
+import { readFileSync as readFileSync4 } from "node:fs";
 import { isAbsolute } from "node:path";
 
 // src/tools/practice/shared.ts
@@ -17309,7 +17550,7 @@ function entriesFromFile(tool, pathIn, date3) {
   if (typeof pathIn !== "string" || !isAbsolute(pathIn)) throw new ValidationError(`${tool}: entries_file must be an absolute path`);
   let rows;
   try {
-    rows = JSON.parse(readFileSync3(pathIn, "utf-8"));
+    rows = JSON.parse(readFileSync4(pathIn, "utf-8"));
   } catch (err) {
     throw new ValidationError(`${tool}: entries_file ${pathIn} could not be read as JSON (${err.message})`);
   }
@@ -17436,563 +17677,6 @@ function acceptEntry(dateIn, entryIn, seams = {}) {
   throw new DataServerError(`time_review__record_timecamp: ${dateIn} changed ${ATTEMPTS} times while the entry was being accepted; try again`, "contended");
 }
 
-// src/time-pipeline/review-date.ts
-var CLAIM_MS = 60 * 60 * 1e3;
-var MAX_ATTEMPTS = 5;
-var DATE = /^\d{4}-\d{2}-\d{2}$/;
-function checkDate(tool, date3) {
-  if (typeof date3 !== "string" || !DATE.test(date3) || Number.isNaN(Date.parse(`${date3}T00:00:00Z`))) {
-    throw new ValidationError(`${tool}: ${JSON.stringify(date3)} is not a date as YYYY-MM-DD`);
-  }
-  return date3;
-}
-function nowOf2(seams) {
-  return seams.now ? seams.now() : /* @__PURE__ */ new Date();
-}
-function envOf2(seams) {
-  return seams.env ?? process.env;
-}
-function read(date3, seams) {
-  const { value, sha256 } = timePipelineGet(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX + date3, envOf2(seams));
-  if (value === null || sha256 === null) return null;
-  return { record: JSON.parse(value), sha256 };
-}
-function blank(date3) {
-  return { kind: "review_date", date: date3, judged_at: null, judged_by: null, claim: null };
-}
-function isLive(claim, now) {
-  return claim !== null && Date.parse(claim.expires_at) > now.getTime();
-}
-function change(tool, date3, seams, decide) {
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-    const current2 = read(date3, seams);
-    const { write, result } = decide(current2?.record ?? null);
-    if (write === void 0) return result;
-    const expectation = current2 ? { expect_sha256: current2.sha256 } : { expect_absent: true };
-    const reply = timePipelineWriteIf(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX + date3, JSON.stringify(write), expectation, envOf2(seams));
-    if (!("stale" in reply)) return result;
-  }
-  throw new DataServerError(`${tool}: ${date3} changed ${MAX_ATTEMPTS} times while this call was deciding; nothing was written. Try again`, "contended");
-}
-function reviewDateClaim(dateIn, holder, seams = {}) {
-  const date3 = checkDate("review_date__claim", dateIn);
-  if (holder.trim() === "") throw new ValidationError("review_date__claim: holder must name the bill or the run");
-  return change("review_date__claim", date3, seams, (current2) => {
-    const now = nowOf2(seams);
-    if (current2?.judged_at) return { result: { status: "judged", date: date3, judged_at: current2.judged_at, judged_by: current2.judged_by } };
-    if (current2 && isLive(current2.claim, now)) {
-      return { result: { status: "held", date: date3, holder: current2.claim.holder, expires_at: current2.claim.expires_at } };
-    }
-    const claim = {
-      token: randomUUID(),
-      holder,
-      claimed_at: now.toISOString(),
-      expires_at: new Date(now.getTime() + CLAIM_MS).toISOString()
-    };
-    return {
-      write: { ...current2 ?? blank(date3), claim },
-      result: { status: "claimed", date: date3, token: claim.token, expires_at: claim.expires_at }
-    };
-  });
-}
-function reviewDateRejudge(dateIn, holder, seams = {}) {
-  const date3 = checkDate("review_date__rejudge", dateIn);
-  if (holder.trim() === "") throw new ValidationError("review_date__rejudge: holder must name the bill or the run");
-  return change("review_date__rejudge", date3, seams, (current2) => {
-    const now = nowOf2(seams);
-    if (!current2?.judged_at) return { result: { status: "not_judged", date: date3 } };
-    const staged = timePipelineList(REVIEW_DATE_NAMESPACE, `${BLOCK_PREFIX}${date3}:`, envOf2(seams)).items.length;
-    if (staged > 0) return { result: { status: "has_blocks", date: date3, blocks: staged } };
-    if (isLive(current2.claim, now)) {
-      return { result: { status: "held", date: date3, holder: current2.claim.holder, expires_at: current2.claim.expires_at } };
-    }
-    const claim = {
-      token: randomUUID(),
-      holder,
-      claimed_at: now.toISOString(),
-      expires_at: new Date(now.getTime() + CLAIM_MS).toISOString()
-    };
-    const { fingerprint: _old, ...rest } = current2;
-    return {
-      write: { ...rest, judged_at: null, judged_by: null, claim, rejudged_from: { judged_at: current2.judged_at, judged_by: current2.judged_by } },
-      result: { status: "claimed", date: date3, token: claim.token, expires_at: claim.expires_at }
-    };
-  });
-}
-function ownClaim(current2, token) {
-  if (!current2 || current2.judged_at || !current2.claim || current2.claim.token !== token) return null;
-  return current2.claim;
-}
-function reviewDateRenew(dateIn, token, seams = {}) {
-  const date3 = checkDate("review_date__renew", dateIn);
-  return change("review_date__renew", date3, seams, (current2) => {
-    const claim = ownClaim(current2, token);
-    if (!claim || !current2) return { result: { status: "claim_lost", date: date3 } };
-    const expires_at = new Date(nowOf2(seams).getTime() + CLAIM_MS).toISOString();
-    return { write: { ...current2, claim: { ...claim, expires_at } }, result: { status: "renewed", date: date3, expires_at } };
-  });
-}
-function reviewDateJudge(dateIn, token, seams = {}) {
-  const date3 = checkDate("review_date__judge", dateIn);
-  return change("review_date__judge", date3, seams, (current2) => {
-    const claim = ownClaim(current2, token);
-    if (!claim || !current2) return { result: { status: "claim_lost", date: date3 } };
-    const judged_at = nowOf2(seams).toISOString();
-    const fingerprint = fingerprintForJudge(date3, seams);
-    return {
-      write: { ...current2, judged_at, judged_by: claim.holder, claim: null, ...fingerprint ? { fingerprint } : {} },
-      result: { status: "judged", date: date3, judged_at, judged_by: claim.holder }
-    };
-  });
-}
-function reviewDateRelease(dateIn, token, seams = {}) {
-  const date3 = checkDate("review_date__release", dateIn);
-  return change("review_date__release", date3, seams, (current2) => {
-    if (!ownClaim(current2, token) || !current2) return { result: { status: "claim_lost", date: date3 } };
-    return { write: { ...current2, claim: null }, result: { status: "released", date: date3 } };
-  });
-}
-function statusOf(date3, record2, now) {
-  if (record2?.judged_at) return { date: date3, status: "judged", judged_at: record2.judged_at, judged_by: record2.judged_by };
-  if (record2 && isLive(record2.claim, now)) return { date: date3, status: "in_progress", holder: record2.claim.holder, expires_at: record2.claim.expires_at };
-  return { date: date3, status: "not_started" };
-}
-function reviewDateStatus(dates, seams = {}) {
-  if (!Array.isArray(dates)) throw new ValidationError("review_date__status: dates must be a list of YYYY-MM-DD dates");
-  const checked = dates.map((d) => checkDate("review_date__status", d));
-  const records = judgedOrClaimed(seams);
-  const now = nowOf2(seams);
-  return { dates: checked.map((date3) => statusOf(date3, records.get(date3) ?? null, now)) };
-}
-function reviewDateStageGate(dateIn, token, seams = {}) {
-  const date3 = checkDate("time_review__stage_day", dateIn);
-  const stored = read(date3, seams);
-  const current2 = stored?.record ?? null;
-  if (current2?.judged_at) return { ok: false, status: "judged", judged_at: current2.judged_at, judged_by: current2.judged_by };
-  if (ownClaim(current2, token)) return { ok: true, record_sha256: stored?.sha256 ?? null };
-  if (current2 && isLive(current2.claim, nowOf2(seams))) {
-    return { ok: false, status: "held", holder: current2.claim.holder, expires_at: current2.claim.expires_at };
-  }
-  return { ok: false, status: "claim_lost" };
-}
-function reviewDateJudgment(date3, seams = {}) {
-  const current2 = read(date3, seams)?.record ?? null;
-  return current2?.judged_at ? { judged_at: current2.judged_at, judged_by: current2.judged_by } : null;
-}
-async function judgedDates(seams = {}) {
-  const items = await timePipelineListAsync(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf2(seams));
-  const records = items.map((item) => JSON.parse(item.value));
-  return new Set(records.filter((r) => r.judged_at).map((r) => r.date));
-}
-function judgedOrClaimed(seams) {
-  const { items } = timePipelineList(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf2(seams));
-  return new Map(items.map((item) => [item.key.slice(REVIEW_DATE_PREFIX.length), JSON.parse(item.value)]));
-}
-function reviewDateExport(fromIn, toIn, outPath, seams = {}) {
-  const from = checkDate("review_date__export", fromIn);
-  const to = checkDate("review_date__export", toIn);
-  if (from > to) throw new ValidationError(`review_date__export: from ${from} is after to ${to}`);
-  const lines = [...judgedOrClaimed(seams).values()].filter((r) => r.judged_at && r.date >= from && r.date <= to).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map((r) => JSON.stringify({ date: r.date, judged_at: r.judged_at }) + "\n");
-  const text3 = lines.join("");
-  const path = resolve(outPath);
-  mkdirSync3(dirname2(path), { recursive: true });
-  writeFileSync3(path, text3, "utf-8");
-  return { path, count: lines.length, sha256: valueSha256(text3) };
-}
-function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
-  if (judgedBy.trim() === "") throw new ValidationError("review_date__import_file: judged_by must name who judged the dates");
-  if (!existsSync5(path)) throw new ValidationError(`review_date__import_file: ${path} not found`);
-  const marks = /* @__PURE__ */ new Map();
-  readFileSync4(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
-    if (raw.trim() === "") return;
-    let line;
-    try {
-      line = JSON.parse(raw);
-    } catch {
-      throw new ValidationError(`review_date__import_file: line ${index + 1} of ${path} is not JSON; nothing was written`);
-    }
-    const date3 = checkDate(`review_date__import_file (line ${index + 1})`, line.date);
-    if (!marks.has(date3)) marks.set(date3, typeof line.judged_at === "string" ? line.judged_at : null);
-  });
-  const stored = judgedOrClaimed(seams);
-  const added = [];
-  const skipped = [];
-  for (const date3 of [...marks.keys()].sort()) {
-    if (stored.get(date3)?.judged_at) skipped.push(date3);
-    else added.push(date3);
-  }
-  if (dryRun) return { dry_run: true, added, skipped };
-  const written = [];
-  for (const date3 of added) {
-    const marked = change("review_date__import_file", date3, seams, (current2) => {
-      if (current2?.judged_at) return { result: false };
-      const judged_at = marks.get(date3) ?? nowOf2(seams).toISOString();
-      return { write: { ...current2 ?? blank(date3), judged_at, judged_by: judgedBy, claim: null }, result: true };
-    });
-    if (marked) written.push(date3);
-    else skipped.push(date3);
-  }
-  return { dry_run: false, added: written, skipped: skipped.sort() };
-}
-
-// src/time-review/export.ts
-import { mkdirSync as mkdirSync4, writeFileSync as writeFileSync4 } from "node:fs";
-import { dirname as dirname3, resolve as resolve2 } from "node:path";
-
-// src/time-review/act.ts
-var ACTOR = "practitioner";
-var ACTS = ["approve", "correct", "write_off"];
-var isAct = (value) => ACTS.includes(value);
-var ATTEMPTS2 = 5;
-var MAX_TEXT = 2e3;
-var MAX_SHORT = 200;
-function text(label2, value, max) {
-  if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${label2} must be a non-empty text`);
-  if (value.length > max) throw new ValidationError(`${label2} is longer than ${max} characters`);
-  return value.trim();
-}
-function change2(id, seams, edit) {
-  const env = envOf(seams);
-  for (let attempt = 0; attempt < ATTEMPTS2; attempt += 1) {
-    const read2 = timePipelineGet(NAMESPACE, blockKey(id), env);
-    if (read2.value === null) throw new ValidationError(`${id} is not a block`);
-    const current2 = parseBlock(read2.value);
-    if (current2.state === "merged" || current2.state === "split") {
-      throw new ValidationError(`${id} was ${current2.state} into a new block; act on the new block, or undo first`);
-    }
-    const next = edit(current2);
-    const saved = timePipelineWriteIf(NAMESPACE, blockKey(id), JSON.stringify(next), { expect_sha256: read2.sha256 }, env);
-    if (!("stale" in saved)) return next;
-  }
-  throw new DataServerError(`block ${id} changed ${ATTEMPTS2} times while it was being saved; nothing was written. Try again`, "contended");
-}
-function applyAct(act, id, fields, seams = {}, writeBack = true) {
-  const at = nowOf(seams).toISOString();
-  const review = (extra) => ({ act: "approved", by: ACTOR, at, ...extra });
-  const pending = (b) => {
-    const { timecamp: _none, ...rest } = b;
-    return writeBack ? { ...rest, timecamp: { status: "pending", at } } : rest;
-  };
-  if (act === "write_off") {
-    const reason = text("A write-off reason", fields.reason, MAX_SHORT);
-    return change2(id, seams, (b) => {
-      const { timecamp: _none, ...rest } = b;
-      return { ...rest, state: "written_off", review: review({ act: "written_off", reason }) };
-    });
-  }
-  if (act === "approve") {
-    return change2(id, seams, (b) => pending({ ...b, state: "approved", review: review({}) }));
-  }
-  const matter = blockMatter("The matter", text("The matter", fields.matter, MAX_SHORT));
-  const description = text("The description", fields.description, MAX_TEXT);
-  const start2 = text("The start", fields.start, MAX_SHORT);
-  const end = text("The end", fields.end, MAX_SHORT);
-  return change2(id, seams, (b) => pending({
-    ...b,
-    matter,
-    description,
-    start: start2,
-    end,
-    state: "corrected",
-    // A second correction keeps the first `before`: the version the AI staged.
-    review: review({ act: "corrected", before: b.review?.before ?? { matter: b.matter, description: b.description, start: b.start, end: b.end } })
-  }));
-}
-var TIMECAMP_STATUSES = ["saved", "unchanged", "staff_left_alone", "error"];
-function recordTimecamp(id, status, message, seams = {}) {
-  if (!TIMECAMP_STATUSES.includes(status)) {
-    throw new ValidationError(`status must be one of ${TIMECAMP_STATUSES.join(", ")}`);
-  }
-  if (status === "error" && (message === void 0 || message.trim() === "")) {
-    throw new ValidationError("status error needs the message TimeCamp or the re-read gave");
-  }
-  if (message !== void 0 && message.length > MAX_TEXT) throw new ValidationError(`message is longer than ${MAX_TEXT} characters`);
-  const at = nowOf(seams).toISOString();
-  return change2(id, seams, (b) => {
-    if (b.review?.act !== "approved" && b.review?.act !== "corrected") {
-      throw new ValidationError(`block ${id} has no approval or correction to write to TimeCamp`);
-    }
-    return { ...b, timecamp: { status, ...message ? { message } : {}, at } };
-  });
-}
-var noneFlagged = (date3, blocks) => !blocks.some((b) => b.date === date3 && b.state === "flagged");
-function dayIsClear(date3, blocks, seams = {}) {
-  return reviewDateJudgment(date3, seams) !== null && noneFlagged(date3, blocks);
-}
-
-// src/time-review/export.ts
-var DATE2 = /^\d{4}-\d{2}-\d{2}$/;
-var MAX_DAYS = 400;
-function checkDate2(tool, value) {
-  if (typeof value !== "string" || !DATE2.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
-    throw new ValidationError(`${tool}: ${JSON.stringify(value)} is not a date as YYYY-MM-DD`);
-  }
-  return value;
-}
-function timeReviewExportBlocks(fromIn, toIn, outPath, seams = {}) {
-  const tool = "time_review__export_blocks";
-  const from = checkDate2(tool, fromIn);
-  const to = checkDate2(tool, toIn);
-  if (from > to) throw new ValidationError(`${tool}: from ${from} is after to ${to}`);
-  if (typeof outPath !== "string" || outPath.trim() === "") throw new ValidationError(`${tool}: out_path must be an absolute path`);
-  const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / (24 * 60 * 60 * 1e3) + 1;
-  if (span > MAX_DAYS) throw new ValidationError(`${tool}: at most ${MAX_DAYS} days in one export`);
-  const all = timePipelineList(NAMESPACE, BLOCK_PREFIX, envOf(seams)).items.map((item) => parseBlock(item.value));
-  const byDate = /* @__PURE__ */ new Map();
-  for (const block of all) {
-    if (block.date < from || block.date > to) continue;
-    byDate.set(block.date, [...byDate.get(block.date) ?? [], block]);
-  }
-  const days = [...byDate.keys()].sort().map((date3) => {
-    const blocks = byDate.get(date3).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-    return { date: date3, clear: dayIsClear(date3, blocks, seams), blocks };
-  });
-  const text3 = JSON.stringify({ from, to, days }, null, 2) + "\n";
-  const path = resolve2(outPath);
-  mkdirSync4(dirname3(path), { recursive: true });
-  writeFileSync4(path, text3, "utf-8");
-  return { path, days: days.length, blocks: days.reduce((n, d) => n + d.blocks.length, 0), sha256: valueSha256(text3) };
-}
-
-// src/time-review/tools.ts
-import { existsSync as existsSync11 } from "node:fs";
-import { win32 as pathWin322 } from "node:path";
-
-// src/time-review/day-read.ts
-import { existsSync as existsSync7, readFileSync as readFileSync6 } from "node:fs";
-import { join as join8 } from "node:path";
-
-// src/repo-root.ts
-import { existsSync as existsSync6, readFileSync as readFileSync5, readdirSync as readdirSync4, statSync as statSync2 } from "node:fs";
-import { homedir as homedir2 } from "node:os";
-import { basename, dirname as dirname4, join as join6, resolve as resolve3 } from "node:path";
-import { fileURLToPath } from "node:url";
-var CHECKOUT_LAYOUTS = [
-  { skills: join6("source", "skills"), marker: join6("source", "lawyer", "mcp") },
-  { skills: join6(".claude", "skills"), marker: join6(".claude", "skills", "plugin-packager") }
-];
-function checkoutSkillsRoot(repoRoot) {
-  const layout = CHECKOUT_LAYOUTS.find((candidate) => isDirectory(join6(repoRoot, candidate.skills)));
-  return join6(repoRoot, (layout ?? CHECKOUT_LAYOUTS[0]).skills);
-}
-var SELF_DIR = dirname4(fileURLToPath(import.meta.url));
-var INSTALL_ROOT = resolve3(SELF_DIR, "..", "..");
-function installSkillsRoot(installRoot) {
-  const dir = join6(installRoot, "skills");
-  return isDirectory(join6(dir, "shared")) ? dir : void 0;
-}
-var AUTODETECT_OFF = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
-function resolveRepoRoot(env = process.env, request) {
-  if (env.COCLERK_REPO_ROOT) return env.COCLERK_REPO_ROOT;
-  const found = autoDetect(env, request.startDir ?? SELF_DIR);
-  if (found.root) return found.root;
-  throw new DataServerError(missingMessage(request.subject, env, found.tried), request.code);
-}
-var cache = /* @__PURE__ */ new Map();
-function autoDetect(env, startDir) {
-  const tried = [];
-  const flag = env.COCLERK_REPO_ROOT_AUTODETECT;
-  if (typeof flag === "string" && AUTODETECT_OFF.has(flag.trim().toLowerCase())) {
-    tried.push(`auto-detection disabled by COCLERK_REPO_ROOT_AUTODETECT=${flag}`);
-    return { tried };
-  }
-  const cacheKey = `${startDir}\0${env.APPDATA ?? ""}\0${env.USERPROFILE ?? ""}\0${env.HOME ?? ""}\0${env.COCLERK_CONFIG_PATH ?? ""}`;
-  const cached2 = cache.get(cacheKey);
-  if (cached2) return { root: cached2, tried };
-  const walked = walkUp(startDir);
-  if (walked) return remember(cacheKey, walked, tried);
-  tried.push(`walk-up from ${startDir} -- no ancestor holds ${CHECKOUT_LAYOUTS.map((layout) => `${layout.skills} with ${layout.marker}`).join(", or ")}`);
-  const cfgPath = configPath(env);
-  const declared = readConfigRepoRoot(cfgPath, tried);
-  if (declared) return remember(cacheKey, declared, tried);
-  const probes = conventionalCandidates(env);
-  for (const probe of probes) {
-    if (isRepoRoot(probe)) return remember(cacheKey, probe, tried);
-  }
-  tried.push(
-    probes.length ? `conventional location${probes.length > 1 ? "s" : ""} (${probes.join(", ")}) -- no match` : "conventional location -- neither USERPROFILE nor HOME is set"
-  );
-  return { tried };
-}
-function remember(cacheKey, root, tried) {
-  cache.set(cacheKey, root);
-  return { root, tried };
-}
-function isRepoRoot(dir) {
-  return CHECKOUT_LAYOUTS.some((layout) => isDirectory(join6(dir, layout.skills)) && isDirectory(join6(dir, layout.marker)));
-}
-function walkUp(startDir) {
-  let cursor = resolve3(startDir);
-  for (; ; ) {
-    if (isRepoRoot(cursor)) return cursor;
-    const parent = dirname4(cursor);
-    if (parent === cursor) return void 0;
-    cursor = parent;
-  }
-}
-function readConfigRepoRoot(cfgPath, tried) {
-  if (!existsSync6(cfgPath)) {
-    tried.push(`"repo_root" in ${cfgPath} -- file not found`);
-    return void 0;
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync5(cfgPath, "utf-8"));
-  } catch (err) {
-    tried.push(`"repo_root" in ${cfgPath} -- not valid JSON (${err.message})`);
-    return void 0;
-  }
-  const value = parsed?.repo_root;
-  if (typeof value === "string" && value !== "") return value;
-  tried.push(`"repo_root" in ${cfgPath} -- key absent or empty`);
-  return void 0;
-}
-function conventionalCandidates(env) {
-  const home = env.USERPROFILE || env.HOME || homedir2();
-  return home ? [join6(home, "Git", "probanda-dev")] : [];
-}
-function bundledSkillFolders(installRoot = INSTALL_ROOT) {
-  const dir = installSkillsRoot(installRoot);
-  if (!dir) return [];
-  return readdirSync4(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
-}
-function pluginVersion(installRoot = INSTALL_ROOT) {
-  return pluginManifest(installRoot).version;
-}
-function pluginManifest(installRoot) {
-  try {
-    const manifest = JSON.parse(readFileSync5(join6(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
-    return {
-      name: typeof manifest?.name === "string" ? manifest.name : null,
-      version: typeof manifest?.version === "string" ? manifest.version : null
-    };
-  } catch {
-    return { name: null, version: null };
-  }
-}
-var SIBLING_PLUGINS = ["lawyer", "researcher", "litigator", "solicitor", "file-manager", "billing"];
-function siblingInstalls(installRoot = INSTALL_ROOT, names = SIBLING_PLUGINS) {
-  if (installSkillsRoot(installRoot) === void 0) return [];
-  const own = resolve3(installRoot);
-  const parent = dirname4(own);
-  const candidates = new Set(childDirs(parent));
-  if (basename(own) === pluginManifest(own).version) {
-    for (const branch of childDirs(dirname4(parent))) {
-      for (const dir of childDirs(branch)) candidates.add(dir);
-    }
-  }
-  candidates.delete(own);
-  const winners = /* @__PURE__ */ new Map();
-  for (const dir of candidates) {
-    const manifest = pluginManifest(dir);
-    if (manifest.name === null || !names.includes(manifest.name)) continue;
-    const skills = installSkillsRoot(dir);
-    if (skills === void 0) continue;
-    const rank = [
-      (manifest.version ?? "").split(".").map((part) => Number.parseInt(part, 10) || 0),
-      [Number(/~g(\d+)$/.exec(basename(dir))?.[1] ?? 0)],
-      [modifiedMs(dir)]
-    ];
-    const held = winners.get(manifest.name);
-    if (!held || compareRank(rank, held.rank) > 0) {
-      winners.set(manifest.name, { sibling: { name: manifest.name, version: manifest.version, installRoot: dir, skills }, rank });
-    }
-  }
-  return names.flatMap((name) => {
-    const held = winners.get(name);
-    return held ? [held.sibling] : [];
-  });
-}
-function childDirs(dir) {
-  try {
-    return readdirSync4(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => join6(dir, entry.name));
-  } catch {
-    return [];
-  }
-}
-function modifiedMs(dir) {
-  try {
-    return statSync2(dir).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-function compareRank(a, b) {
-  for (let key = 0; key < a.length; key++) {
-    for (let i = 0; i < Math.max(a[key].length, b[key].length); i++) {
-      const diff = (a[key][i] ?? 0) - (b[key][i] ?? 0);
-      if (diff !== 0) return diff;
-    }
-  }
-  return 0;
-}
-function resolveShippedRoot(relPath, env = process.env, request = {}) {
-  const installRoot = request.installRoot ?? INSTALL_ROOT;
-  const bundle = installSkillsRoot(installRoot);
-  const segment = relPath.split(/[\\/]/)[0];
-  if (bundle !== void 0 && segment !== "" && segment !== "." && segment !== ".." && !segment.includes(":")) {
-    if (isDirectory(join6(bundle, segment))) {
-      const own = pluginManifest(installRoot);
-      return { root: bundle, shipped_from: "install", plugin: own.name, plugin_version: own.version };
-    }
-    for (const sibling of siblingInstalls(installRoot)) {
-      if (isDirectory(join6(sibling.skills, segment))) {
-        return { root: sibling.skills, shipped_from: "install", plugin: sibling.name, plugin_version: sibling.version };
-      }
-    }
-  }
-  const code = request.code ?? "skills_root_missing";
-  try {
-    const repoRoot = resolveRepoRoot(env, { code, subject: request.subject ?? "the skills tree" });
-    return { root: checkoutSkillsRoot(repoRoot), shipped_from: "checkout", plugin: null, plugin_version: null };
-  } catch (err) {
-    if (!(err instanceof DataServerError) || err.code !== code) throw err;
-    throw new DataServerError(`${err.message}
-
-${rosterLine(installRoot, segment, request.plugin)}`, code);
-  }
-}
-function isDirectory(dir) {
-  try {
-    return statSync2(dir).isDirectory();
-  } catch {
-    return false;
-  }
-}
-function rosterLine(installRoot, segment, plugin) {
-  const bundled = bundledSkillFolders(installRoot);
-  if (bundled.length === 0) {
-    return `This plugin bundles no skill source (${join6(installRoot, "skills", "shared")} not found), so this install is incomplete. Check for updates in the desktop app, then fully restart it.`;
-  }
-  const siblings = siblingInstalls(installRoot).map((sibling) => `${sibling.name} ${sibling.version ?? "(no version)"}`);
-  const folder = segment ? `"${segment}"` : "this path's folder";
-  return `This installed plugin bundles skill source for: ${bundled.join(", ")}. ${folder} is not among them. ` + (siblings.length ? `Plugins found installed beside this one: ${siblings.join(", ")}. None of them holds ${folder} either. ` : "No other Probanda plugin (lawyer, researcher, litigator, solicitor, file-manager or billing) was found installed beside this one. ") + (plugin ? `The "${plugin}" plugin ships ${folder}. Install it, or update it, in the desktop app, then fully restart.` : `The plugin that holds ${folder} is not installed on this PC's copy of the plugins (in Cowork, that copy is the desktop app's store). Check for updates in the desktop app, then restart it.`);
-}
-function missingMessage(subject, env, tried) {
-  const cfg = configPath(env);
-  return [
-    `cannot locate ${subject}: no installed Probanda plugin holds it, and no development checkout was found.`,
-    "",
-    "Tried, in order:",
-    `  1. COCLERK_REPO_ROOT environment variable -- ${env.COCLERK_REPO_ROOT === "" ? "set but empty" : "not set"}`,
-    ...tried.map((t, i) => `  ${i + 2}. ${t}`),
-    "",
-    "Practitioner: check for updates to the Probanda plugins in the desktop app, then fully restart the app.",
-    "If this error comes back, run /lawyer:suggestion naming it.",
-    'Maintainer only: set COCLERK_REPO_ROOT to a development checkout, or add a "repo_root" key to',
-    `  ${cfg}, set to its path (create the file if it does not exist; it may already hold "case_data_root"),`,
-    "  then fully restart the app."
-  ].join("\n");
-}
-
-// src/timecamping-db-path.ts
-import { join as join7 } from "node:path";
-function resolveTimecampingDbPath(env = process.env) {
-  if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
-  const root = resolveCaseDataRoot(env);
-  return join7(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
-}
-
 // src/time-review/day-read.ts
 var PY_HELPER2 = String.raw`
 import json, os, re, sqlite3, sys
@@ -18022,8 +17706,8 @@ function referenceSql(name, env) {
   const rel = `timecamping-data/references/${name}`;
   const shipped = resolveShippedRoot(rel, env, { plugin: "billing" });
   const path = join8(shipped.root, ...rel.split("/"));
-  if (!existsSync7(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
-  return readFileSync6(path, "utf-8");
+  if (!existsSync6(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
+  return readFileSync5(path, "utf-8");
 }
 var SHOT_SOURCE = "syncopaid_captures";
 var isLegend = (line) => line.startsWith("SOURCES ") || line.startsWith("FORMAT ");
@@ -18163,6 +17847,87 @@ var PHONE_EXTENSION = /\s*(?:x|ext\.?|extension|#)\s*\d+\s*$/i;
 function phoneDigits(value) {
   const digits = value.replace(PHONE_EXTENSION, "").replace(/\D/g, "");
   return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+// src/time-review/act.ts
+var ACTOR = "practitioner";
+var ACTS = ["approve", "correct", "write_off"];
+var isAct = (value) => ACTS.includes(value);
+var ATTEMPTS2 = 5;
+var MAX_TEXT = 2e3;
+var MAX_SHORT = 200;
+function text(label2, value, max) {
+  if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${label2} must be a non-empty text`);
+  if (value.length > max) throw new ValidationError(`${label2} is longer than ${max} characters`);
+  return value.trim();
+}
+function change(id, seams, edit) {
+  const env = envOf(seams);
+  for (let attempt = 0; attempt < ATTEMPTS2; attempt += 1) {
+    const read2 = timePipelineGet(NAMESPACE, blockKey(id), env);
+    if (read2.value === null) throw new ValidationError(`${id} is not a block`);
+    const current2 = parseBlock(read2.value);
+    if (current2.state === "merged" || current2.state === "split") {
+      throw new ValidationError(`${id} was ${current2.state} into a new block; act on the new block, or undo first`);
+    }
+    const next = edit(current2);
+    const saved = timePipelineWriteIf(NAMESPACE, blockKey(id), JSON.stringify(next), { expect_sha256: read2.sha256 }, env);
+    if (!("stale" in saved)) return next;
+  }
+  throw new DataServerError(`block ${id} changed ${ATTEMPTS2} times while it was being saved; nothing was written. Try again`, "contended");
+}
+function applyAct(act, id, fields, seams = {}, writeBack = true) {
+  const at = nowOf(seams).toISOString();
+  const review = (extra) => ({ act: "approved", by: ACTOR, at, ...extra });
+  const pending = (b) => {
+    const { timecamp: _none, ...rest } = b;
+    return writeBack ? { ...rest, timecamp: { status: "pending", at } } : rest;
+  };
+  if (act === "write_off") {
+    const reason = text("A write-off reason", fields.reason, MAX_SHORT);
+    return change(id, seams, (b) => {
+      const { timecamp: _none, ...rest } = b;
+      return { ...rest, state: "written_off", review: review({ act: "written_off", reason }) };
+    });
+  }
+  if (act === "approve") {
+    return change(id, seams, (b) => pending({ ...b, state: "approved", review: review({}) }));
+  }
+  const matter = blockMatter("The matter", text("The matter", fields.matter, MAX_SHORT));
+  const description = text("The description", fields.description, MAX_TEXT);
+  const start2 = text("The start", fields.start, MAX_SHORT);
+  const end = text("The end", fields.end, MAX_SHORT);
+  return change(id, seams, (b) => pending({
+    ...b,
+    matter,
+    description,
+    start: start2,
+    end,
+    state: "corrected",
+    // A second correction keeps the first `before`: the version the AI staged.
+    review: review({ act: "corrected", before: b.review?.before ?? { matter: b.matter, description: b.description, start: b.start, end: b.end } })
+  }));
+}
+var TIMECAMP_STATUSES = ["saved", "unchanged", "staff_left_alone", "error"];
+function recordTimecamp(id, status, message, seams = {}) {
+  if (!TIMECAMP_STATUSES.includes(status)) {
+    throw new ValidationError(`status must be one of ${TIMECAMP_STATUSES.join(", ")}`);
+  }
+  if (status === "error" && (message === void 0 || message.trim() === "")) {
+    throw new ValidationError("status error needs the message TimeCamp or the re-read gave");
+  }
+  if (message !== void 0 && message.length > MAX_TEXT) throw new ValidationError(`message is longer than ${MAX_TEXT} characters`);
+  const at = nowOf(seams).toISOString();
+  return change(id, seams, (b) => {
+    if (b.review?.act !== "approved" && b.review?.act !== "corrected") {
+      throw new ValidationError(`block ${id} has no approval or correction to write to TimeCamp`);
+    }
+    return { ...b, timecamp: { status, ...message ? { message } : {}, at } };
+  });
+}
+var noneFlagged = (date3, blocks) => !blocks.some((b) => b.date === date3 && b.state === "flagged");
+function dayIsClear(date3, blocks, seams = {}) {
+  return reviewDateJudgment(date3, seams) !== null && noneFlagged(date3, blocks);
 }
 
 // src/time-review/templates/review.css.ts
@@ -18409,13 +18174,810 @@ function renderDayCards(date3, blocks, day2, readings, imgBase, liveCalls) {
   return blocks.filter((b) => b.date === date3).map((b) => ({ id: b.id, html: cardHtml(b, parts) }));
 }
 
+// src/time-review/restructure.ts
+var ROLE_SPLIT_FROM = "split_from";
+var ROLE_MERGED_INTO = "merged_into";
+var FLAG_REDRAFT = "split:redraft_pending";
+var FLAG_MERGED = "merge:new_block";
+var ATTEMPTS3 = 5;
+var SHOT = "syncopaid_captures";
+var ID_FIELDS2 = ["id", "native_id", "capture_id", "entry_id"];
+var TIME_FIELDS = ["captured_at", "native_id", "id"];
+var MAX_MERGE = 20;
+var MAX_TEXT2 = 2e3;
+var MAX_SHORT2 = 200;
+var CLOCK = /^(\d{1,2}):(\d{2})$/;
+var BLOCK_ID = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
+var RESTRUCTURED = ["merged", "split"];
+var isRestructured = (b) => RESTRUCTURED.includes(b.state);
+var linkTo = (b, role) => b.links.find((l) => l.role === role)?.block;
+function checkId(label2, value) {
+  if (typeof value !== "string" || !BLOCK_ID.test(value)) throw new ValidationError(`${label2} must be a block id as YYYY-MM-DD:nnn`);
+  return value;
+}
+function unique(list) {
+  return [...new Set(list)];
+}
+function commit(tool, date3, seams, plan) {
+  const env = envOf(seams);
+  for (let attempt = 0; attempt < ATTEMPTS3; attempt += 1) {
+    const items = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
+    const blocks = items.map((item) => parseBlock(item.value));
+    const { save, remove: remove2, result } = plan(blocks);
+    const known = new Set(blocks.map((b) => b.id));
+    const checks = [
+      ...items.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
+      ...save.filter((b) => !known.has(b.id)).map((b) => ({ namespace: NAMESPACE, key: blockKey(b.id), expect_absent: true }))
+    ];
+    const writes = [
+      ...save.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
+      ...remove2.map((id) => ({ op: "delete", namespace: NAMESPACE, key: blockKey(id) }))
+    ];
+    if (!("stale" in timePipelineApplyIf(checks, writes, env))) return result;
+  }
+  throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS3} times while this call was saving; nothing was written. Try again`, "contended");
+}
+function find(blocks, id) {
+  const found = blocks.find((b) => b.id === id);
+  if (!found) throw new ValidationError(`${id} is not a block`);
+  return found;
+}
+function refuseIssued(b) {
+  if (b.issued) {
+    throw new ValidationError(
+      `The time in block ${b.id} is on issued invoice ${b.issued.invoice_number}, so it is final. Record a later correction as an adjustment`
+    );
+  }
+}
+function nextIndex(blocks) {
+  return blocks.reduce((most, b) => Math.max(most, Number(b.id.slice(11))), 0);
+}
+function clockMinutes(text3) {
+  const m = CLOCK.exec(text3);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+function sortValue(text3) {
+  const clock = clockMinutes(text3);
+  if (clock !== null) return clock;
+  const instant = Date.parse(text3);
+  return Number.isFinite(instant) ? instant : Number.POSITIVE_INFINITY;
+}
+function byStart(a, b) {
+  const diff = sortValue(a.start) - sortValue(b.start);
+  if (diff !== 0 && Number.isFinite(diff)) return diff;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+var clockText = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+function shotRow(day2, ref) {
+  if (!day2) return null;
+  if (/^\d+$/.test(ref)) {
+    const at = day2.rows[Number(ref)];
+    if (at && at.source === SHOT) return at;
+  }
+  return day2.rows.find((r) => r.source === SHOT && ID_FIELDS2.some((f) => r[f] !== void 0 && String(r[f]) === ref)) ?? null;
+}
+function shotInstant(day2, ref) {
+  const row = shotRow(day2, ref);
+  const candidates = [...row ? TIME_FIELDS.map((f) => row[f]) : [], ref];
+  for (const c of candidates) {
+    if (typeof c !== "string") continue;
+    const ms = Date.parse(c);
+    if (Number.isFinite(ms)) return { date: new Date(ms), text: c };
+  }
+  return null;
+}
+var shotName = (day2, ref) => {
+  const row = shotRow(day2, ref);
+  return row && typeof row.capture_id === "string" && row.capture_id !== "" ? row.capture_id : ref;
+};
+function splitBlock(idIn, captureIn, seams = {}) {
+  const id = checkId("The block", idIn);
+  if (typeof captureIn !== "string" || captureIn.trim() === "" || captureIn.length > MAX_SHORT2) {
+    throw new ValidationError("A split needs the screenshot to split at");
+  }
+  const capture = captureIn.trim();
+  const date3 = id.slice(0, 10);
+  const day2 = readDayEvidence(date3, seams);
+  const at = nowOf(seams).toISOString();
+  return commit("split", date3, seams, (blocks) => {
+    const b = find(blocks, id);
+    refuseIssued(b);
+    if (isRestructured(b)) throw new ValidationError(`Block ${id} is already ${b.state}; undo that first`);
+    if (b.state === "written_off") throw new ValidationError(`Block ${id} is written off and cannot be split`);
+    const cited = b.evidence.filter((e) => e.source === SHOT);
+    const chosen = cited.find((e) => e.ref === capture || shotName(day2, e.ref) === capture);
+    if (!chosen) throw new ValidationError(`Block ${id} does not cite a screenshot ${capture}`);
+    const when = shotInstant(day2, chosen.ref);
+    if (!when) throw new ValidationError(`The saved evidence does not say when screenshot ${capture} was taken`);
+    const startClock = clockMinutes(b.start);
+    const endClock = clockMinutes(b.end);
+    let cutText;
+    let before;
+    if (startClock !== null && endClock !== null) {
+      const cut = when.date.getHours() * 60 + when.date.getMinutes();
+      if (!(cut > startClock && cut < endClock)) throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
+      cutText = clockText(when.date);
+      before = (d) => d.getHours() * 60 + d.getMinutes() < cut;
+    } else {
+      const s = Date.parse(b.start);
+      const e = Date.parse(b.end);
+      const cut = when.date.getTime();
+      if (!(Number.isFinite(s) && Number.isFinite(e) && cut > s && cut < e)) {
+        throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
+      }
+      cutText = when.text;
+      before = (d) => d.getTime() < cut;
+    }
+    const evidenceFor = (first2) => b.evidence.filter((e) => {
+      if (e.source !== SHOT) return true;
+      const t = shotInstant(day2, e.ref);
+      return t === null || before(t.date) === first2;
+    });
+    const base = nextIndex(blocks);
+    const bill_basis = unique([...b.bill_basis, "description_inferred"]);
+    const half = (n, start2, end, first2) => ({
+      kind: "block",
+      id: blockId(date3, base + n),
+      date: date3,
+      start: start2,
+      end,
+      matter: b.matter,
+      description: b.description,
+      matter_basis: b.matter_basis,
+      bill_basis,
+      flags: [...decideFlags(b.matter_basis, bill_basis).flags, FLAG_REDRAFT],
+      state: "flagged",
+      evidence: evidenceFor(first2),
+      links: [{ role: ROLE_SPLIT_FROM, block: b.id }],
+      staged_at: at,
+      redraft: { status: "pending", at }
+    });
+    const first = half(0, b.start, cutText, true);
+    const second = half(1, cutText, b.end, false);
+    return { save: [{ ...b, state: "split" }, first, second], remove: [], result: { original: b.id, halves: [first.id, second.id] } };
+  });
+}
+function redraftBlock(idIn, matterIn, descriptionIn, seams = {}) {
+  const tool = "time_review__redraft";
+  const id = checkId(`${tool}: block`, idIn);
+  const text3 = (label2, value, max) => {
+    if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${tool}: ${label2} must be a non-empty text`);
+    if (value.length > max) throw new ValidationError(`${tool}: ${label2} is longer than ${max} characters`);
+    return value.trim();
+  };
+  const matter = blockMatter(tool, text3("matter", matterIn, MAX_SHORT2));
+  const description = text3("description", descriptionIn, MAX_TEXT2);
+  const at = nowOf(seams).toISOString();
+  return commit(tool, id.slice(0, 10), seams, (blocks) => {
+    const b = find(blocks, id);
+    if (b.redraft?.status !== "pending") throw new ValidationError(`${tool}: block ${id} has no redraft waiting`);
+    const next = {
+      ...b,
+      matter,
+      description,
+      flags: b.flags.filter((f) => f !== FLAG_REDRAFT),
+      state: "flagged",
+      redraft: { status: "done", at }
+    };
+    return { save: [next], remove: [], result: next };
+  });
+}
+function mergeBlocks(idsIn, seams = {}) {
+  if (!Array.isArray(idsIn) || idsIn.length < 2 || idsIn.length > MAX_MERGE) {
+    throw new ValidationError(`A merge needs between 2 and ${MAX_MERGE} blocks`);
+  }
+  const ids = unique(idsIn.map((v, i) => checkId(`Block ${i + 1}`, v)));
+  if (ids.length < 2) throw new ValidationError("A merge needs two different blocks");
+  const date3 = ids[0].slice(0, 10);
+  if (ids.some((id) => id.slice(0, 10) !== date3)) throw new ValidationError("A merge joins blocks of one day only");
+  const at = nowOf(seams).toISOString();
+  return commit("merge", date3, seams, (blocks) => {
+    const picked = ids.map((id) => find(blocks, id));
+    for (const b of picked) {
+      refuseIssued(b);
+      if (isRestructured(b)) throw new ValidationError(`Block ${b.id} is already ${b.state}; undo that first`);
+      if (b.state === "written_off") throw new ValidationError(`Block ${b.id} is written off and cannot be merged`);
+    }
+    if (unique(picked.map((b) => b.matter)).length !== 1) throw new ValidationError("A merge joins blocks of one matter only");
+    const live2 = blocks.filter((b) => !isRestructured(b)).sort(byStart);
+    const at_ = picked.map((b) => live2.indexOf(b)).sort((x, y) => x - y);
+    if (at_.some((pos, i) => i > 0 && pos !== at_[i - 1] + 1)) throw new ValidationError("A merge joins blocks that are next to each other");
+    const ordered = at_.map((pos) => live2[pos]);
+    const matter_basis = (ordered.find((b) => MATTER_BASIS[b.matter_basis]) ?? ordered[0]).matter_basis;
+    const bill_basis = unique(ordered.flatMap((b) => b.bill_basis));
+    const evidence = ordered.flatMap((b) => b.evidence).filter((e, i, all) => all.findIndex((o) => o.source === e.source && o.ref === e.ref) === i);
+    const made = {
+      kind: "block",
+      id: blockId(date3, nextIndex(blocks)),
+      date: date3,
+      start: ordered[0].start,
+      end: ordered[ordered.length - 1].end,
+      matter: ordered[0].matter,
+      description: ordered.map((b) => b.description).join("; "),
+      matter_basis,
+      bill_basis,
+      flags: [...decideFlags(matter_basis, bill_basis).flags, FLAG_MERGED],
+      state: "flagged",
+      evidence,
+      links: [],
+      staged_at: at
+    };
+    const kept = ordered.map((b) => ({ ...b, state: "merged", links: [...b.links, { role: ROLE_MERGED_INTO, block: made.id }] }));
+    return { save: [...kept, made], remove: [], result: { merged: made.id, originals: ordered.map((b) => b.id) } };
+  });
+}
+function restore(b, role, flag) {
+  return { ...b, state: "flagged", links: b.links.filter((l) => l.role !== role), flags: unique([...b.flags, flag]) };
+}
+function undoRestructure(idIn, seams = {}) {
+  const id = checkId("The block", idIn);
+  return commit("undo", id.slice(0, 10), seams, (blocks) => {
+    const b = find(blocks, id);
+    const mergedInto = linkTo(b, ROLE_MERGED_INTO);
+    const splitFrom = linkTo(b, ROLE_SPLIT_FROM);
+    const asMergeResult = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === b.id);
+    if (b.state === "split" || splitFrom) {
+      const original = splitFrom ? find(blocks, splitFrom) : b;
+      const halves = blocks.filter((h) => linkTo(h, ROLE_SPLIT_FROM) === original.id);
+      for (const x of [original, ...halves]) refuseIssued(x);
+      const moved = halves.find(isRestructured);
+      if (moved) throw new ValidationError(`Block ${moved.id} has since been ${moved.state}; undo that first`);
+      return {
+        save: [restore(original, "", "undo:split")],
+        remove: halves.map((h) => h.id),
+        result: { undone: "split", restored: [original.id], removed: halves.map((h) => h.id) }
+      };
+    }
+    if (mergedInto || asMergeResult.length > 0) {
+      const made = mergedInto ? find(blocks, mergedInto) : b;
+      const originals = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === made.id);
+      for (const x of [made, ...originals]) refuseIssued(x);
+      if (isRestructured(made)) throw new ValidationError(`Block ${made.id} has since been ${made.state}; undo that first`);
+      return {
+        save: originals.map((o) => restore(o, ROLE_MERGED_INTO, "undo:merge")),
+        remove: [made.id],
+        result: { undone: "merge", restored: originals.map((o) => o.id), removed: [made.id] }
+      };
+    }
+    throw new ValidationError(`Block ${id} is not part of a split or a merge`);
+  });
+}
+function markIssued(idsIn, invoiceIn, seams = {}) {
+  const tool = "time_review__mark_issued";
+  if (!Array.isArray(idsIn) || idsIn.length === 0) throw new ValidationError(`${tool}: blocks must be a list of block ids`);
+  const ids = unique(idsIn.map((v, i) => checkId(`${tool}: block ${i + 1}`, v)));
+  if (typeof invoiceIn !== "string" || invoiceIn.trim() === "" || invoiceIn.length > 80) {
+    throw new ValidationError(`${tool}: invoice must be the invoice number as text`);
+  }
+  const invoice_number = invoiceIn.trim();
+  const at = nowOf(seams).toISOString();
+  for (const date3 of unique(ids.map((id) => id.slice(0, 10)))) {
+    commit(tool, date3, seams, (blocks) => {
+      const save = ids.filter((id) => id.startsWith(date3)).map((id) => {
+        const b = find(blocks, id);
+        return b.issued ? b : { ...b, issued: { invoice_number, at } };
+      });
+      return { save, remove: [], result: null };
+    });
+  }
+  return { marked: ids };
+}
+
+// src/time-review/chunks.ts
+var Y_CHARS = 4e5;
+var Z_CHARS = 25e4;
+var FLOOR_SECONDS = 300;
+var ANCHOR_SOURCES = /* @__PURE__ */ new Set(["timecamp_computer_activities", "syncopaid_captures", "telus_calls", "telus_calls:iphone", "sent_mail"]);
+var SHARED_CHARS_STOP = Z_CHARS / 2;
+var sizeOf = (line) => [...line].length;
+function describe2(date3, legend, rows, read2) {
+  const infos = rows.map((row, index) => {
+    const body = linesFromRows(date3, legend, [row], read2).slice(1 + legend.length);
+    const start2 = typeof row.start === "string" ? Date.parse(row.start) : Number.NaN;
+    const summary = typeof row.summary === "string" ? row.summary : "";
+    let kind;
+    if (row.kind === "fact" || !Number.isFinite(start2) || summary.includes("[all-day]")) kind = "shared";
+    else if (ANCHOR_SOURCES.has(row.source)) kind = "anchor";
+    else kind = "spanning";
+    const end = typeof row.end === "string" ? Date.parse(row.end) : Number.NaN;
+    const endMs = Number.isFinite(end) ? end : kind === "spanning" ? Number.POSITIVE_INFINITY : start2;
+    const lineChars = sizeOf(body[0]);
+    const shotChars = body.slice(1).reduce((n, line) => n + sizeOf(line), 0);
+    return { index, kind, startMs: start2, endMs: kind === "anchor" ? Math.max(start2, endMs) : endMs, chars: lineChars + shotChars, lines: body.length, lineChars, shotLines: body.length - 1, shotChars, pos: -1 };
+  });
+  const anchors = infos.filter((i) => i.kind === "anchor").sort((a, b) => a.startMs - b.startMs || a.index - b.index);
+  anchors.forEach((a, pos) => a.pos = pos);
+  const gapAt = new Array(anchors.length).fill(0);
+  const bigPre = new Array(anchors.length).fill(0);
+  let latest = Number.NEGATIVE_INFINITY;
+  anchors.forEach((a, i) => {
+    if (i > 0) {
+      const gap = Math.floor((a.startMs - latest) / 1e3);
+      gapAt[i] = gap > 0 ? gap : 0;
+      bigPre[i] = bigPre[i - 1] + (gapAt[i] >= FLOOR_SECONDS ? 1 : 0);
+    }
+    latest = Math.max(latest, a.endMs);
+  });
+  const preLines = [0];
+  const preChars = [0];
+  for (const a of anchors) {
+    preLines.push(preLines[preLines.length - 1] + a.lines);
+    preChars.push(preChars[preChars.length - 1] + a.chars);
+  }
+  const shared = infos.filter((i) => i.kind === "shared");
+  return {
+    date: date3,
+    legend,
+    rows,
+    read: read2,
+    legendChars: legend.reduce((n, line) => n + sizeOf(line), 0),
+    infos,
+    anchors,
+    spans: infos.filter((i) => i.kind === "spanning"),
+    sharedLines: shared.reduce((n, i) => n + i.lines, 0),
+    sharedChars: shared.reduce((n, i) => n + i.chars, 0),
+    gapAt,
+    preLines,
+    preChars,
+    bigPre
+  };
+}
+function boundsOf(ctx, cuts) {
+  const startStr = (pos) => String(ctx.rows[ctx.anchors[pos].index].start);
+  return Array.from({ length: cuts.length + 1 }, (_, j) => {
+    const from = j === 0 ? 0 : cuts[j - 1];
+    const to = j === cuts.length ? ctx.anchors.length : cuts[j];
+    return {
+      from,
+      to,
+      fromMs: j === 0 ? Number.NEGATIVE_INFINITY : ctx.anchors[from].startMs,
+      toMs: j === cuts.length ? Number.POSITIVE_INFINITY : ctx.anchors[to].startMs,
+      owns_from: j === 0 ? null : startStr(from),
+      owns_to: j === cuts.length ? null : startStr(to)
+    };
+  });
+}
+var chunkLine = (k, n, b) => `CHUNK ${k} of ${n} | owns ${b.owns_from ?? ""}..${b.owns_to ?? ""}`;
+function spanServed(row, b) {
+  return row.startMs === row.endMs ? b.fromMs <= row.startMs && row.startMs < b.toMs : row.startMs < b.toMs && row.endMs > b.fromMs;
+}
+function measure(ctx, bounds) {
+  const n = bounds.length;
+  return bounds.map((b, j) => {
+    let lines = ctx.legend.length + ctx.sharedLines + ctx.preLines[b.to] - ctx.preLines[b.from];
+    let chars = ctx.legendChars + ctx.sharedChars + ctx.preChars[b.to] - ctx.preChars[b.from];
+    if (n > 1) {
+      lines += 1;
+      chars += sizeOf(chunkLine(j + 1, n, b));
+    }
+    for (const s of ctx.spans) {
+      if (!spanServed(s, b)) continue;
+      lines += s.lines;
+      chars += s.chars;
+    }
+    return { lines, chars };
+  });
+}
+var continuousIn = (ctx, b) => b.to - 1 <= b.from || ctx.bigPre[b.to - 1] - ctx.bigPre[b.from] === 0;
+function serve(ctx, bounds) {
+  const chunkOfPos = new Array(ctx.anchors.length);
+  bounds.forEach((b, j) => {
+    for (let p = b.from; p < b.to; p += 1) chunkOfPos[p] = j;
+  });
+  const served = bounds.map(() => []);
+  for (const info of ctx.infos) {
+    if (info.kind === "shared") served.forEach((list) => list.push(info.index));
+    else if (info.kind === "anchor") served[chunkOfPos[info.pos]].push(info.index);
+    else bounds.forEach((b, j) => spanServed(info, b) && served[j].push(info.index));
+  }
+  return served;
+}
+var shaOf = (starts) => createHash4("sha256").update(JSON.stringify(starts)).digest("hex");
+function gapSummary(ctx) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const gap of ctx.gapAt) if (gap >= FLOOR_SECONDS) counts.set(gap, (counts.get(gap) ?? 0) + 1);
+  return [...counts].map(([seconds, count]) => ({ seconds, count })).sort((a, b) => b.seconds - a.seconds);
+}
+function build(ctx, plan, cuts, forcedCuts, cutGap, gaps) {
+  const bounds = boundsOf(ctx, cuts);
+  const served = serve(ctx, bounds);
+  const n = bounds.length;
+  const chunks = bounds.map((b, j) => {
+    let lines = linesFromRows(ctx.date, ctx.legend, served[j].map((i) => ctx.rows[i]), ctx.read);
+    if (n > 1) {
+      const body = [chunkLine(j + 1, n, b), ...lines.slice(1)];
+      const chars2 = body.reduce((sum, line) => sum + sizeOf(line), 0);
+      lines = [`DAY ${ctx.date} | lines ${body.length} | chars ${chars2}`, ...body];
+    }
+    const chars = lines.slice(1).reduce((sum, line) => sum + sizeOf(line), 0);
+    return {
+      index: j + 1,
+      owns_from: b.owns_from,
+      owns_to: b.owns_to,
+      lines,
+      line_count: lines.length - 1,
+      chars,
+      continuous: continuousIn(ctx, b),
+      forced: j > 0 && forcedCuts.has(b.from) || j < n - 1 && forcedCuts.has(b.to)
+    };
+  });
+  return { plan, plan_sha: shaOf(chunks.slice(1).map((c) => c.owns_from)), cut_gap_seconds: cutGap, gaps, chunks };
+}
+var cutsAtOrOver = (ctx, threshold, from = 1, to = ctx.anchors.length) => {
+  const cuts = [];
+  for (let i = Math.max(from, 1); i < to; i += 1) if (ctx.gapAt[i] >= threshold) cuts.push(i);
+  return cuts;
+};
+function gapsAcceptable(ctx, bounds) {
+  const sizes = measure(ctx, bounds);
+  const over = sizes.map((s, j) => j).filter((j) => sizes[j].chars > Z_CHARS);
+  if (over.length === 0) return true;
+  return over.length === 1 && sizes[over[0]].chars <= Y_CHARS && continuousIn(ctx, bounds[over[0]]);
+}
+function forcedCutsFor(ctx, baseCuts) {
+  const forced = /* @__PURE__ */ new Set();
+  const all = () => [...baseCuts, ...forced].sort((a, b) => a - b);
+  const base = boundsOf(ctx, baseCuts);
+  const sizes = measure(ctx, base);
+  let exception = -1;
+  sizes.forEach((s, j) => {
+    if (s.chars > Z_CHARS && s.chars <= Y_CHARS && (exception < 0 || s.chars > sizes[exception].chars)) exception = j;
+  });
+  base.forEach((b, j) => {
+    if (j === exception || sizes[j].chars <= Z_CHARS) return;
+    const inside = /* @__PURE__ */ new Set();
+    for (let i = b.from + 1; i < b.to; i += 1) if (ctx.gapAt[i] > 0) inside.add(ctx.gapAt[i]);
+    const thresholds = [...inside].sort((x, y) => y - x);
+    const added = (t) => cutsAtOrOver(ctx, t, b.from + 1, b.to);
+    const parts = (cuts) => {
+      const trial = [...all(), ...cuts].sort((x, y) => x - y);
+      const tb = boundsOf(ctx, trial);
+      const tsz = measure(ctx, tb);
+      return tb.every((t, k) => t.to <= b.from || t.from >= b.to || tsz[k].chars <= Z_CHARS);
+    };
+    let chosen = [];
+    for (const t of thresholds) {
+      chosen = added(t);
+      if (parts(chosen)) break;
+    }
+    for (const c of chosen) forced.add(c);
+  });
+  return forced;
+}
+function decide(ctx) {
+  const gaps = gapSummary(ctx);
+  const day2 = ctx.legendChars + ctx.sharedChars + ctx.preChars[ctx.anchors.length] + ctx.spans.reduce((n, s) => n + s.chars, 0);
+  if (day2 <= Y_CHARS) return { plan: "whole", cuts: [], forced: /* @__PURE__ */ new Set(), cutGap: null, gaps };
+  for (const { seconds } of gaps) {
+    const cuts = cutsAtOrOver(ctx, seconds);
+    if (gapsAcceptable(ctx, boundsOf(ctx, cuts))) return { plan: "gaps", cuts, forced: /* @__PURE__ */ new Set(), cutGap: seconds, gaps };
+  }
+  const base = cutsAtOrOver(ctx, FLOOR_SECONDS);
+  const forced = forcedCutsFor(ctx, base);
+  return { plan: "forced", cuts: [...base, ...forced].sort((a, b) => a - b), forced, cutGap: gaps.length ? gaps[gaps.length - 1].seconds : null, gaps };
+}
+function chunkPlan(record2, legend, read2) {
+  const ctx = describe2(record2.date, legend, record2.rows, read2);
+  const d = decide(ctx);
+  return build(ctx, d.plan, d.cuts, d.forced, d.cutGap, d.gaps);
+}
+function loadChunkPlan(date3, seams) {
+  const record2 = readDayEvidence(date3, seams);
+  if (record2 === null) return null;
+  if (!record2.legend) {
+    const chunk = { index: 1, owns_from: null, owns_to: null, lines: [], line_count: 0, chars: 0, continuous: true, forced: false };
+    return { plan: "whole", plan_sha: shaOf([]), cut_gap_seconds: null, gaps: [], chunks: [chunk] };
+  }
+  const read2 = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
+  return chunkPlan(record2, record2.legend, read2);
+}
+function chunkLinesFor(plan, k) {
+  return Number.isInteger(k) ? plan.chunks[k - 1] : void 0;
+}
+function readTime(text3) {
+  const clock = clockMinutes(text3);
+  if (clock !== null) return { kind: "clock", value: clock };
+  const instant = Date.parse(text3);
+  return Number.isFinite(instant) ? { kind: "instant", value: instant } : null;
+}
+function clockBounds(chunk) {
+  const localMinutes = (iso) => {
+    const d = new Date(Date.parse(iso));
+    const floor = d.getHours() * 60 + d.getMinutes();
+    return { floor, ceil: floor + (d.getSeconds() > 0 || d.getMilliseconds() > 0 ? 1 : 0) };
+  };
+  return {
+    from: chunk.owns_from === null ? Number.NEGATIVE_INFINITY : localMinutes(chunk.owns_from).floor,
+    to: chunk.owns_to === null ? Number.POSITIVE_INFINITY : localMinutes(chunk.owns_to).ceil
+  };
+}
+function instantBounds(chunk) {
+  return {
+    from: chunk.owns_from === null ? Number.NEGATIVE_INFINITY : Date.parse(chunk.owns_from),
+    to: chunk.owns_to === null ? Number.POSITIVE_INFINITY : Date.parse(chunk.owns_to)
+  };
+}
+function blockFitsChunk(start2, end, chunk) {
+  const s = readTime(start2);
+  const e = readTime(end);
+  if (s === null || e === null || s.kind !== e.kind) return "unreadable";
+  const { from, to } = s.kind === "clock" ? clockBounds(chunk) : instantBounds(chunk);
+  return s.value >= from && e.value <= to;
+}
+function startsInChunk(start2, chunk) {
+  const s = readTime(start2);
+  if (s === null) return "unreadable";
+  const { from, to } = s.kind === "clock" ? clockBounds(chunk) : instantBounds(chunk);
+  return s.value >= from && s.value < to;
+}
+
+// src/time-pipeline/review-date.ts
+var CLAIM_MS = 60 * 60 * 1e3;
+var MAX_ATTEMPTS = 5;
+var DATE = /^\d{4}-\d{2}-\d{2}$/;
+function checkDate(tool, date3) {
+  if (typeof date3 !== "string" || !DATE.test(date3) || Number.isNaN(Date.parse(`${date3}T00:00:00Z`))) {
+    throw new ValidationError(`${tool}: ${JSON.stringify(date3)} is not a date as YYYY-MM-DD`);
+  }
+  return date3;
+}
+function nowOf2(seams) {
+  return seams.now ? seams.now() : /* @__PURE__ */ new Date();
+}
+function envOf2(seams) {
+  return seams.env ?? process.env;
+}
+function read(date3, seams) {
+  const { value, sha256 } = timePipelineGet(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX + date3, envOf2(seams));
+  if (value === null || sha256 === null) return null;
+  return { record: JSON.parse(value), sha256 };
+}
+function blank(date3) {
+  return { kind: "review_date", date: date3, judged_at: null, judged_by: null, claim: null };
+}
+function isLive(claim, now) {
+  return claim !== null && Date.parse(claim.expires_at) > now.getTime();
+}
+function change2(tool, date3, seams, decide2) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+    const current2 = read(date3, seams);
+    const { write, result } = decide2(current2?.record ?? null);
+    if (write === void 0) return result;
+    const expectation = current2 ? { expect_sha256: current2.sha256 } : { expect_absent: true };
+    const reply = timePipelineWriteIf(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX + date3, JSON.stringify(write), expectation, envOf2(seams));
+    if (!("stale" in reply)) return result;
+  }
+  throw new DataServerError(`${tool}: ${date3} changed ${MAX_ATTEMPTS} times while this call was deciding; nothing was written. Try again`, "contended");
+}
+function reviewDateClaim(dateIn, holder, seams = {}) {
+  const date3 = checkDate("review_date__claim", dateIn);
+  if (holder.trim() === "") throw new ValidationError("review_date__claim: holder must name the bill or the run");
+  return change2("review_date__claim", date3, seams, (current2) => {
+    const now = nowOf2(seams);
+    if (current2?.judged_at) return { result: { status: "judged", date: date3, judged_at: current2.judged_at, judged_by: current2.judged_by } };
+    if (current2 && isLive(current2.claim, now)) {
+      return { result: { status: "held", date: date3, holder: current2.claim.holder, expires_at: current2.claim.expires_at } };
+    }
+    const claim = {
+      token: randomUUID(),
+      holder,
+      claimed_at: now.toISOString(),
+      expires_at: new Date(now.getTime() + CLAIM_MS).toISOString()
+    };
+    return {
+      write: { ...current2 ?? blank(date3), claim },
+      result: { status: "claimed", date: date3, token: claim.token, expires_at: claim.expires_at }
+    };
+  });
+}
+function reviewDateRejudge(dateIn, holder, seams = {}) {
+  const date3 = checkDate("review_date__rejudge", dateIn);
+  if (holder.trim() === "") throw new ValidationError("review_date__rejudge: holder must name the bill or the run");
+  return change2("review_date__rejudge", date3, seams, (current2) => {
+    const now = nowOf2(seams);
+    if (!current2?.judged_at) return { result: { status: "not_judged", date: date3 } };
+    const staged = timePipelineList(REVIEW_DATE_NAMESPACE, `${BLOCK_PREFIX}${date3}:`, envOf2(seams)).items.length;
+    if (staged > 0) return { result: { status: "has_blocks", date: date3, blocks: staged } };
+    if (isLive(current2.claim, now)) {
+      return { result: { status: "held", date: date3, holder: current2.claim.holder, expires_at: current2.claim.expires_at } };
+    }
+    const claim = {
+      token: randomUUID(),
+      holder,
+      claimed_at: now.toISOString(),
+      expires_at: new Date(now.getTime() + CLAIM_MS).toISOString()
+    };
+    const { fingerprint: _old, ...rest } = current2;
+    return {
+      write: { ...rest, judged_at: null, judged_by: null, claim, rejudged_from: { judged_at: current2.judged_at, judged_by: current2.judged_by } },
+      result: { status: "claimed", date: date3, token: claim.token, expires_at: claim.expires_at }
+    };
+  });
+}
+function chunksStagedOf(record2) {
+  const staged = record2.chunks_staged;
+  return staged && typeof staged === "object" ? staged : null;
+}
+var range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+function ownClaim(current2, token) {
+  if (!current2 || current2.judged_at || !current2.claim || current2.claim.token !== token) return null;
+  return current2.claim;
+}
+function reviewDateRenew(dateIn, token, seams = {}) {
+  const date3 = checkDate("review_date__renew", dateIn);
+  return change2("review_date__renew", date3, seams, (current2) => {
+    const claim = ownClaim(current2, token);
+    if (!claim || !current2) return { result: { status: "claim_lost", date: date3 } };
+    const expires_at = new Date(nowOf2(seams).getTime() + CLAIM_MS).toISOString();
+    return { write: { ...current2, claim: { ...claim, expires_at } }, result: { status: "renewed", date: date3, expires_at } };
+  });
+}
+function reviewDateJudge(dateIn, token, seams = {}) {
+  const date3 = checkDate("review_date__judge", dateIn);
+  const plan = loadChunkPlan(date3, seams);
+  return change2("review_date__judge", date3, seams, (current2) => {
+    const claim = ownClaim(current2, token);
+    if (!claim || !current2) return { result: { status: "claim_lost", date: date3 } };
+    if (plan !== null && plan.chunks.length > 1) {
+      const n = plan.chunks.length;
+      const staged = chunksStagedOf(current2);
+      if (staged === null || staged.token !== token) return { result: { status: "chunks_missing", date: date3, missing: range(n) } };
+      if (staged.plan_sha !== plan.plan_sha) return { result: { status: "plan_changed", date: date3 } };
+      const have = staged.chunks && typeof staged.chunks === "object" ? staged.chunks : {};
+      const missing = range(n).filter((k) => !(String(k) in have));
+      if (missing.length > 0) return { result: { status: "chunks_missing", date: date3, missing } };
+    }
+    const judged_at = nowOf2(seams).toISOString();
+    const fingerprint = fingerprintForJudge(date3, seams);
+    return {
+      write: { ...current2, judged_at, judged_by: claim.holder, claim: null, ...fingerprint ? { fingerprint } : {} },
+      result: { status: "judged", date: date3, judged_at, judged_by: claim.holder }
+    };
+  });
+}
+function reviewDateRelease(dateIn, token, seams = {}) {
+  const date3 = checkDate("review_date__release", dateIn);
+  return change2("review_date__release", date3, seams, (current2) => {
+    if (!ownClaim(current2, token) || !current2) return { result: { status: "claim_lost", date: date3 } };
+    return { write: { ...current2, claim: null }, result: { status: "released", date: date3 } };
+  });
+}
+function statusOf(date3, record2, now) {
+  if (record2?.judged_at) return { date: date3, status: "judged", judged_at: record2.judged_at, judged_by: record2.judged_by };
+  if (record2 && isLive(record2.claim, now)) {
+    const staged = chunksStagedOf(record2);
+    const base = { date: date3, status: "in_progress", holder: record2.claim.holder, expires_at: record2.claim.expires_at };
+    if (staged === null || staged.token !== record2.claim.token || !staged.chunks || typeof staged.chunks !== "object") return base;
+    return { ...base, chunks_staged: Object.keys(staged.chunks).map(Number).filter(Number.isInteger).sort((a, b) => a - b) };
+  }
+  return { date: date3, status: "not_started" };
+}
+function reviewDateStatus(dates, seams = {}) {
+  if (!Array.isArray(dates)) throw new ValidationError("review_date__status: dates must be a list of YYYY-MM-DD dates");
+  const checked = dates.map((d) => checkDate("review_date__status", d));
+  const records = judgedOrClaimed(seams);
+  const now = nowOf2(seams);
+  return { dates: checked.map((date3) => statusOf(date3, records.get(date3) ?? null, now)) };
+}
+function reviewDateStageGate(dateIn, token, seams = {}) {
+  const date3 = checkDate("time_review__stage_day", dateIn);
+  const stored = read(date3, seams);
+  const current2 = stored?.record ?? null;
+  if (current2?.judged_at) return { ok: false, status: "judged", judged_at: current2.judged_at, judged_by: current2.judged_by };
+  if (ownClaim(current2, token)) return { ok: true, record_sha256: stored?.sha256 ?? null };
+  if (current2 && isLive(current2.claim, nowOf2(seams))) {
+    return { ok: false, status: "held", holder: current2.claim.holder, expires_at: current2.claim.expires_at };
+  }
+  return { ok: false, status: "claim_lost" };
+}
+function reviewDateJudgment(date3, seams = {}) {
+  const current2 = read(date3, seams)?.record ?? null;
+  return current2?.judged_at ? { judged_at: current2.judged_at, judged_by: current2.judged_by } : null;
+}
+async function judgedDates(seams = {}) {
+  const items = await timePipelineListAsync(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf2(seams));
+  const records = items.map((item) => JSON.parse(item.value));
+  return new Set(records.filter((r) => r.judged_at).map((r) => r.date));
+}
+function judgedOrClaimed(seams) {
+  const { items } = timePipelineList(REVIEW_DATE_NAMESPACE, REVIEW_DATE_PREFIX, envOf2(seams));
+  return new Map(items.map((item) => [item.key.slice(REVIEW_DATE_PREFIX.length), JSON.parse(item.value)]));
+}
+function reviewDateExport(fromIn, toIn, outPath, seams = {}) {
+  const from = checkDate("review_date__export", fromIn);
+  const to = checkDate("review_date__export", toIn);
+  if (from > to) throw new ValidationError(`review_date__export: from ${from} is after to ${to}`);
+  const lines = [...judgedOrClaimed(seams).values()].filter((r) => r.judged_at && r.date >= from && r.date <= to).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).map((r) => JSON.stringify({ date: r.date, judged_at: r.judged_at }) + "\n");
+  const text3 = lines.join("");
+  const path = resolve2(outPath);
+  mkdirSync3(dirname3(path), { recursive: true });
+  writeFileSync3(path, text3, "utf-8");
+  return { path, count: lines.length, sha256: valueSha256(text3) };
+}
+function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
+  if (judgedBy.trim() === "") throw new ValidationError("review_date__import_file: judged_by must name who judged the dates");
+  if (!existsSync7(path)) throw new ValidationError(`review_date__import_file: ${path} not found`);
+  const marks = /* @__PURE__ */ new Map();
+  readFileSync6(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
+    if (raw.trim() === "") return;
+    let line;
+    try {
+      line = JSON.parse(raw);
+    } catch {
+      throw new ValidationError(`review_date__import_file: line ${index + 1} of ${path} is not JSON; nothing was written`);
+    }
+    const date3 = checkDate(`review_date__import_file (line ${index + 1})`, line.date);
+    if (!marks.has(date3)) marks.set(date3, typeof line.judged_at === "string" ? line.judged_at : null);
+  });
+  const stored = judgedOrClaimed(seams);
+  const added = [];
+  const skipped = [];
+  for (const date3 of [...marks.keys()].sort()) {
+    if (stored.get(date3)?.judged_at) skipped.push(date3);
+    else added.push(date3);
+  }
+  if (dryRun) return { dry_run: true, added, skipped };
+  const written = [];
+  for (const date3 of added) {
+    const marked = change2("review_date__import_file", date3, seams, (current2) => {
+      if (current2?.judged_at) return { result: false };
+      const judged_at = marks.get(date3) ?? nowOf2(seams).toISOString();
+      return { write: { ...current2 ?? blank(date3), judged_at, judged_by: judgedBy, claim: null }, result: true };
+    });
+    if (marked) written.push(date3);
+    else skipped.push(date3);
+  }
+  return { dry_run: false, added: written, skipped: skipped.sort() };
+}
+
+// src/time-review/export.ts
+import { mkdirSync as mkdirSync4, writeFileSync as writeFileSync4 } from "node:fs";
+import { dirname as dirname4, resolve as resolve3 } from "node:path";
+var DATE2 = /^\d{4}-\d{2}-\d{2}$/;
+var MAX_DAYS = 400;
+function checkDate2(tool, value) {
+  if (typeof value !== "string" || !DATE2.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+    throw new ValidationError(`${tool}: ${JSON.stringify(value)} is not a date as YYYY-MM-DD`);
+  }
+  return value;
+}
+function timeReviewExportBlocks(fromIn, toIn, outPath, seams = {}) {
+  const tool = "time_review__export_blocks";
+  const from = checkDate2(tool, fromIn);
+  const to = checkDate2(tool, toIn);
+  if (from > to) throw new ValidationError(`${tool}: from ${from} is after to ${to}`);
+  if (typeof outPath !== "string" || outPath.trim() === "") throw new ValidationError(`${tool}: out_path must be an absolute path`);
+  const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / (24 * 60 * 60 * 1e3) + 1;
+  if (span > MAX_DAYS) throw new ValidationError(`${tool}: at most ${MAX_DAYS} days in one export`);
+  const all = timePipelineList(NAMESPACE, BLOCK_PREFIX, envOf(seams)).items.map((item) => parseBlock(item.value));
+  const byDate = /* @__PURE__ */ new Map();
+  for (const block of all) {
+    if (block.date < from || block.date > to) continue;
+    byDate.set(block.date, [...byDate.get(block.date) ?? [], block]);
+  }
+  const days = [...byDate.keys()].sort().map((date3) => {
+    const blocks = byDate.get(date3).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    return { date: date3, clear: dayIsClear(date3, blocks, seams), blocks };
+  });
+  const text3 = JSON.stringify({ from, to, days }, null, 2) + "\n";
+  const path = resolve3(outPath);
+  mkdirSync4(dirname4(path), { recursive: true });
+  writeFileSync4(path, text3, "utf-8");
+  return { path, days: days.length, blocks: days.reduce((n, d) => n + d.blocks.length, 0), sha256: valueSha256(text3) };
+}
+
+// src/time-review/tools.ts
+import { createHash as createHash5 } from "node:crypto";
+import { existsSync as existsSync11 } from "node:fs";
+import { win32 as pathWin322 } from "node:path";
+
 // src/time-review/server.ts
 import { randomBytes as randomBytes4 } from "node:crypto";
 import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from "node:fs";
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "b1ee4e88a915";
+var BUILD_STAMP = false ? null : "10a405fddd04";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -18760,295 +19322,6 @@ async function waitFor(check, options) {
   }
 }
 
-// src/time-review/restructure.ts
-var ROLE_SPLIT_FROM = "split_from";
-var ROLE_MERGED_INTO = "merged_into";
-var FLAG_REDRAFT = "split:redraft_pending";
-var FLAG_MERGED = "merge:new_block";
-var ATTEMPTS3 = 5;
-var SHOT = "syncopaid_captures";
-var ID_FIELDS2 = ["id", "native_id", "capture_id", "entry_id"];
-var TIME_FIELDS = ["captured_at", "native_id", "id"];
-var MAX_MERGE = 20;
-var MAX_TEXT2 = 2e3;
-var MAX_SHORT2 = 200;
-var CLOCK = /^(\d{1,2}):(\d{2})$/;
-var BLOCK_ID = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
-var RESTRUCTURED = ["merged", "split"];
-var isRestructured = (b) => RESTRUCTURED.includes(b.state);
-var linkTo = (b, role) => b.links.find((l) => l.role === role)?.block;
-function checkId(label2, value) {
-  if (typeof value !== "string" || !BLOCK_ID.test(value)) throw new ValidationError(`${label2} must be a block id as YYYY-MM-DD:nnn`);
-  return value;
-}
-function unique(list) {
-  return [...new Set(list)];
-}
-function commit(tool, date3, seams, plan) {
-  const env = envOf(seams);
-  for (let attempt = 0; attempt < ATTEMPTS3; attempt += 1) {
-    const items = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
-    const blocks = items.map((item) => parseBlock(item.value));
-    const { save, remove: remove2, result } = plan(blocks);
-    const known = new Set(blocks.map((b) => b.id));
-    const checks = [
-      ...items.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
-      ...save.filter((b) => !known.has(b.id)).map((b) => ({ namespace: NAMESPACE, key: blockKey(b.id), expect_absent: true }))
-    ];
-    const writes = [
-      ...save.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
-      ...remove2.map((id) => ({ op: "delete", namespace: NAMESPACE, key: blockKey(id) }))
-    ];
-    if (!("stale" in timePipelineApplyIf(checks, writes, env))) return result;
-  }
-  throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS3} times while this call was saving; nothing was written. Try again`, "contended");
-}
-function find(blocks, id) {
-  const found = blocks.find((b) => b.id === id);
-  if (!found) throw new ValidationError(`${id} is not a block`);
-  return found;
-}
-function refuseIssued(b) {
-  if (b.issued) {
-    throw new ValidationError(
-      `The time in block ${b.id} is on issued invoice ${b.issued.invoice_number}, so it is final. Record a later correction as an adjustment`
-    );
-  }
-}
-function nextIndex(blocks) {
-  return blocks.reduce((most, b) => Math.max(most, Number(b.id.slice(11))), 0);
-}
-function clockMinutes(text3) {
-  const m = CLOCK.exec(text3);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-}
-function sortValue(text3) {
-  const clock = clockMinutes(text3);
-  if (clock !== null) return clock;
-  const instant = Date.parse(text3);
-  return Number.isFinite(instant) ? instant : Number.POSITIVE_INFINITY;
-}
-function byStart(a, b) {
-  const diff = sortValue(a.start) - sortValue(b.start);
-  if (diff !== 0 && Number.isFinite(diff)) return diff;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
-var clockText = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-function shotRow(day2, ref) {
-  if (!day2) return null;
-  if (/^\d+$/.test(ref)) {
-    const at = day2.rows[Number(ref)];
-    if (at && at.source === SHOT) return at;
-  }
-  return day2.rows.find((r) => r.source === SHOT && ID_FIELDS2.some((f) => r[f] !== void 0 && String(r[f]) === ref)) ?? null;
-}
-function shotInstant(day2, ref) {
-  const row = shotRow(day2, ref);
-  const candidates = [...row ? TIME_FIELDS.map((f) => row[f]) : [], ref];
-  for (const c of candidates) {
-    if (typeof c !== "string") continue;
-    const ms = Date.parse(c);
-    if (Number.isFinite(ms)) return { date: new Date(ms), text: c };
-  }
-  return null;
-}
-var shotName = (day2, ref) => {
-  const row = shotRow(day2, ref);
-  return row && typeof row.capture_id === "string" && row.capture_id !== "" ? row.capture_id : ref;
-};
-function splitBlock(idIn, captureIn, seams = {}) {
-  const id = checkId("The block", idIn);
-  if (typeof captureIn !== "string" || captureIn.trim() === "" || captureIn.length > MAX_SHORT2) {
-    throw new ValidationError("A split needs the screenshot to split at");
-  }
-  const capture = captureIn.trim();
-  const date3 = id.slice(0, 10);
-  const day2 = readDayEvidence(date3, seams);
-  const at = nowOf(seams).toISOString();
-  return commit("split", date3, seams, (blocks) => {
-    const b = find(blocks, id);
-    refuseIssued(b);
-    if (isRestructured(b)) throw new ValidationError(`Block ${id} is already ${b.state}; undo that first`);
-    if (b.state === "written_off") throw new ValidationError(`Block ${id} is written off and cannot be split`);
-    const cited = b.evidence.filter((e) => e.source === SHOT);
-    const chosen = cited.find((e) => e.ref === capture || shotName(day2, e.ref) === capture);
-    if (!chosen) throw new ValidationError(`Block ${id} does not cite a screenshot ${capture}`);
-    const when = shotInstant(day2, chosen.ref);
-    if (!when) throw new ValidationError(`The saved evidence does not say when screenshot ${capture} was taken`);
-    const startClock = clockMinutes(b.start);
-    const endClock = clockMinutes(b.end);
-    let cutText;
-    let before;
-    if (startClock !== null && endClock !== null) {
-      const cut = when.date.getHours() * 60 + when.date.getMinutes();
-      if (!(cut > startClock && cut < endClock)) throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
-      cutText = clockText(when.date);
-      before = (d) => d.getHours() * 60 + d.getMinutes() < cut;
-    } else {
-      const s = Date.parse(b.start);
-      const e = Date.parse(b.end);
-      const cut = when.date.getTime();
-      if (!(Number.isFinite(s) && Number.isFinite(e) && cut > s && cut < e)) {
-        throw new ValidationError(`Screenshot ${capture} is not inside block ${id} (${b.start} to ${b.end}), so it cannot split it`);
-      }
-      cutText = when.text;
-      before = (d) => d.getTime() < cut;
-    }
-    const evidenceFor = (first2) => b.evidence.filter((e) => {
-      if (e.source !== SHOT) return true;
-      const t = shotInstant(day2, e.ref);
-      return t === null || before(t.date) === first2;
-    });
-    const base = nextIndex(blocks);
-    const bill_basis = unique([...b.bill_basis, "description_inferred"]);
-    const half = (n, start2, end, first2) => ({
-      kind: "block",
-      id: blockId(date3, base + n),
-      date: date3,
-      start: start2,
-      end,
-      matter: b.matter,
-      description: b.description,
-      matter_basis: b.matter_basis,
-      bill_basis,
-      flags: [...decideFlags(b.matter_basis, bill_basis).flags, FLAG_REDRAFT],
-      state: "flagged",
-      evidence: evidenceFor(first2),
-      links: [{ role: ROLE_SPLIT_FROM, block: b.id }],
-      staged_at: at,
-      redraft: { status: "pending", at }
-    });
-    const first = half(0, b.start, cutText, true);
-    const second = half(1, cutText, b.end, false);
-    return { save: [{ ...b, state: "split" }, first, second], remove: [], result: { original: b.id, halves: [first.id, second.id] } };
-  });
-}
-function redraftBlock(idIn, matterIn, descriptionIn, seams = {}) {
-  const tool = "time_review__redraft";
-  const id = checkId(`${tool}: block`, idIn);
-  const text3 = (label2, value, max) => {
-    if (typeof value !== "string" || value.trim() === "") throw new ValidationError(`${tool}: ${label2} must be a non-empty text`);
-    if (value.length > max) throw new ValidationError(`${tool}: ${label2} is longer than ${max} characters`);
-    return value.trim();
-  };
-  const matter = blockMatter(tool, text3("matter", matterIn, MAX_SHORT2));
-  const description = text3("description", descriptionIn, MAX_TEXT2);
-  const at = nowOf(seams).toISOString();
-  return commit(tool, id.slice(0, 10), seams, (blocks) => {
-    const b = find(blocks, id);
-    if (b.redraft?.status !== "pending") throw new ValidationError(`${tool}: block ${id} has no redraft waiting`);
-    const next = {
-      ...b,
-      matter,
-      description,
-      flags: b.flags.filter((f) => f !== FLAG_REDRAFT),
-      state: "flagged",
-      redraft: { status: "done", at }
-    };
-    return { save: [next], remove: [], result: next };
-  });
-}
-function mergeBlocks(idsIn, seams = {}) {
-  if (!Array.isArray(idsIn) || idsIn.length < 2 || idsIn.length > MAX_MERGE) {
-    throw new ValidationError(`A merge needs between 2 and ${MAX_MERGE} blocks`);
-  }
-  const ids = unique(idsIn.map((v, i) => checkId(`Block ${i + 1}`, v)));
-  if (ids.length < 2) throw new ValidationError("A merge needs two different blocks");
-  const date3 = ids[0].slice(0, 10);
-  if (ids.some((id) => id.slice(0, 10) !== date3)) throw new ValidationError("A merge joins blocks of one day only");
-  const at = nowOf(seams).toISOString();
-  return commit("merge", date3, seams, (blocks) => {
-    const picked = ids.map((id) => find(blocks, id));
-    for (const b of picked) {
-      refuseIssued(b);
-      if (isRestructured(b)) throw new ValidationError(`Block ${b.id} is already ${b.state}; undo that first`);
-      if (b.state === "written_off") throw new ValidationError(`Block ${b.id} is written off and cannot be merged`);
-    }
-    if (unique(picked.map((b) => b.matter)).length !== 1) throw new ValidationError("A merge joins blocks of one matter only");
-    const live2 = blocks.filter((b) => !isRestructured(b)).sort(byStart);
-    const at_ = picked.map((b) => live2.indexOf(b)).sort((x, y) => x - y);
-    if (at_.some((pos, i) => i > 0 && pos !== at_[i - 1] + 1)) throw new ValidationError("A merge joins blocks that are next to each other");
-    const ordered = at_.map((pos) => live2[pos]);
-    const matter_basis = (ordered.find((b) => MATTER_BASIS[b.matter_basis]) ?? ordered[0]).matter_basis;
-    const bill_basis = unique(ordered.flatMap((b) => b.bill_basis));
-    const evidence = ordered.flatMap((b) => b.evidence).filter((e, i, all) => all.findIndex((o) => o.source === e.source && o.ref === e.ref) === i);
-    const made = {
-      kind: "block",
-      id: blockId(date3, nextIndex(blocks)),
-      date: date3,
-      start: ordered[0].start,
-      end: ordered[ordered.length - 1].end,
-      matter: ordered[0].matter,
-      description: ordered.map((b) => b.description).join("; "),
-      matter_basis,
-      bill_basis,
-      flags: [...decideFlags(matter_basis, bill_basis).flags, FLAG_MERGED],
-      state: "flagged",
-      evidence,
-      links: [],
-      staged_at: at
-    };
-    const kept = ordered.map((b) => ({ ...b, state: "merged", links: [...b.links, { role: ROLE_MERGED_INTO, block: made.id }] }));
-    return { save: [...kept, made], remove: [], result: { merged: made.id, originals: ordered.map((b) => b.id) } };
-  });
-}
-function restore(b, role, flag) {
-  return { ...b, state: "flagged", links: b.links.filter((l) => l.role !== role), flags: unique([...b.flags, flag]) };
-}
-function undoRestructure(idIn, seams = {}) {
-  const id = checkId("The block", idIn);
-  return commit("undo", id.slice(0, 10), seams, (blocks) => {
-    const b = find(blocks, id);
-    const mergedInto = linkTo(b, ROLE_MERGED_INTO);
-    const splitFrom = linkTo(b, ROLE_SPLIT_FROM);
-    const asMergeResult = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === b.id);
-    if (b.state === "split" || splitFrom) {
-      const original = splitFrom ? find(blocks, splitFrom) : b;
-      const halves = blocks.filter((h) => linkTo(h, ROLE_SPLIT_FROM) === original.id);
-      for (const x of [original, ...halves]) refuseIssued(x);
-      const moved = halves.find(isRestructured);
-      if (moved) throw new ValidationError(`Block ${moved.id} has since been ${moved.state}; undo that first`);
-      return {
-        save: [restore(original, "", "undo:split")],
-        remove: halves.map((h) => h.id),
-        result: { undone: "split", restored: [original.id], removed: halves.map((h) => h.id) }
-      };
-    }
-    if (mergedInto || asMergeResult.length > 0) {
-      const made = mergedInto ? find(blocks, mergedInto) : b;
-      const originals = blocks.filter((o) => linkTo(o, ROLE_MERGED_INTO) === made.id);
-      for (const x of [made, ...originals]) refuseIssued(x);
-      if (isRestructured(made)) throw new ValidationError(`Block ${made.id} has since been ${made.state}; undo that first`);
-      return {
-        save: originals.map((o) => restore(o, ROLE_MERGED_INTO, "undo:merge")),
-        remove: [made.id],
-        result: { undone: "merge", restored: originals.map((o) => o.id), removed: [made.id] }
-      };
-    }
-    throw new ValidationError(`Block ${id} is not part of a split or a merge`);
-  });
-}
-function markIssued(idsIn, invoiceIn, seams = {}) {
-  const tool = "time_review__mark_issued";
-  if (!Array.isArray(idsIn) || idsIn.length === 0) throw new ValidationError(`${tool}: blocks must be a list of block ids`);
-  const ids = unique(idsIn.map((v, i) => checkId(`${tool}: block ${i + 1}`, v)));
-  if (typeof invoiceIn !== "string" || invoiceIn.trim() === "" || invoiceIn.length > 80) {
-    throw new ValidationError(`${tool}: invoice must be the invoice number as text`);
-  }
-  const invoice_number = invoiceIn.trim();
-  const at = nowOf(seams).toISOString();
-  for (const date3 of unique(ids.map((id) => id.slice(0, 10)))) {
-    commit(tool, date3, seams, (blocks) => {
-      const save = ids.filter((id) => id.startsWith(date3)).map((id) => {
-        const b = find(blocks, id);
-        return b.issued ? b : { ...b, issued: { invoice_number, at } };
-      });
-      return { save, remove: [], result: null };
-    });
-  }
-  return { marked: ids };
-}
-
 // src/time-review/server.ts
 var KIND = "time-review";
 var CLICK_PREFIX = "page_click:";
@@ -19388,11 +19661,34 @@ function timeReviewSaveEvidence(dateIn, sourcesIn, rowsIn, seams = {}) {
   const saved = { status: "saved", date: date3, sha256, complete: short.length === 0, short, rows: rows.length };
   if (!legend) return saved;
   const header = /\| lines (\d+) \| chars (\d+)$/.exec(dayLines(record2, legend, seams)[0]);
-  return { ...saved, lines: Number(header[1]), chars: Number(header[2]) };
+  const plan = chunkPlan(record2, legend, readingsSet(envOf(seams)));
+  return {
+    ...saved,
+    lines: Number(header[1]),
+    chars: Number(header[2]),
+    chunk_plan: plan.plan,
+    chunks: plan.chunks.map((c) => ({ index: c.index, lines: c.line_count, chars: c.chars, from: c.owns_from, to: c.owns_to }))
+  };
+}
+function readingsSet(env) {
+  return new Set(timePipelineList(NAMESPACE, READING_PREFIX, env).items.map((item) => item.key.slice(READING_PREFIX.length)));
 }
 function dayLines(record2, legend, seams) {
-  const read2 = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
-  return linesFromRows(record2.date, legend, record2.rows, read2);
+  return linesFromRows(record2.date, legend, record2.rows, readingsSet(envOf(seams)));
+}
+function planOfRecord(record2, env) {
+  if (record2.legend) return chunkPlan(record2, record2.legend, readingsSet(env));
+  const chunk = { index: 1, owns_from: null, owns_to: null, lines: [], line_count: 0, chars: 0, continuous: true, forced: false };
+  return { plan: "whole", plan_sha: createHash5("sha256").update("[]").digest("hex"), cut_gap_seconds: null, gaps: [], chunks: [chunk] };
+}
+function checkBlocksInChunk(tool, blocks, chunk, k) {
+  blocks.forEach((b, i) => {
+    const fits = blockFitsChunk(b.start, b.end, chunk);
+    if (fits === true) return;
+    const label2 = `${tool}: blocks[${i}] (${b.start} to ${b.end})`;
+    if (fits === "unreadable") throw new ValidationError(`${label2} cannot be placed in chunk ${k}`);
+    throw new ValidationError(`${label2} is outside chunk ${k}, which owns ${chunk.owns_from ?? ""}..${chunk.owns_to ?? ""}`);
+  });
 }
 function checkInline(tool, sourcesIn, rowsIn) {
   if (!Array.isArray(sourcesIn)) throw new ValidationError(`${tool}: sources must be a list of {source, status}`);
@@ -19450,9 +19746,10 @@ function checkBlock(tool, index, raw) {
     evidence
   };
 }
-function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
+function timeReviewStageDay(dateIn, token, blocksIn, seams = {}, chunkIn) {
   const tool = "time_review__stage_day";
   const date3 = checkDate3(tool, dateIn);
+  const chunkNo = checkChunkNo(tool, chunkIn);
   if (typeof token !== "string" || token === "") throw new ValidationError(`${tool}: token must be the claim token review_date__claim gave`);
   if (!Array.isArray(blocksIn)) throw new ValidationError(`${tool}: blocks must be a list`);
   if (blocksIn.length > MAX_BLOCKS) throw new ValidationError(`${tool}: at most ${MAX_BLOCKS} blocks a day`);
@@ -19466,8 +19763,20 @@ function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
     }
     const read2 = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), env);
     if (read2.value === null) return { status: "evidence_missing", date: date3 };
-    const short = sourcesShort(JSON.parse(read2.value));
+    const evidenceRecord = JSON.parse(read2.value);
+    const short = sourcesShort(evidenceRecord);
     if (short.length > 0) return { status: "evidence_short", date: date3, short };
+    const plan = planOfRecord(evidenceRecord, env);
+    const count = plan.chunks.length;
+    if (count > 1 && chunkNo === void 0) return { status: "chunk_required", date: date3, chunks: count };
+    if (chunkNo !== void 0 && chunkNo > count) return { status: "no_such_chunk", date: date3, chunks: count };
+    if (count > 1 && chunkNo !== void 0) {
+      const chunk = chunkLinesFor(plan, chunkNo);
+      checkBlocksInChunk(tool, checked, chunk, chunkNo);
+      const done = stageChunk(date3, token, checked, chunkNo, plan, gate.record_sha256, read2.sha256, seams);
+      if (done === "stale") continue;
+      return done;
+    }
     const staged_at = nowOf(seams).toISOString();
     const written = checked.map((fields, i) => ({
       kind: "block",
@@ -19494,8 +19803,51 @@ function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
   }
   throw new DataServerError(`${tool}: ${date3} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
 }
-function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn, blockArg) {
+function checkChunkNo(tool, chunk) {
+  if (chunk === void 0) return void 0;
+  if (typeof chunk !== "number" || !Number.isInteger(chunk) || chunk < 1) throw new ValidationError(`${tool}: chunk must be an integer of at least 1`);
+  return chunk;
+}
+function stageChunk(date3, token, checked, k, plan, gateSha, evidenceSha, seams) {
+  const env = envOf(seams);
+  const rdKey = REVIEW_DATE_PREFIX + date3;
+  const rd = timePipelineGet(NAMESPACE, rdKey, env);
+  if (rd.sha256 !== gateSha) return "stale";
+  const current2 = rd.value === null ? {} : JSON.parse(rd.value);
+  const prior = current2.chunks_staged;
+  const fresh = !prior || typeof prior !== "object" || prior.token !== token;
+  if (!fresh && prior.plan_sha !== plan.plan_sha) return { status: "plan_changed", date: date3 };
+  const existing = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
+  const doomed = fresh ? new Set(existing.map((item) => item.key)) : new Set((prior.chunks?.[String(k)]?.blocks ?? []).map(blockKey));
+  const first = fresh ? 0 : nextIndex(existing.map((item) => parseBlock(item.value)));
+  const staged_at = nowOf(seams).toISOString();
+  const written = checked.map((fields, i) => ({ kind: "block", id: blockId(date3, first + i), date: date3, ...fields, links: [], staged_at }));
+  const chunks_staged = {
+    token,
+    plan_sha: plan.plan_sha,
+    chunks: { ...fresh ? {} : prior.chunks, [String(k)]: { blocks: written.map((b) => b.id), staged_at } }
+  };
+  const checks = [
+    { namespace: NAMESPACE, key: rdKey, ...rd.sha256 === null ? { expect_absent: true } : { expect_sha256: rd.sha256 } },
+    { namespace: NAMESPACE, key: dayEvidenceKey(date3), expect_sha256: evidenceSha },
+    ...existing.map((item) => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 }))
+  ];
+  const keep2 = new Set(written.map((b) => blockKey(b.id)));
+  const writes = [
+    { op: "set", namespace: NAMESPACE, key: rdKey, value: JSON.stringify({ ...current2, chunks_staged }) },
+    ...written.map((block) => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
+    ...existing.filter((item) => doomed.has(item.key) && !keep2.has(item.key)).map((item) => ({ op: "delete", namespace: NAMESPACE, key: item.key }))
+  ];
+  if ("stale" in timePipelineApplyIf(checks, writes, env)) return "stale";
+  return { status: "staged", date: date3, chunk: k, blocks: written.map((b) => ({ id: b.id, state: b.state, flags: b.flags })) };
+}
+function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn, blockArg, chunkIn) {
   const tool = "time_review__read_day";
+  const chunkNo = checkChunkNo(tool, chunkIn);
+  if (chunkNo !== void 0 && formatIn !== "lines" && formatIn !== "summary") {
+    throw new ValidationError(`${tool}: chunk needs format "lines" or "summary"`);
+  }
+  if (chunkNo !== void 0 && blockArg !== void 0) throw new ValidationError(`${tool}: chunk cannot be used with block`);
   if (blockArg !== void 0 && (typeof blockArg !== "string" || !BLOCK_ID2.test(blockArg))) {
     throw new ValidationError(`${tool}: block must be a block id as YYYY-MM-DD:nnn`);
   }
@@ -19530,13 +19882,35 @@ function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn, 
     const rows = block.evidence.map((ref) => ({ ...ref, row: rowFor(evidence, ref.source, ref.ref) }));
     return { date: date3, clear, block, rows, readings, ...missing };
   }
-  if (formatIn === "summary") return { date: date3, clear, blocks: blocks.map((b) => ({ id: b.id, state: b.state })), readings: Object.keys(readings), ...missing };
-  if (formatIn === "rows" || evidence === null) return { date: date3, clear, evidence, blocks, readings, ...missing };
+  if (formatIn === "summary") {
+    const summary = { date: date3, clear, blocks: blocks.map((b) => ({ id: b.id, state: b.state })), readings: Object.keys(readings) };
+    if (chunkNo === void 0) return { ...summary, ...missing };
+    if (evidence === null) throw noSuchChunk(tool, date3, chunkNo, 0);
+    const legend2 = evidence.legend ?? legendFromStore(date3, env);
+    const plan = legend2 ? chunkPlan(evidence, legend2, readingsSet(env)) : planOfRecord(evidence, env);
+    return { ...summary, chunk: chunkHead(tool, date3, plan, chunkNo).head, ...missing };
+  }
+  if (formatIn === "rows" || evidence === null) {
+    if (chunkNo !== void 0) throw noSuchChunk(tool, date3, chunkNo, 0);
+    return { date: date3, clear, evidence, blocks, readings, ...missing };
+  }
   const legend = evidence.legend ?? legendFromStore(date3, env);
   if (!legend) {
     throw new ValidationError(`${tool}: the evidence saved for ${date3} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
   }
+  if (chunkNo !== void 0) {
+    const { head, chunk } = chunkHead(tool, date3, chunkPlan(evidence, legend, readingsSet(env)), chunkNo);
+    return { date: date3, clear, evidence: { sources: evidence.sources, lines: chunk.lines }, blocks, readings, chunk: head, ...missing };
+  }
   return { date: date3, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings, ...missing };
+}
+function noSuchChunk(tool, date3, k, count) {
+  return new DataServerError(`${tool}: ${date3} has ${count} chunk${count === 1 ? "" : "s"}, so there is no chunk ${k}`, "no_such_chunk");
+}
+function chunkHead(tool, date3, plan, k) {
+  const chunk = chunkLinesFor(plan, k);
+  if (!chunk) throw noSuchChunk(tool, date3, k, plan.chunks.length);
+  return { head: { index: chunk.index, count: plan.chunks.length, owns_from: chunk.owns_from, owns_to: chunk.owns_to, plan_sha: plan.plan_sha }, chunk };
 }
 function legendFromStore(date3, env) {
   const read2 = readDayFromStore(date3, env);
@@ -19580,8 +19954,10 @@ function differences(stored, fresh) {
   const unmatched = fresh.map((_, i) => i).filter((i) => !used.has(i));
   return { differing, unmatched };
 }
-function timeReviewRecheckDay(dateIn, blocksIn, seams = {}) {
+function timeReviewRecheckDay(dateIn, blocksIn, seams = {}, chunkIn) {
   const tool = "time_review__recheck_day";
+  const chunkNo = checkChunkNo(tool, chunkIn);
+  const tag = chunkNo === void 0 ? {} : { chunk: chunkNo };
   if (typeof dateIn !== "string" || !DATE4.test(dateIn) || Number.isNaN(Date.parse(`${dateIn}T00:00:00Z`))) {
     throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
   }
@@ -19594,16 +19970,23 @@ function timeReviewRecheckDay(dateIn, blocksIn, seams = {}) {
     if (!reviewDateJudgment(date3, seams)) return { status: "not_judged", date: date3 };
     const evidence = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), env);
     if (evidence.value === null) return { status: "evidence_missing", date: date3 };
+    const plan = planOfRecord(JSON.parse(evidence.value), env);
+    const count = plan.chunks.length;
+    if (count > 1 && chunkNo === void 0) return { status: "chunk_required", date: date3, chunks: count };
+    if (chunkNo !== void 0 && chunkNo > count) return { status: "no_such_chunk", date: date3, chunks: count };
+    const chunk = count > 1 && chunkNo !== void 0 ? chunkLinesFor(plan, chunkNo) : null;
+    if (chunk !== null) checkBlocksInChunk(tool, fresh, chunk, chunkNo);
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
     if (listed.length === 0) return { status: "no_blocks", date: date3 };
     const stored = listed.map((item) => parseBlock(item.value));
     const record2 = timePipelineGet(NAMESPACE, REVIEW_DATE_PREFIX + date3, env);
-    const { differing, unmatched } = differences(stored, fresh);
+    const compared = chunk === null ? stored : stored.filter((b) => startsInChunk(b.start, chunk) === true);
+    const { differing, unmatched } = differences(compared, fresh);
     const priorRechecks = timePipelineList(NAMESPACE, `${DAY_RECHECK_PREFIX}${date3}:`, env).items;
     const next = Math.max(0, ...priorRechecks.map((item) => Number(item.key.slice(-3)) || 0)) + 1;
     const id = `${date3}:${String(next).padStart(3, "0")}`;
     const now = nowOf(seams).toISOString();
-    const saved = { kind: "day_recheck", id, date: date3, rechecked_at: now, blocks: fresh, differences: differing, unmatched };
+    const saved = { kind: "day_recheck", id, date: date3, rechecked_at: now, blocks: fresh, differences: differing, unmatched, ...tag };
     const writes = [{ op: "set", namespace: NAMESPACE, key: recheckKey(id), value: JSON.stringify(saved) }];
     const flagged = [];
     const after = new Map(stored.map((b) => [b.id, b]));
@@ -19632,8 +20015,8 @@ function timeReviewRecheckDay(dateIn, blocksIn, seams = {}) {
     ];
     if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
     const clear = dayIsClear(date3, [...after.values()], seams);
-    if (differing.length === 0) return { status: "agreed", date: date3, recheck: id, unmatched, clear };
-    return { status: "differs", date: date3, recheck: id, differing, flagged, unmatched, clear };
+    if (differing.length === 0) return { status: "agreed", date: date3, recheck: id, unmatched, clear, ...tag };
+    return { status: "differs", date: date3, recheck: id, differing, flagged, unmatched, clear, ...tag };
   }
   throw new DataServerError(`${tool}: ${date3} changed ${ATTEMPTS4} times while this call was comparing; nothing was written. Try again`, "contended");
 }
@@ -19681,11 +20064,11 @@ var tools = [
   ),
   defineTool(
     "time_review__stage_day",
-    (args) => timeReviewStageDay(args.date, args.token, args.blocks)
+    (args) => timeReviewStageDay(args.date, args.token, args.blocks, {}, args.chunk)
   ),
   defineTool(
     "time_review__read_day",
-    (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir, args.block)
+    (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir, args.block, args.chunk)
   ),
   defineTool("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, void 0, args.write_back)),
   defineTool("time_review__wait_click", () => waitClick()),
@@ -19697,7 +20080,7 @@ var tools = [
     "time_review__compare_day",
     (args) => timeReviewCompareDay(args.date, args.entries, {}, args.entries_file)
   ),
-  defineTool("time_review__recheck_day", (args) => timeReviewRecheckDay(args.date, args.blocks)),
+  defineTool("time_review__recheck_day", (args) => timeReviewRecheckDay(args.date, args.blocks, {}, args.chunk)),
   defineTool("time_review__redraft", (args) => {
     const saved = redraftBlock(args.block, args.matter, args.description);
     return { block: saved.id, state: saved.state, flags: saved.flags, redraft: saved.redraft };
