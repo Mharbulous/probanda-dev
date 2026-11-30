@@ -1,4 +1,4 @@
-// build-stamp: 7557832ce492
+// build-stamp: 00a86de96a2a
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -17165,6 +17165,11 @@ import { dirname as dirname2, resolve } from "node:path";
 // src/time-review/fingerprint.ts
 import { createHash as createHash3 } from "node:crypto";
 
+// src/tools/practice/shared.ts
+function normalizeMattNum(value) {
+  return String(value).replace(/^\d*\./, "");
+}
+
 // src/time-review/records.ts
 var NAMESPACE = REVIEW_DATE_NAMESPACE;
 var DAY_EVIDENCE_PREFIX = "day_evidence:";
@@ -17172,6 +17177,15 @@ var BLOCK_PREFIX = "block:";
 var dayEvidenceKey = (date3) => DAY_EVIDENCE_PREFIX + date3;
 var blockId = (date3, index) => `${date3}:${String(index + 1).padStart(3, "0")}`;
 var blockKey = (id) => BLOCK_PREFIX + id;
+var parseBlock = (value) => {
+  const block = JSON.parse(value);
+  return { ...block, matter: normalizeMattNum(block.matter) };
+};
+function blockMatter(label2, value) {
+  const matter = normalizeMattNum(value.trim()).trim();
+  if (matter === "") throw new ValidationError(`${label2}: matter names no matter number`);
+  return matter;
+}
 function envOf(seams) {
   return seams.env ?? process.env;
 }
@@ -17293,7 +17307,7 @@ function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
     const removed = [...was.keys()].filter((id) => !current2.has(id));
     if (changed.length + added.length + removed.length === 0) return { status: "unchanged", date: date3 };
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
-    const blocks = listed.map((item) => ({ block: JSON.parse(item.value), sha256: item.sha256 }));
+    const blocks = listed.map((item) => ({ block: parseBlock(item.value), sha256: item.sha256 }));
     const now = nowOf(seams).toISOString();
     const writes = [];
     const flagged = /* @__PURE__ */ new Set();
@@ -17594,7 +17608,7 @@ function change2(id, seams, edit) {
   for (let attempt = 0; attempt < ATTEMPTS2; attempt += 1) {
     const read2 = timePipelineGet(NAMESPACE, blockKey(id), env);
     if (read2.value === null) throw new ValidationError(`${id} is not a block`);
-    const current2 = JSON.parse(read2.value);
+    const current2 = parseBlock(read2.value);
     if (current2.state === "merged" || current2.state === "split") {
       throw new ValidationError(`${id} was ${current2.state} into a new block; act on the new block, or undo first`);
     }
@@ -17621,7 +17635,7 @@ function applyAct(act, id, fields, seams = {}, writeBack = true) {
   if (act === "approve") {
     return change2(id, seams, (b) => pending({ ...b, state: "approved", review: review({}) }));
   }
-  const matter = text("The matter", fields.matter, MAX_SHORT);
+  const matter = blockMatter("The matter", text("The matter", fields.matter, MAX_SHORT));
   const description = text("The description", fields.description, MAX_TEXT);
   const start2 = text("The start", fields.start, MAX_SHORT);
   const end = text("The end", fields.end, MAX_SHORT);
@@ -17675,7 +17689,7 @@ function timeReviewExportBlocks(fromIn, toIn, outPath, seams = {}) {
   if (typeof outPath !== "string" || outPath.trim() === "") throw new ValidationError(`${tool}: out_path must be an absolute path`);
   const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / (24 * 60 * 60 * 1e3) + 1;
   if (span > MAX_DAYS) throw new ValidationError(`${tool}: at most ${MAX_DAYS} days in one export`);
-  const all = timePipelineList(NAMESPACE, BLOCK_PREFIX, envOf(seams)).items.map((item) => JSON.parse(item.value));
+  const all = timePipelineList(NAMESPACE, BLOCK_PREFIX, envOf(seams)).items.map((item) => parseBlock(item.value));
   const byDate = /* @__PURE__ */ new Map();
   for (const block of all) {
     if (block.date < from || block.date > to) continue;
@@ -18108,7 +18122,7 @@ var MAX_FIELDS = 8;
 var MAX_VALUE = 200;
 async function loadBlocks(seams = {}) {
   const items = await timePipelineListAsync(NAMESPACE, BLOCK_PREFIX, seams.env ?? process.env);
-  return items.map((item) => JSON.parse(item.value)).sort(byTime);
+  return items.map((item) => parseBlock(item.value)).sort(byTime);
 }
 async function loadShell(seams = {}) {
   const [blocks, judged] = await Promise.all([loadBlocks(seams), judgedDates(seams)]);
@@ -18419,7 +18433,7 @@ function checkBlock(tool, index, raw) {
   return {
     start: nonEmpty(label2, "start", raw.start),
     end: nonEmpty(label2, "end", raw.end),
-    matter: nonEmpty(label2, "matter", raw.matter),
+    matter: blockMatter(label2, nonEmpty(label2, "matter", raw.matter)),
     description: nonEmpty(label2, "description", raw.description),
     matter_basis,
     bill_basis,
@@ -18477,7 +18491,7 @@ function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows") {
   if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env);
-  const blocks = items.map((item) => JSON.parse(item.value));
+  const blocks = items.map((item) => parseBlock(item.value));
   const evidence = readDayEvidence(date3, seams);
   const readings = {};
   for (const block of blocks) {
@@ -18553,7 +18567,7 @@ function timeReviewRecheckDay(dateIn, blocksIn, seams = {}) {
     if (evidence.value === null) return { status: "evidence_missing", date: date3 };
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
     if (listed.length === 0) return { status: "no_blocks", date: date3 };
-    const stored = listed.map((item) => JSON.parse(item.value));
+    const stored = listed.map((item) => parseBlock(item.value));
     const record2 = timePipelineGet(NAMESPACE, REVIEW_DATE_PREFIX + date3, env);
     const { differing, unmatched } = differences(stored, fresh);
     const priorRechecks = timePipelineList(NAMESPACE, `${DAY_RECHECK_PREFIX}${date3}:`, env).items;
@@ -18623,7 +18637,7 @@ function commit(tool, date3, seams, plan) {
   const env = envOf(seams);
   for (let attempt = 0; attempt < ATTEMPTS4; attempt += 1) {
     const items = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env).items;
-    const blocks = items.map((item) => JSON.parse(item.value));
+    const blocks = items.map((item) => parseBlock(item.value));
     const { save, remove: remove2, result } = plan(blocks);
     const known = new Set(blocks.map((b) => b.id));
     const checks = [
@@ -18766,7 +18780,7 @@ function redraftBlock(idIn, matterIn, descriptionIn, seams = {}) {
     if (value.length > max) throw new ValidationError(`${tool}: ${label2} is longer than ${max} characters`);
     return value.trim();
   };
-  const matter = text3("matter", matterIn, MAX_SHORT2);
+  const matter = blockMatter(tool, text3("matter", matterIn, MAX_SHORT2));
   const description = text3("description", descriptionIn, MAX_TEXT2);
   const at = nowOf(seams).toISOString();
   return commit(tool, id.slice(0, 10), seams, (blocks) => {
@@ -18890,7 +18904,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "7557832ce492";
+var BUILD_STAMP = false ? null : "00a86de96a2a";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
