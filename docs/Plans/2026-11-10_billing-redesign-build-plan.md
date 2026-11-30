@@ -332,6 +332,23 @@ Not usable as a measurement. That session was started by an orchestrator, not by
 
 Open decision for the practitioner, before slice 13 can be run: how a day's evidence reaches the review store without being retyped (for example a save from the stored rows or from a file), or how much computer-activity evidence may be left out. Answered 2026-11-11 by decision 4 of `2026-11-11_bill-multi-device.md` (the server saves from the stored rows), not yet built.
 
+### First run of the subagent design, measured 2026-11-30
+
+Not a replay and not comparable with the baseline: a real `/billing:bill` run of about 50 dates, made before the token-cost changes of 2026-11-30. Measured by `python scripts/measure_bill_run.py` with its per-context breakdown. One broken line of the main transcript was left out.
+
+| Part | Tokens in | Share | Calls, mean context |
+|---|---|---|---|
+| Main session (Sonnet 5.5) | 71,157,135 | 27% | 343 calls, mean 207,455, largest 438,345 |
+| Sonnet subagents (gathering and triage) | about 123,600,000 | 47% | 13 to 83 calls each, mean context 120,000 to 220,000 |
+| Day reviewers (Opus 5.5) | 58,286,676 | 22% | about 10 calls each, mean context about 100,000 |
+| Screenshot readers (Haiku 5.5) | 8,132,422 | 3% | 2 calls each |
+| Total | 261,218,849 | | 223 subagents, 738.9 minutes |
+
+- `wait_click` returned `pending` 3 times, about 0.6 million tokens or 0.2% of the run. Under the 2% rule, so the longer wait is dropped.
+- The main session's largest results were `Read`s of 100,000 to 217,000 characters.
+- Each day reviewer reads its day in 25,000 to 34,000 character pages of the saved `read_day` result.
+- Compact day form, measured on three saved days of this run: 11.3%, 7.7% and 5.9% fewer characters than the `lines` form. Under the 25% rule, so it is not built.
+
 ## Deferred
 
 - **Screenshot choice at capture time.** The spec places it in the SyncoPaid repo. Slice 6's script is the interim.
