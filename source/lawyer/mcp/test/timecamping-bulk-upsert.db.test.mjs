@@ -157,10 +157,13 @@ function readSplice() {
 
 test("one file loads all seven source tables and the fetch log, and splice.sql then returns the day's evidence", async (t) => {
   const f = await fixture(t);
-  const result = await timecampingDataBulkUpsert(jsonlFile(f, dayLines()), f.env);
+  // splice.sql's gate also waits on the iPhone's call coverage, which this
+  // fixture has none of, so the day files it as skipped.
+  const dayFile = [...dayLines(), fetchLog("telus_calls:iphone", "skipped", 0)];
+  const result = await timecampingDataBulkUpsert(jsonlFile(f, dayFile), f.env);
 
   assert.deepEqual(result, {
-    lines: 14,
+    lines: 15,
     rows: {
       timecamp_time_entries: 1,
       timecamp_computer_activities: 1,
@@ -169,7 +172,7 @@ test("one file loads all seven source tables and the fetch log, and splice.sql t
       gcal_events: 1,
       icloud_events: 1,
       sent_mail: 1,
-      source_fetch_log: 7,
+      source_fetch_log: 8,
     },
   });
   assert.deepEqual(perTable(snapshot(f.env)), {
@@ -180,7 +183,7 @@ test("one file loads all seven source tables and the fetch log, and splice.sql t
     gcal_events: 1,
     icloud_events: 1,
     sent_mail: 1,
-    source_fetch_log: 7,
+    source_fetch_log: 8,
   });
 
   const lines = timecampingDataQuery(readSplice(), [DAY], f.env).rows.map((r) => r.line);
