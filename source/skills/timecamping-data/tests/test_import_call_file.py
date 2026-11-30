@@ -125,6 +125,19 @@ class ImportCallFileTest(unittest.TestCase):
         self.import_all()
         self.assertEqual(self.calls()[0]["native_id"][:17], "c2026-07-15T10:20")
 
+    def test_times_in_a_named_zone_become_local(self):
+        # Phoenix never changes its clocks, so the hour Los Angeles is behind it in
+        # winter does not depend on this machine's timezone data.
+        self.write_config(dict(FORMAT, times_in="America/Los_Angeles"))
+        self.write_csv("a.csv", [row(when="11/26/2026 01:05:00 PM"), row(when="07/15/2026 01:05:00 PM")])
+        self.run_script("--source", "acme", "--timezone", "America/Phoenix", "--out", self.out)
+        self.assertEqual(sorted(c["native_id"][:17] for c in self.calls()), ["c2026-07-15T13:05", "c2026-11-26T14:05"])
+
+    def test_an_unknown_times_in_zone_is_refused(self):
+        self.write_config(dict(FORMAT, times_in="Pacific/Nowhere"))
+        proc = self.run_script("--source", "acme", "--out", self.out, ok=False)
+        self.assertIn("Pacific/Nowhere", proc.stderr)
+
     def test_hms_duration_and_separate_date_and_time_columns(self):
         header = ["Date", "Time", "Number", "Length"]
         fmt = {"header": header, "date_order": "ymd", "duration_form": "hms",

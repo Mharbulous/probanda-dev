@@ -27,7 +27,7 @@ Run this once per export layout, when an entry has no `format` or a file is refu
    - `direction_values`: `{"incoming": [...], "outgoing": [...]}`, the values the direction column writes, when there is one.
    - `date_order`: `ymd`, `mdy` or `dmy`. A slash date such as `11/03/2026` is ambiguous: read the provider's own report title or settings, or a row whose day is over 12, before choosing.
    - `duration_form`: `hms` for `1:02:03` or `2:03`, `seconds` for a count of seconds.
-   - `times_in`: `utc` when the export states its times in UTC, otherwise leave it out.
+   - `times_in`: `utc` when the export states its times in UTC. A zone name, such as `America/Los_Angeles`, when the provider's clock follows that zone's rule rather than the lawyer's: the sign is a forwarded call whose time is a whole hour from its iPhone copy. Otherwise leave it out.
    - `keep`: a list of `{"column": ..., "values": [...]}`, every one of which a row must meet to be a call (for example only voice calls, or only the lawyer's own line).
    - `merge_window_seconds`: when one call can take two rows (a forwarded call often does), the seconds within which rows with the same number and direction are one call. The longer row is kept.
 3. Run `python import_call_file.py --preview FILE --format-file DRAFT --provider ID`. Show the lawyer the `shown` calls as a table: each row's original cells beside the date, time, direction, number, duration and outcome as read, and any `merged_lines`. Say how many rows were left out and merged, the first and last day, and whether `date_order_proven` is true. If it is false, say that no row proves the date order and how you chose it.

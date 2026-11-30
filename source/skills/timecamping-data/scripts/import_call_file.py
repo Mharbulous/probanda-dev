@@ -203,7 +203,7 @@ def check_format(fmt):
     if fmt.get("duration_form", "hms") not in DURATION_FORMS:
         fail("the format's `duration_form` must be one of %s" % ", ".join(DURATION_FORMS))
     if fmt.get("times_in", "local") not in ("local", "utc"):
-        fail("the format's `times_in` must be local or utc")
+        load_zone(fmt["times_in"])
     by_direction = isinstance(columns["number"], dict)
     if (by_direction or columns.get("direction")) and not (
         columns.get("direction") and isinstance(fmt.get("direction_values"), dict)
@@ -235,8 +235,10 @@ def read_call(line, row, fmt, zone):
         day = date_from(numbers_in(value), order, line, value)
         tvalue = cell(row, columns["time"], line)
         at = time_from(numbers_in(tvalue), tvalue, line)
-    if fmt.get("times_in", "local") == "utc":
-        local = datetime.datetime.combine(day, at, tzinfo=UTC).astimezone(zone)
+    times_in = fmt.get("times_in", "local")
+    if times_in != "local":
+        written_in = UTC if times_in == "utc" else load_zone(times_in)
+        local = datetime.datetime.combine(day, at, tzinfo=written_in).astimezone(zone)
         day, at = local.date(), local.time().replace(tzinfo=None)
     direction = None
     if columns.get("direction"):
