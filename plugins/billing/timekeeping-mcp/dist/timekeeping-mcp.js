@@ -1,4 +1,4 @@
-// build-stamp: f8a16a578800
+// build-stamp: 458954c7c0b4
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15698,7 +15698,7 @@ function timeReviewToolDefinitions() {
   return [
     {
       name: "time_review__save_evidence",
-      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. Returns { status: "saved", sha256, complete, short, rows } -- short lists the sources with no outcome, rows counts the rows saved -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
+      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id, and a telus_calls line `calls`, each member call\'s { number, direction, name, known_as, provider, result, seconds } in order (number null when withheld; known_as every name a carrier\'s log gives the same number on any date) -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. Returns { status: "saved", sha256, complete, short, rows } -- short lists the sources with no outcome, rows counts the rows saved -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
@@ -17943,7 +17943,7 @@ def main():
     uri = 'file:' + db_path.replace('\\', '/').replace('?', '%3f').replace('#', '%23') + '?mode=ro'
     con = sqlite3.connect(uri, uri=True)
     try:
-        lines = [row[0] for row in con.execute(req['splice'], [req['date']])]
+        lines = [row[0] for row in con.execute(req['splice'], [req['date']])] if req.get('splice') else []
         extra = [list(row) for row in con.execute(req['extra'], [req['date']])]
     finally:
         con.close()
@@ -17962,7 +17962,7 @@ function referenceSql(name, env) {
 function fullEnd(start2, end) {
   return /^\d{2}:\d{2}:\d{2}$/.test(end) ? start2.slice(0, 11) + end + start2.slice(19) : end;
 }
-function rowsFromLines(lines, captures, entries = /* @__PURE__ */ new Map()) {
+function rowsFromLines(lines, captures, entries = /* @__PURE__ */ new Map(), calls = /* @__PURE__ */ new Map()) {
   const header = /^DAY \S+ \| lines (\d+) \| chars \d+$/.exec(lines[0] ?? "");
   if (!header) throw new DataServerError(`the day read did not start with its DAY line: ${JSON.stringify((lines[0] ?? "").slice(0, 80))}`, "day_read_malformed");
   if (Number(header[1]) !== lines.length - 1) {
@@ -17997,6 +17997,7 @@ function rowsFromLines(lines, captures, entries = /* @__PURE__ */ new Map()) {
       abuts,
       summary: fields.slice(6).join("	")
     };
+    if (source === "telus_calls") row.calls = ids.map((id) => calls.get(id) ?? null);
     if (source === "syncopaid_captures") row.capture_ids = ids.map((id) => captures.get(id) ?? null);
     if (source === ENTRY_SOURCE) {
       row.entries = ids.map((id) => {
@@ -18022,13 +18023,45 @@ function readDayFromStore(date3, env) {
   const outcomes = /* @__PURE__ */ new Map();
   const captures = /* @__PURE__ */ new Map();
   const entries = /* @__PURE__ */ new Map();
+  const calls = callsFrom(reply.extra);
   for (const [kind, key, value] of reply.extra) {
     if (kind === "outcome" && value !== null) outcomes.set(key, value);
     if (kind === "capture" && value !== null) captures.set(key, value);
     if (kind === "entry" && value !== null) entries.set(key, normalizeEntry(`TimeCamp entry row ${key}`, JSON.parse(value)));
   }
   const sources = GATE_SOURCES.map((source) => ({ source, status: outcomes.get(source) ?? "missing" }));
-  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries) };
+  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries, calls) };
+}
+function callsFrom(extra) {
+  const calls = /* @__PURE__ */ new Map();
+  for (const [kind, key, value] of extra) {
+    if (kind !== "call" || value === null) continue;
+    const raw = JSON.parse(value);
+    calls.set(key, {
+      number: typeof raw.number === "string" ? raw.number : null,
+      direction: typeof raw.direction === "string" ? raw.direction : null,
+      name: typeof raw.name === "string" ? raw.name : null,
+      known_as: Array.isArray(raw.known_as) ? raw.known_as.filter((n) => typeof n === "string") : [],
+      provider: typeof raw.provider === "string" ? raw.provider : "telus",
+      result: typeof raw.result === "string" ? raw.result : null,
+      seconds: typeof raw.seconds === "number" ? raw.seconds : null
+    });
+  }
+  return calls;
+}
+async function readCallDetails(date3, env) {
+  try {
+    const reply = await runPythonDriverAsync({
+      label: "day-evidence call reader",
+      driver: pythonDriverFile("day-evidence-read", PY_HELPER2),
+      payload: JSON.stringify({ db_path: resolveTimecampingDbPath(env), date: date3, splice: "", extra: referenceSql("day_save.sql", env) }),
+      env,
+      timeoutMs: pythonTimeoutMs(env, READ_TIMEOUT_MS, "COCLERK_TIMECAMPING_PYTHON_TIMEOUT_MS")
+    });
+    return callsFrom(reply.extra);
+  } catch {
+    return null;
+  }
 }
 
 // src/time-review/templates/review.css.ts
@@ -18124,6 +18157,53 @@ function fieldRows(row) {
   const fields = Object.entries(row).filter(([name, value]) => name !== "source" && value !== null && value !== void 0 && value !== "").slice(0, MAX_FIELDS);
   return fields.map(([name, value]) => `<tr><th>${escapeHtml(name)}</th><td>${escapeHtml(shortText(value))}</td></tr>`).join("");
 }
+var CALL_SOURCE = "telus_calls";
+function formatPhoneNumber(number3) {
+  if (number3 === null || number3 === void 0 || number3 === "") return null;
+  const nanp = /^\+?1(\d{3})(\d{3})(\d{4})$/.exec(number3.replace(/[\s().-]/g, ""));
+  return nanp ? `+1 ${nanp[1]}-${nanp[2]}-${nanp[3]}` : number3;
+}
+function clockTime(value) {
+  if (typeof value !== "string") return "";
+  const at = new Date(value);
+  if (!/T\d{2}:\d{2}/.test(value) || Number.isNaN(at.getTime())) return value;
+  return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+}
+function minutesAndSeconds(seconds) {
+  if (seconds === null) return "";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m === 0 ? `${s} s` : s === 0 ? `${m} min` : `${m} min ${s} s`;
+}
+function callTable(call, row, alsoOnIphone, single) {
+  const direction = call.direction === "Incoming" ? "Incoming call" : call.direction === "Outgoing" ? "Outgoing call" : call.direction ? `${call.direction} call` : "Call (direction not recorded)";
+  const shown = formatPhoneNumber(call.number);
+  const number3 = shown === null || call.number === null ? "Withheld" : `<a href="tel:${escapeHtml(call.number)}">${escapeHtml(shown)}</a>`;
+  const name = call.name ?? (call.known_as.length > 0 ? call.known_as.join(" / ") : null);
+  const duration3 = minutesAndSeconds(call.seconds);
+  const result = [call.result ?? "", duration3].filter((p) => p !== "").join(", ");
+  const provider = call.provider === "iphone" ? "iPhone" : call.provider.charAt(0).toUpperCase() + call.provider.slice(1);
+  const when = single ? [clockTime(row.start), clockTime(row.end)].filter((t) => t !== "").join(" to ") : "";
+  const cells = [
+    ["Call", escapeHtml(direction)],
+    ["Number", number3],
+    ...name === null ? [] : [["Name", escapeHtml(name)]],
+    ["Result", escapeHtml(result)],
+    ...when === "" ? [] : [["When", escapeHtml(when)]],
+    ["Logged by", escapeHtml(provider + (alsoOnIphone ? ", also on iPhone" : ""))]
+  ];
+  return `<table class="rows call">${cells.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join("")}</table>`;
+}
+function callRowHtml(row, live2) {
+  const ids = Array.isArray(row.ids) ? row.ids.map(String) : [];
+  const saved = Array.isArray(row.calls) ? row.calls : null;
+  const details = saved ?? (live2 ? ids.map((id) => live2.get(id) ?? null) : []);
+  const summary = typeof row.summary === "string" ? row.summary : "";
+  const alsoOnIphone = summary.includes("[also on iPhone");
+  const tables = details.filter((d) => d !== null).map((d) => callTable(d, row, alsoOnIphone, details.length === 1));
+  const missing = tables.length === 0 ? `<p class="none">Call details could not be read on this computer.</p>` : "";
+  return `${tables.join("")}${missing}<table class="rows">${fieldRows({ summary })}</table>`;
+}
 function minutesBetween(start2, end) {
   const clock = /^(\d{1,2}):(\d{2})$/;
   const a = clock.exec(start2);
@@ -18158,7 +18238,7 @@ function cardHtml(block, parts) {
     if (ref.source === SHOT_SOURCE) continue;
     const row = rowFor(day2, ref.source, ref.ref);
     rows.push(
-      `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` + (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
+      `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` + (!row ? `<p class="none">This row is not in the day's saved evidence.</p>` : ref.source === CALL_SOURCE && row.kind === "line" ? callRowHtml(row, parts.liveCalls) : `<table class="rows">${fieldRows(row)}</table>`)
     );
   }
   const slideshow = shots.length === 0 ? "" : `<h2>Screenshots</h2><div class="shots"><div class="shot-bar"><button type="button" class="shot-prev">&larr;</button><span class="shot-count"></span><button type="button" class="shot-next">&rarr;</button>${block.state === "merged" || block.state === "split" ? "" : `<button type="button" class="act-split">Split here</button>`}</div>${shots.join("")}</div>`;
@@ -18202,8 +18282,8 @@ function renderReviewPage(shell) {
     CLEAR: scriptJson(shell.clear)
   });
 }
-function renderDayCards(date3, blocks, day2, readings, imgBase) {
-  const parts = { blocks, day: day2, readings, imgBase, matters: mattersOf(blocks) };
+function renderDayCards(date3, blocks, day2, readings, imgBase, liveCalls) {
+  const parts = { blocks, day: day2, readings, imgBase, matters: mattersOf(blocks), liveCalls };
   return blocks.filter((b) => b.date === date3).map((b) => ({ id: b.id, html: cardHtml(b, parts) }));
 }
 
@@ -18762,7 +18842,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "f8a16a578800";
+var BUILD_STAMP = false ? null : "458954c7c0b4";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19221,7 +19301,7 @@ function keep(marker, read2) {
 }
 function current(env) {
   const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
-  if (snapshot?.marker !== marker) snapshot = { marker, shell: keep(marker, loadShell({ env })), days: /* @__PURE__ */ new Map() };
+  if (snapshot?.marker !== marker) snapshot = { marker, shell: keep(marker, loadShell({ env })), days: /* @__PURE__ */ new Map(), calls: /* @__PURE__ */ new Map() };
   return snapshot;
 }
 function readingsOf(snap, env) {
@@ -19237,6 +19317,15 @@ function evidenceOf(snap, date3, env) {
   }
   return read2;
 }
+async function liveCallsOf(snap, date3, evidence, env) {
+  const needed = (evidence?.rows ?? []).some((r) => r.source === "telus_calls" && r.kind === "line" && !Array.isArray(r.calls));
+  if (!needed) return void 0;
+  if (!snap.calls.has(date3)) {
+    snap.calls.set(date3, readCallDetails(date3, env));
+    if (snap.calls.size > DAYS_KEPT) snap.calls.delete(snap.calls.keys().next().value);
+  }
+  return snap.calls.get(date3);
+}
 async function page(_target, _id, env, res) {
   html(res, 200, renderReviewPage(await current(env).shell), REPLY);
 }
@@ -19245,7 +19334,8 @@ async function day(target, id, date3, env, res) {
   const { blocks } = await snap.shell;
   if (!blocks.some((b) => b.date === date3)) return json(res, 200, { date: date3, cards: [] }, REPLY);
   const [evidence, readings] = await Promise.all([evidenceOf(snap, date3, env), readingsOf(snap, env)]);
-  const cards = renderDayCards(date3, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`);
+  const liveCalls = await liveCallsOf(snap, date3, evidence, env);
+  const cards = renderDayCards(date3, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`, liveCalls);
   json(res, 200, { date: date3, cards }, REPLY);
 }
 function image(target, captureId2, res) {

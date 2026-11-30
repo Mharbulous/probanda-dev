@@ -246,7 +246,11 @@ carries):
    to, Draft*. Describes the **legal work the evidence shows was done**,
    never a list of window titles or durations — a longer block gets a
    *more general, shorter* note, not a longer one; description length is
-   independent of duration.
+   independent of duration. A call block's description names the direction
+   and the other party as the `tc` line gives them: the name when it gives
+   one, otherwise the number, e.g. "Telephone call from +1 604-555-0101
+   (answered, 3 minutes)"; "other party not recorded" is only for a
+   withheld number.
 
 **Uncovered time.** A block whose direct evidence (a Telus call, SyncoPaid
 captures, TimeCamp computer activity) shows work on a client matter, and

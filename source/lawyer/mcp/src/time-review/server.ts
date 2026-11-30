@@ -41,7 +41,8 @@ import { kvStoreMarker } from "../kv/backend.js";
 import { resolveTimePipelineDbPath, timePipelineDelete, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
 import { type ActFields, applyAct, isAct } from "./act.js";
 import { type Readings, type ReviewShell, loadDay, loadReadings, loadShell, renderDayCards, renderReviewPage, timecampLine } from "./page.js";
-import { type DayEvidenceRecord, NAMESPACE } from "./records.js";
+import { readCallDetails } from "./day-read.js";
+import { type CallDetail, type DayEvidenceRecord, NAMESPACE } from "./records.js";
 import { mergeBlocks, splitBlock, undoRestructure } from "./restructure.js";
 
 const KIND = "time-review";
@@ -206,6 +207,8 @@ interface Snapshot {
   shell: Promise<ReviewShell>;
   readings?: Promise<Readings>;
   days: Map<string, Promise<DayEvidenceRecord | null>>;
+  /** Call details read live, per date, for a day saved before its call lines carried them. */
+  calls: Map<string, Promise<Map<string, CallDetail> | null>>;
 }
 
 let snapshot: Snapshot | undefined;
@@ -221,7 +224,7 @@ function keep<T>(marker: string, read: Promise<T>): Promise<T> {
 function current(env: NodeJS.ProcessEnv): Snapshot {
   // Taken before the read, so a write landing during the read changes it again.
   const marker = kvStoreMarker(resolveTimePipelineDbPath(env));
-  if (snapshot?.marker !== marker) snapshot = { marker, shell: keep(marker, loadShell({ env })), days: new Map() };
+  if (snapshot?.marker !== marker) snapshot = { marker, shell: keep(marker, loadShell({ env })), days: new Map(), calls: new Map() };
   return snapshot;
 }
 
@@ -241,6 +244,17 @@ function evidenceOf(snap: Snapshot, date: string, env: NodeJS.ProcessEnv): Promi
   return read;
 }
 
+/** The day's call details read live, once a snapshot, only when a saved call line lacks them. */
+async function liveCallsOf(snap: Snapshot, date: string, evidence: DayEvidenceRecord | null, env: NodeJS.ProcessEnv): Promise<Map<string, CallDetail> | null | undefined> {
+  const needed = (evidence?.rows ?? []).some((r) => r.source === "telus_calls" && r.kind === "line" && !Array.isArray(r.calls));
+  if (!needed) return undefined;
+  if (!snap.calls.has(date)) {
+    snap.calls.set(date, readCallDetails(date, env));
+    if (snap.calls.size > DAYS_KEPT) snap.calls.delete(snap.calls.keys().next().value as string);
+  }
+  return snap.calls.get(date);
+}
+
 async function page(_target: Target, _id: string, env: NodeJS.ProcessEnv, res: ServerResponse): Promise<void> {
   html(res, 200, renderReviewPage(await current(env).shell), REPLY);
 }
@@ -252,7 +266,8 @@ async function day(target: Target, id: string, date: string, env: NodeJS.Process
   const { blocks } = await snap.shell;
   if (!blocks.some((b) => b.date === date)) return json(res, 200, { date, cards: [] }, REPLY);
   const [evidence, readings] = await Promise.all([evidenceOf(snap, date, env), readingsOf(snap, env)]);
-  const cards = renderDayCards(date, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`);
+  const liveCalls = await liveCallsOf(snap, date, evidence, env);
+  const cards = renderDayCards(date, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`, liveCalls);
   json(res, 200, { date, cards }, REPLY);
 }
 

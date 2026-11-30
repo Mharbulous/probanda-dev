@@ -12,7 +12,7 @@
 import { timePipelineGetAsync, timePipelineListAsync } from "../time-pipeline/backend.js";
 import { judgedDates } from "../time-pipeline/review-date.js";
 import { noneFlagged } from "./act.js";
-import { BLOCK_PREFIX, type BlockRecord, type DayEvidenceRecord, NAMESPACE, dayEvidenceKey, listHas, rowFor } from "./records.js";
+import { BLOCK_PREFIX, type BlockRecord, type CallDetail, type DayEvidenceRecord, type DayEvidenceRow, NAMESPACE, dayEvidenceKey, listHas, rowFor } from "./records.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
 import CSS from "./templates/review.css.js";
 import HTML from "./templates/review.html.js";
@@ -153,6 +153,66 @@ function fieldRows(row: Record<string, unknown>): string {
   return fields.map(([name, value]) => `<tr><th>${escapeHtml(name)}</th><td>${escapeHtml(shortText(value))}</td></tr>`).join("");
 }
 
+const CALL_SOURCE = "telus_calls";
+
+/** A stored number made readable: an 11-digit North American number as `+1 604-555-0101`, anything
+ * else as stored, and null as null. */
+export function formatPhoneNumber(number: string | null | undefined): string | null {
+  if (number === null || number === undefined || number === "") return null;
+  const nanp = /^\+?1(\d{3})(\d{3})(\d{4})$/.exec(number.replace(/[\s().-]/g, ""));
+  return nanp ? `+1 ${nanp[1]}-${nanp[2]}-${nanp[3]}` : number;
+}
+
+/** A UTC timestamp as HH:MM on this computer's clock (the practice's, since the page is served on
+ * the practitioner's own machine); anything else as given. */
+function clockTime(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const at = new Date(value);
+  if (!/T\d{2}:\d{2}/.test(value) || Number.isNaN(at.getTime())) return value;
+  return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+}
+
+function minutesAndSeconds(seconds: number | null): string {
+  if (seconds === null) return "";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m === 0 ? `${s} s` : s === 0 ? `${m} min` : `${m} min ${s} s`;
+}
+
+function callTable(call: CallDetail, row: DayEvidenceRow, alsoOnIphone: boolean, single: boolean): string {
+  const direction = call.direction === "Incoming" ? "Incoming call" : call.direction === "Outgoing" ? "Outgoing call" : call.direction ? `${call.direction} call` : "Call (direction not recorded)";
+  const shown = formatPhoneNumber(call.number);
+  const number = shown === null || call.number === null ? "Withheld" : `<a href="tel:${escapeHtml(call.number)}">${escapeHtml(shown)}</a>`;
+  const name = call.name ?? (call.known_as.length > 0 ? call.known_as.join(" / ") : null);
+  const duration = minutesAndSeconds(call.seconds);
+  const result = [call.result ?? "", duration].filter((p) => p !== "").join(", ");
+  const provider = call.provider === "iphone" ? "iPhone" : call.provider.charAt(0).toUpperCase() + call.provider.slice(1);
+  const when = single ? [clockTime(row.start), clockTime(row.end)].filter((t) => t !== "").join(" to ") : "";
+  const cells: [string, string][] = [
+    ["Call", escapeHtml(direction)],
+    ["Number", number],
+    ...(name === null ? [] : ([["Name", escapeHtml(name)]] as [string, string][])),
+    ["Result", escapeHtml(result)],
+    ...(when === "" ? [] : ([["When", escapeHtml(when)]] as [string, string][])),
+    ["Logged by", escapeHtml(provider + (alsoOnIphone ? ", also on iPhone" : ""))],
+  ];
+  return `<table class="rows call">${cells.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join("")}</table>`;
+}
+
+/** A telus_calls row as one plain table a member call, then the raw summary the reviewer saw.
+ * `live` is the detail read now for a row saved without `calls`: undefined when not read, null when
+ * the read failed. */
+function callRowHtml(row: DayEvidenceRow, live: Map<string, CallDetail> | null | undefined): string {
+  const ids = Array.isArray(row.ids) ? row.ids.map(String) : [];
+  const saved = Array.isArray(row.calls) ? row.calls : null;
+  const details = saved ?? (live ? ids.map((id) => live.get(id) ?? null) : []);
+  const summary = typeof row.summary === "string" ? row.summary : "";
+  const alsoOnIphone = summary.includes("[also on iPhone");
+  const tables = details.filter((d): d is CallDetail => d !== null).map((d) => callTable(d, row, alsoOnIphone, details.length === 1));
+  const missing = tables.length === 0 ? `<p class="none">Call details could not be read on this computer.</p>` : "";
+  return `${tables.join("")}${missing}<table class="rows">${fieldRows({ summary })}</table>`;
+}
+
 /** Minutes from start to end when both read as HH:MM or as dates, else null. */
 export function minutesBetween(start: string, end: string): number | null {
   const clock = /^(\d{1,2}):(\d{2})$/;
@@ -184,6 +244,8 @@ interface DayParts {
   readings: Readings;
   imgBase: string | null;
   matters: string[];
+  /** Call details read live for a day saved before its call lines carried them (server.ts). */
+  liveCalls?: Map<string, CallDetail> | null;
 }
 
 function cardHtml(block: BlockRecord, parts: DayParts): string {
@@ -204,7 +266,11 @@ function cardHtml(block: BlockRecord, parts: DayParts): string {
     const row = rowFor(day, ref.source, ref.ref);
     rows.push(
       `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` +
-        (row ? `<table class="rows">${fieldRows(row)}</table>` : `<p class="none">This row is not in the day's saved evidence.</p>`)
+        (!row
+          ? `<p class="none">This row is not in the day's saved evidence.</p>`
+          : ref.source === CALL_SOURCE && row.kind === "line"
+            ? callRowHtml(row, parts.liveCalls)
+            : `<table class="rows">${fieldRows(row)}</table>`)
     );
   }
   const slideshow =
@@ -300,9 +366,16 @@ export function renderReviewPage(shell: ReviewShell): string {
 }
 
 /** The cards of one date, in page order, each as the markup the page adds when it shows that day.
- * Pure. `blocks` is every staged block (a card's matter list and Undo need the others); `imgBase`
+ * Pure. `liveCalls` is the day's call details read live when its saved call lines lack them. `blocks` is every staged block (a card's matter list and Undo need the others); `imgBase`
  * is the URL prefix a screenshot's id is appended to, or null when no screenshot folder is served. */
-export function renderDayCards(date: string, blocks: BlockRecord[], day: DayEvidenceRecord | null, readings: Readings, imgBase: string | null): { id: string; html: string }[] {
-  const parts: DayParts = { blocks, day, readings, imgBase, matters: mattersOf(blocks) };
+export function renderDayCards(
+  date: string,
+  blocks: BlockRecord[],
+  day: DayEvidenceRecord | null,
+  readings: Readings,
+  imgBase: string | null,
+  liveCalls?: Map<string, CallDetail> | null
+): { id: string; html: string }[] {
+  const parts: DayParts = { blocks, day, readings, imgBase, matters: mattersOf(blocks), liveCalls };
   return blocks.filter((b) => b.date === date).map((b) => ({ id: b.id, html: cardHtml(b, parts) }));
 }
