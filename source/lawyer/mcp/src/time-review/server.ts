@@ -40,7 +40,7 @@ import { pluginVersion } from "../repo-root.js";
 import { kvStoreMarker } from "../kv/backend.js";
 import { resolveTimePipelineDbPath, timePipelineDelete, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
 import { type ActFields, applyAct, isAct } from "./act.js";
-import { type Readings, type ReviewShell, loadDay, loadReadings, loadShell, renderDayCards, renderReviewPage, timecampLine } from "./page.js";
+import { type Readings, type ReviewShell, loadDay, loadReadings, loadShell, renderDayCards, renderReviewPage, soleCallNumber, timecampLine } from "./page.js";
 import { readCallDetails } from "./day-read.js";
 import { type CallDetail, type DayEvidenceRecord, NAMESPACE } from "./records.js";
 import { mergeBlocks, splitBlock, undoRestructure } from "./restructure.js";
@@ -307,7 +307,7 @@ async function state(res: ServerResponse, env: NodeJS.ProcessEnv): Promise<void>
 }
 
 async function click(id: string, target: Target, req: IncomingMessage, res: ServerResponse, env: NodeJS.ProcessEnv): Promise<void> {
-  let body: ActFields & { act?: unknown; block?: unknown; blocks?: unknown; capture?: unknown };
+  let body: ActFields & { act?: unknown; block?: unknown; blocks?: unknown; capture?: unknown; remember?: unknown };
   try {
     body = JSON.parse(await readBody(req, MAX_BODY)) as typeof body;
   } catch (err) {
@@ -319,11 +319,22 @@ async function click(id: string, target: Target, req: IncomingMessage, res: Serv
   if (body.block !== undefined && (typeof body.block !== "string" || !BLOCK.test(body.block))) {
     return json(res, 400, { error: "The click names a block that is not a block id." }, REPLY);
   }
+  // A ticked Remember box is only a request: the number and the matter come from the stored block.
+  let number: string | null = null;
+  if (body.remember !== undefined) {
+    const block = typeof body.block === "string" ? await rememberable(body.block, env) : null;
+    if (body.remember !== true || (body.act !== "approve" && body.act !== "correct") || block === null) {
+      return json(res, 400, { error: "Only an Approve or Correct of a block whose evidence is calls with one number can remember that number." }, REPLY);
+    }
+    number = block;
+  }
+  let remember: { number: string; matter: string } | undefined;
   if (isAct(body.act)) {
     // An act is saved to the block the click names, before the session is told of it.
     if (typeof body.block !== "string") return json(res, 400, { error: "This act needs a block." }, REPLY);
     try {
-      applyAct(body.act, body.block, body, { env }, target.write_back !== false);
+      const saved = applyAct(body.act, body.block, body, { env }, target.write_back !== false);
+      if (number !== null) remember = { number, matter: saved.matter };
     } catch (err) {
       if (err instanceof ValidationError) return json(res, 400, { error: err.message }, REPLY);
       return json(res, 500, { error: `The act could not be saved: ${(err as Error).message}` }, REPLY);
@@ -342,10 +353,19 @@ async function click(id: string, target: Target, req: IncomingMessage, res: Serv
   }
   const clicked_at = new Date().toISOString();
   const key = `${CLICK_PREFIX}${clicked_at}:${randomBytes(4).toString("hex")}`;
-  const record = { kind: "page_click", link: id, act: body.act, block: made.block, blocks: made.blocks, clicked_at };
+  const record = { kind: "page_click", link: id, act: body.act, block: made.block, blocks: made.blocks, clicked_at, ...(remember ? { remember } : {}) };
   const saved = timePipelineWriteIf(NAMESPACE, key, JSON.stringify(record), { expect_absent: true }, env);
   if ("stale" in saved) return json(res, 409, { error: "The click could not be saved to tell the session. Click again." }, REPLY);
   json(res, 200, { ok: true, block: made.block, blocks: made.blocks }, REPLY);
+}
+
+/** The one call number of the staged block `id` (page.ts soleCallNumber), or null. */
+async function rememberable(id: string, env: NodeJS.ProcessEnv): Promise<string | null> {
+  const snap = current(env);
+  const block = (await snap.shell).blocks.find((b) => b.id === id);
+  if (!block) return null;
+  const evidence = await evidenceOf(snap, block.date, env);
+  return soleCallNumber(block, evidence, await liveCallsOf(snap, block.date, evidence, env));
 }
 
 const RESTRUCTURE_ACTS = ["split", "merge", "undo"] as const;
@@ -379,7 +399,7 @@ function clearClicks(env: NodeJS.ProcessEnv): void {
 }
 
 export type WaitClickResult =
-  | { status: "clicked"; act: string; block: string | null; blocks: string[]; clicked_at: string }
+  | { status: "clicked"; act: string; block: string | null; blocks: string[]; clicked_at: string; remember?: { number: string; matter: string } }
   | { status: "pending"; waited_ms: number };
 
 /** Returns the oldest unread click and consumes it, or `pending` when the budget runs out. The
@@ -398,8 +418,9 @@ export async function waitClick(env: NodeJS.ProcessEnv = process.env): Promise<W
         if (err instanceof DataServerError && err.code === "stale_write") return undefined;
         throw err;
       }
-      const record = JSON.parse(oldest.value) as { act: string; block: string | null; blocks?: string[]; clicked_at: string };
-      return { status: "clicked", act: record.act, block: record.block, blocks: record.blocks ?? [], clicked_at: record.clicked_at };
+      const record = JSON.parse(oldest.value) as { act: string; block: string | null; blocks?: string[]; clicked_at: string; remember?: { number: string; matter: string } };
+      const clicked = { status: "clicked" as const, act: record.act, block: record.block, blocks: record.blocks ?? [], clicked_at: record.clicked_at };
+      return record.remember ? { ...clicked, remember: record.remember } : clicked;
     },
     { budgetMs: budget, pollMs: POLL_MS },
   );

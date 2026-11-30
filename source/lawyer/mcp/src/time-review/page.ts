@@ -11,6 +11,7 @@
 
 import { timePipelineGetAsync, timePipelineListAsync } from "../time-pipeline/backend.js";
 import { judgedDates } from "../time-pipeline/review-date.js";
+import { phoneDigits } from "../contact-match.js";
 import { noneFlagged } from "./act.js";
 import { BLOCK_PREFIX, type BlockRecord, type CallDetail, type DayEvidenceRecord, type DayEvidenceRow, NAMESPACE, dayEvidenceKey, listHas, rowFor } from "./records.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
@@ -199,13 +200,39 @@ function callTable(call: CallDetail, row: DayEvidenceRow, alsoOnIphone: boolean,
   return `<table class="rows call">${cells.map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${v}</td></tr>`).join("")}</table>`;
 }
 
+/** A telus_calls line's member calls: the saved details, else the ones read live (undefined when
+ * not read, null when the read failed), with null for a call whose detail is unknown. */
+function callDetails(row: DayEvidenceRow, live: Map<string, CallDetail> | null | undefined): (CallDetail | null)[] {
+  const ids = Array.isArray(row.ids) ? row.ids.map(String) : [];
+  if (Array.isArray(row.calls)) return row.calls;
+  return live ? ids.map((id) => live.get(id) ?? null) : [];
+}
+
+/** The one 10-digit number a block's calls share, or null. Null unless every evidence reference is a
+ * telus_calls line, every member call's number is known, and all give the same ten digits: a
+ * withheld number, an internal extension, two numbers or any other evidence all give null. */
+export function soleCallNumber(block: BlockRecord, day: DayEvidenceRecord | null | undefined, live?: Map<string, CallDetail> | null): string | null {
+  const numbers = new Set<string>();
+  if (block.evidence.length === 0) return null;
+  for (const ref of block.evidence) {
+    const row = ref.source === CALL_SOURCE ? rowFor(day, ref.source, ref.ref) : null;
+    if (!row || row.kind !== "line") return null;
+    const details = callDetails(row, live);
+    if (details.length === 0) return null;
+    for (const d of details) {
+      if (d === null || d.number === null) return null;
+      numbers.add(phoneDigits(d.number));
+    }
+  }
+  const [only] = numbers;
+  return numbers.size === 1 && /^\d{10}$/.test(only) ? only : null;
+}
+
 /** A telus_calls row as one plain table a member call, then the raw summary the reviewer saw.
  * `live` is the detail read now for a row saved without `calls`: undefined when not read, null when
  * the read failed. */
 function callRowHtml(row: DayEvidenceRow, live: Map<string, CallDetail> | null | undefined): string {
-  const ids = Array.isArray(row.ids) ? row.ids.map(String) : [];
-  const saved = Array.isArray(row.calls) ? row.calls : null;
-  const details = saved ?? (live ? ids.map((id) => live.get(id) ?? null) : []);
+  const details = callDetails(row, live);
   const summary = typeof row.summary === "string" ? row.summary : "";
   const alsoOnIphone = summary.includes("[also on iPhone");
   const tables = details.filter((d): d is CallDetail => d !== null).map((d) => callTable(d, row, alsoOnIphone, details.length === 1));
@@ -287,7 +314,7 @@ function cardHtml(block: BlockRecord, parts: DayParts): string {
     `<div class="top"><span class="matter">${escapeHtml(block.matter)}</span><span class="state state-${escapeHtml(block.state)}">${escapeHtml(label(block.state))}</span></div>` +
     `<div class="times">${escapeHtml(block.date)} ${escapeHtml(block.start)} to ${escapeHtml(block.end)}${duration}</div>` +
     `<p class="desc">${escapeHtml(block.description)}</p>${flags}${links}` +
-    actionsHtml(block, matters, undoable(block, parts.blocks)) +
+    actionsHtml(block, matters, undoable(block, parts.blocks), soleCallNumber(block, day, parts.liveCalls)) +
     `<p class="review-text">${escapeHtml(reviewText(block))}</p>` +
     `<p class="tc-text ${tc.cls}">${escapeHtml(tc.text)}</p>` +
     `<h2>Evidence</h2>${evidence}${slideshow}</article>`
@@ -307,10 +334,15 @@ function undoLabel(block: BlockRecord): string {
   return split ? "Unsplit" : "Unmerge";
 }
 
+/** The matter a call number may be remembered for when it is no client's. */
+export const PERSONAL = "personal";
+
 /** The buttons and the two small forms they open. The forms are plain elements, never
- * <form>s: the page's policy forbids form submission, and the script posts the click itself. */
-function actionsHtml(block: BlockRecord, matters: string[], undo: boolean): string {
-  const options = (matters.includes(block.matter) ? matters : [block.matter, ...matters])
+ * <form>s: the page's policy forbids form submission, and the script posts the click itself.
+ * `number` is the block's one call number (soleCallNumber): the card then has a Remember box. */
+function actionsHtml(block: BlockRecord, matters: string[], undo: boolean, number: string | null): string {
+  const listed = matters.includes(block.matter) ? matters : [block.matter, ...matters];
+  const options = (listed.includes(PERSONAL) ? listed : [...listed, PERSONAL])
     .map((m) => `<option value="${escapeHtml(m)}"${m === block.matter ? " selected" : ""}>${escapeHtml(m)}</option>`)
     .join("");
   // An original kept behind a split or merge takes no act: act on the new block, or undo.
@@ -321,6 +353,7 @@ function actionsHtml(block: BlockRecord, matters: string[], undo: boolean): stri
     `<button type="button" class="act-writeoff-open"${off}>Write off</button>` +
     `<button type="button" class="act-merge"${off}>Merge with next</button>` +
     `<button type="button" class="act-undo"${undo ? "" : " disabled"}>${escapeHtml(undoLabel(block))}</button></div>` +
+    (number === null || off !== "" ? "" : `<label class="remember"><input type="checkbox" class="f-remember"> Remember ${escapeHtml(formatPhoneNumber(`1${number}`) ?? number)} for this matter</label>`) +
     `<div class="edit edit-correct" hidden>` +
     `<label>Matter<select class="f-matter">${options}</select></label>` +
     `<label>Description<textarea class="f-description" rows="3">${escapeHtml(block.description)}</textarea></label>` +
