@@ -247,7 +247,8 @@ export function timeReviewStageDay(
 /** The day's saved evidence (or null), its staged blocks in order, whether the day is clear
  * (judged, with no flagged block) and the saved reading of each screenshot the page shows for the
  * day's blocks (shownCaptureIds), by capture id (null where none is saved). With `format` "lines"
- * the evidence is its sources and the day as lines (dayLines); a record with no legend is refused.
+ * the evidence is its sources and the day as lines (dayLines); a record with no legend takes the
+ * store's, and is refused only when the store's read of the day does not pass its gate.
  * Writes nothing and opens no image. */
 export function timeReviewReadDay(
   dateIn: unknown,
@@ -277,10 +278,20 @@ export function timeReviewReadDay(
   }
   const clear = dayIsClear(date, blocks, seams);
   if (formatIn === "rows" || evidence === null) return { date, clear, evidence, blocks, readings };
-  if (!evidence.legend) {
+  // A record saved before records kept a legend takes it from a fresh read of the day: splice.sql
+  // prints the same two legend lines for every date, so a judged day, which cannot be saved again,
+  // can still be re-checked.
+  const legend = evidence.legend ?? legendFromStore(date, env);
+  if (!legend) {
     throw new ValidationError(`${tool}: the evidence saved for ${date} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
   }
-  return { date, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, evidence.legend, seams) }, blocks, readings };
+  return { date, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings };
+}
+
+/** The legend of the day as the store reads it now, or undefined when its gate does not pass. */
+function legendFromStore(date: string, env: NodeJS.ProcessEnv): string[] | undefined {
+  const read = readDayFromStore(date, env);
+  return read.gate === "passed" ? read.legend : undefined;
 }
 
 /** Save how the session's write of a block's matter or description to TimeCamp went, read back. */

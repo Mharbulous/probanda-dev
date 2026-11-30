@@ -14,6 +14,7 @@ const { timeReviewCompareDay } = await import("../build/time-review/fingerprint.
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
 const { timePipelineGet, timePipelineSet } = await import("../build/time-pipeline/backend.js");
 const { captureId } = await import("../build/time-review/page.js");
+const { dayEvidenceKey, putRecord } = await import("../build/time-review/records.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { buildTimekeepingToolDefinitions } = await import("../build/schema-gen.js");
 const { volumeDaySql } = await import("./helpers/volume-day.mjs");
@@ -258,7 +259,19 @@ test("a SHOT line names each capture with a saved reading, and no other", async 
   assert.equal(captureId(timeReviewReadDay(DAY, f.seams).evidence, member), "cap-1");
 });
 
-test("format lines refuses a record saved without its legend", async (t) => {
+test("format lines reads a day saved before records kept a legend, taking the legend from the store's read", async (t) => {
+  const f = await fixture(t);
+  await load(f, [...captures(3), ...GATE_SOURCES.map((s) => fetchLog(s, s === "syncopaid_captures" ? "fetched" : "empty"))]);
+  assert.equal(timeReviewSaveEvidence(DAY, undefined, undefined, f.seams).status, "saved");
+  const expected = timeReviewReadDay(DAY, f.seams, "lines").evidence;
+  const { legend, ...older } = JSON.parse(timePipelineGet("item", `day_evidence:${DAY}`, f.env).value);
+  assert.equal(legend.length, 2);
+  putRecord("test", dayEvidenceKey(DAY), older, f.seams);
+  assert.deepEqual(timeReviewReadDay(DAY, f.seams, "lines").evidence, expected);
+  assert.equal("legend" in JSON.parse(timePipelineGet("item", `day_evidence:${DAY}`, f.env).value), false, "the read writes nothing");
+});
+
+test("format lines refuses a record saved without its legend when the store cannot read the day", async (t) => {
   const f = await fixture(t);
   const row = { source: "syncopaid_captures", kind: "line", ids: ["1"], count: 1, start: `${DAY}T15:00:00Z`, end: `${DAY}T15:00:00Z`, abuts: "--", summary: "WINWORD: x" };
   const saved = timeReviewSaveEvidence(DAY, GATE_SOURCES.map((source) => ({ source, status: "fetched" })), [row], f.seams);

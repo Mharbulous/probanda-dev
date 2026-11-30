@@ -1,4 +1,4 @@
-// build-stamp: 8f8eca7c553b
+// build-stamp: 22d147034e0e
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15758,7 +15758,7 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__read_day",
-      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend is refused (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Writes nothing and opens no image.' + ROUTE2,
+      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Writes nothing and opens no image.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: { date: { type: "string" }, format: { type: "string", enum: ["rows", "lines"] } },
@@ -18489,10 +18489,15 @@ function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows") {
   }
   const clear = dayIsClear(date3, blocks, seams);
   if (formatIn === "rows" || evidence === null) return { date: date3, clear, evidence, blocks, readings };
-  if (!evidence.legend) {
+  const legend = evidence.legend ?? legendFromStore(date3, env);
+  if (!legend) {
     throw new ValidationError(`${tool}: the evidence saved for ${date3} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
   }
-  return { date: date3, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, evidence.legend, seams) }, blocks, readings };
+  return { date: date3, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings };
+}
+function legendFromStore(date3, env) {
+  const read2 = readDayFromStore(date3, env);
+  return read2.gate === "passed" ? read2.legend : void 0;
 }
 function timeReviewRecordTimecamp(blockIn, statusIn, messageIn, seams = {}, entryIn) {
   const tool = "time_review__record_timecamp";
@@ -18885,7 +18890,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "8f8eca7c553b";
+var BUILD_STAMP = false ? null : "22d147034e0e";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
