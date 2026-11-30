@@ -36,6 +36,7 @@ import {
   NAMESPACE as ITEM,
   putRecord,
   readDayEvidence,
+  rowFor,
   sourcesShort,
 } from "./records.js";
 import { GATE_SOURCES, type GateSource } from "./sources.js";
@@ -249,36 +250,60 @@ export function timeReviewStageDay(
   throw new DataServerError(`${tool}: ${date} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
 }
 
+type Missing = { missing_screenshots?: string[] };
+
+export type ReadDayResult =
+  | ({
+      date: string;
+      clear: boolean;
+      evidence: DayEvidenceRecord | { sources: SourceStatus[]; lines: string[] } | null;
+      blocks: BlockRecord[];
+      readings: Record<string, unknown>;
+    } & Missing)
+  | ({ date: string; clear: boolean; blocks: { id: string; state: string }[]; readings: string[] } & Missing)
+  | ({
+      date: string;
+      clear: boolean;
+      block: BlockRecord;
+      rows: (EvidenceRef & { row: DayEvidenceRow | null })[];
+      readings: Record<string, unknown>;
+    } & Missing);
+
 /** The day's saved evidence (or null), its staged blocks in order, whether the day is clear
  * (judged, with no flagged block) and the saved reading of each screenshot the page shows for the
  * day's blocks (shownCaptureIds), by capture id (null where none is saved). With `format` "lines"
  * the evidence is its sources and the day as lines (dayLines); a record with no legend takes the
  * store's, and is refused only when the store's read of the day does not pass its gate. Given the
  * `syncopaid-screens` folder, it also lists the shown screenshots whose PNG is not in it, leaving
- * out a capture whose saved reading has a `screenshot_state`. Writes nothing and opens no image. */
+ * out a capture whose saved reading has a `screenshot_state`. With `format` "summary" it gives each
+ * block's id and state and the readings' capture ids, with no evidence. Given a `block` id (the date
+ * then optional), it gives that block, each evidence row it cites ({ source, ref, row }, row null
+ * where none is found) and the readings of that block alone. Writes nothing and opens no image. */
 export function timeReviewReadDay(
   dateIn: unknown,
   seams: ReviewDateSeams = {},
   formatIn: unknown = "rows",
-  screensDirIn?: unknown
-): {
-  date: string;
-  clear: boolean;
-  evidence: DayEvidenceRecord | { sources: SourceStatus[]; lines: string[] } | null;
-  blocks: BlockRecord[];
-  readings: Record<string, unknown>;
-  missing_screenshots?: string[];
-} {
+  screensDirIn?: unknown,
+  blockArg?: unknown
+): ReadDayResult {
   const tool = "time_review__read_day";
-  const date = checkDate(tool, dateIn);
-  if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
+  if (blockArg !== undefined && (typeof blockArg !== "string" || !BLOCK_ID.test(blockArg))) {
+    throw new ValidationError(`${tool}: block must be a block id as YYYY-MM-DD:nnn`);
+  }
+  const blockIn = blockArg as string | undefined;
+  const date = checkDate(tool, dateIn ?? blockIn?.slice(0, 10));
+  if (blockIn !== undefined && blockIn.slice(0, 10) !== date) throw new ValidationError(`${tool}: block ${blockIn} is not on ${date}`);
+  if (formatIn !== "rows" && formatIn !== "lines" && formatIn !== "summary") throw new ValidationError(`${tool}: format must be "rows", "lines" or "summary"`);
+  if (blockIn !== undefined && formatIn !== "rows") throw new ValidationError(`${tool}: block takes no format: it always gives the block's own rows`);
   const screens = checkScreensDir(screensDirIn, tool);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env);
   const blocks = items.map((item) => parseBlock(item.value));
+  const shown = blockIn === undefined ? blocks : blocks.filter((b) => b.id === blockIn);
+  if (shown.length === 0 && blockIn !== undefined) throw new ValidationError(`${tool}: no block ${blockIn} is staged`);
   const evidence = readDayEvidence(date, seams);
   const readings: Record<string, unknown> = {};
-  for (const block of blocks) {
+  for (const block of shown) {
     for (const id of shownCaptureIds(block, evidence)) {
       if (id in readings) continue;
       const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
@@ -294,6 +319,12 @@ export function timeReviewReadDay(
             (id) => (readings[id] as { screenshot_state?: unknown } | null)?.screenshot_state === undefined && !existsSync(pathWin32.join(screens, `${id}.png`))
           ),
         };
+  if (blockIn !== undefined) {
+    const [block] = shown;
+    const rows = block.evidence.map((ref) => ({ ...ref, row: rowFor(evidence, ref.source, ref.ref) }));
+    return { date, clear, block, rows, readings, ...missing };
+  }
+  if (formatIn === "summary") return { date, clear, blocks: blocks.map((b) => ({ id: b.id, state: b.state })), readings: Object.keys(readings), ...missing };
   if (formatIn === "rows" || evidence === null) return { date, clear, evidence, blocks, readings, ...missing };
   // A record saved before records kept a legend takes it from a fresh read of the day: splice.sql
   // prints the same two legend lines for every date, so a judged day, which cannot be saved again,

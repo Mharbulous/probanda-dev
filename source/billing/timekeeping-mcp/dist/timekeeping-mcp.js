@@ -1,4 +1,4 @@
-// build-stamp: 0c16ac5aa81d
+// build-stamp: 368a919a7937
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15758,11 +15758,15 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__read_day",
-      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. Writes nothing and opens no image.' + ROUTE2,
+      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend takes the SOURCES and FORMAT lines from a fresh read of the day, and is refused only when that read\'s gate does not pass (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Pass `screens_dir`, the absolute path of the `syncopaid-screens` folder, and the result adds `missing_screenshots`: the capture ids of the screenshots the page shows for the day whose PNG is not in that folder (a capture whose saved reading has a `screenshot_state` is never listed; one SyncoPaid kept no screenshot of whose reading is not yet saved is); unlock each before serving the page. In lines form the reply text is one line of JSON holding everything but the lines (`evidence` then has `sources` only), followed by the day\'s lines, one to a line, unquoted. With `format: "summary"` the result is { date, clear, blocks: [{ id, state }], readings } with no evidence, `readings` being only the capture ids of the screenshots the blocks cite. Pass `block`, a block id as YYYY-MM-DD:nnn, to read that one block (`date` may then be left out, and `format` is not taken): { date, clear, block, rows, readings }, `block` being its record, `rows` each evidence reference it cites as { source, ref, row } (row the saved evidence row it points at, or null), and `readings` those of the screenshots it cites. Writes nothing and opens no image.' + ROUTE2,
       inputSchema: {
         type: "object",
-        properties: { date: { type: "string" }, format: { type: "string", enum: ["rows", "lines"] }, screens_dir: { type: "string" } },
-        required: ["date"],
+        properties: {
+          date: { type: "string" },
+          format: { type: "string", enum: ["rows", "lines", "summary"] },
+          screens_dir: { type: "string" },
+          block: { type: "string" }
+        },
         additionalProperties: false
       },
       annotations: { readOnlyHint: true, openWorldHint: false }
@@ -15778,7 +15782,7 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__wait_click",
-      description: 'Wait for a click on the served time review page. Returns { status: "clicked", act, block, clicked_at } for the oldest unread click (and marks it read), or { status: "pending", waited_ms } when about 45 seconds pass with none: call it again. The page\'s Approve, Correct and Write off buttons have already saved the act to the block when the click arrives here (`act` is approve, correct or write_off, `block` the block id). Read the block with time_review__read_day. After an approve or a correct, write a changed matter or description to TimeCamp, read the entry back and report the outcome with time_review__record_timecamp. A `split`, `merge` or `undo` click has also been saved already, by the page: `blocks` lists the blocks it made or restored. After a `split`, redraft both halves with time_review__redraft; a merge or an undo needs nothing from you, and none of the three touches TimeCamp. An approve or correct whose Remember box was ticked also carries `remember` { number, matter }: the block\'s one 10-digit call number and its saved matter (or `personal`), which /timecamping saves as a presumption.' + ROUTE2,
+      description: 'Wait for a click on the served time review page. Returns { status: "clicked", act, block, clicked_at } for the oldest unread click (and marks it read), or { status: "pending", waited_ms } when about 45 seconds pass with none: call it again. The page\'s Approve, Correct and Write off buttons have already saved the act to the block when the click arrives here (`act` is approve, correct or write_off, `block` the block id). An approve or correct also carries the block as saved: `matter`, `description`, `entry_ids` (the TimeCamp entry ids its evidence cites, empty when it cites none) and `staff_inferred` (its bill_basis holds staff_inferred), so it needs no time_review__read_day. After an approve or a correct, write a changed matter or description to TimeCamp, read the entry back and report the outcome with time_review__record_timecamp. A `split`, `merge` or `undo` click has also been saved already, by the page: `blocks` lists the blocks it made or restored. After a `split`, redraft both halves with time_review__redraft; a merge or an undo needs nothing from you, and none of the three touches TimeCamp. An approve or correct whose Remember box was ticked also carries `remember` { number, matter }: the block\'s one 10-digit call number and its saved matter (or `personal`), which /timecamping saves as a presumption.' + ROUTE2,
       inputSchema: { type: "object", properties: {}, additionalProperties: false }
     },
     {
@@ -15798,11 +15802,11 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__compare_day",
-      description: 'On resume, compare one judged day\'s current TimeCamp entries with the fingerprint saved when the day was judged. Pass `entries`: every TimeCamp entry the day now has, each { id, start, end, task, note }. A changed or removed entry sends the block that cites it back to flagged (its approval is kept on the block as superseded_review), and an added entry, or a changed or removed one no block cites, adds a flagged block; other blocks keep their approvals. The current entries then become the fingerprint, so a second compare reports nothing new. Returns { status: "changed", changed, added, removed, flagged, new_blocks, clear: false } (the day is no longer clear until each is judged again on the page), { status: "unchanged" }, { status: "not_judged" } or { status: "no_fingerprint" } (judged before fingerprints were saved: nothing is compared or changed). Writes no entry to TimeCamp.' + ROUTE2,
+      description: 'On resume, compare one judged day\'s current TimeCamp entries with the fingerprint saved when the day was judged. Pass `entries`: every TimeCamp entry the day now has, each { id, start, end, task, note }. Or pass `entries_file` instead: the absolute path of the `out_file` the TimeCamp connector\'s `entries` tool wrote for the date, read as TimeCamp\'s own rows (id, start_time, end_time, task_id, description); a row dated another day is left out, so one file may cover several dates. A changed or removed entry sends the block that cites it back to flagged (its approval is kept on the block as superseded_review), and an added entry, or a changed or removed one no block cites, adds a flagged block; other blocks keep their approvals. The current entries then become the fingerprint, so a second compare reports nothing new. Returns { status: "changed", changed, added, removed, flagged, new_blocks, clear: false } (the day is no longer clear until each is judged again on the page), { status: "unchanged" }, { status: "not_judged" } or { status: "no_fingerprint" } (judged before fingerprints were saved: nothing is compared or changed). Writes no entry to TimeCamp.' + ROUTE2,
       inputSchema: {
         type: "object",
-        properties: { date: { type: "string" }, entries: { type: "array", items: ENTRY } },
-        required: ["date", "entries"],
+        properties: { date: { type: "string" }, entries: { type: "array", items: ENTRY }, entries_file: { type: "string" } },
+        required: ["date"],
         additionalProperties: false
       }
     },
@@ -15983,7 +15987,7 @@ var WithImages = class {
 function defineTool(name, handler, flags) {
   return { name, handler: (args, context) => handler(args, context), flags };
 }
-function dispatchFrom(buildDefinitions, tools2, replyText = jsonText) {
+function dispatchFrom(buildDefinitions, tools2, replyText2 = jsonText) {
   let table;
   const call = async (context, name, rawArgs) => {
     table ??= pairTools(buildDefinitions(), tools2);
@@ -15991,7 +15995,7 @@ function dispatchFrom(buildDefinitions, tools2, replyText = jsonText) {
     if (!entry) throw new ValidationError(`Unknown tool "${name}"`);
     return entry.handler(validateToolInput(entry.definition, rawArgs), context);
   };
-  return { call, dispatch: (context, name, rawArgs) => toolReply(name, () => call(context, name, rawArgs), replyText) };
+  return { call, dispatch: (context, name, rawArgs) => toolReply(name, () => call(context, name, rawArgs), replyText2) };
 }
 function pairTools(definitions, tools2) {
   const entries = /* @__PURE__ */ new Map();
@@ -16013,18 +16017,18 @@ function pairTools(definitions, tools2) {
   return table;
 }
 var FAULT = /* @__PURE__ */ Symbol("fault");
-async function toolReply(name, run, replyText = jsonText) {
+async function toolReply(name, run, replyText2 = jsonText) {
   try {
     const result = await run();
     if (result instanceof WithImages) {
       return {
         content: [
-          { type: "text", text: replyText(name, result.result) },
+          { type: "text", text: replyText2(name, result.result) },
           ...result.images.map((png) => ({ type: "image", data: png.toString("base64"), mimeType: "image/png" }))
         ]
       };
     }
-    return { content: [{ type: "text", text: replyText(name, result) }] };
+    return { content: [{ type: "text", text: replyText2(name, result) }] };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const payload = err instanceof DataServerError ? { error: { code: err.code, message, ...err.details ? { details: err.details } : {} } } : { error: { code: "data_error", message } };
@@ -17159,11 +17163,13 @@ function timePipelineExport(namespace, prefix, path, env = process.env) {
 
 // src/time-pipeline/review-date.ts
 import { randomUUID } from "node:crypto";
-import { existsSync as existsSync5, mkdirSync as mkdirSync3, readFileSync as readFileSync3, writeFileSync as writeFileSync3 } from "node:fs";
+import { existsSync as existsSync5, mkdirSync as mkdirSync3, readFileSync as readFileSync4, writeFileSync as writeFileSync3 } from "node:fs";
 import { dirname as dirname2, resolve } from "node:path";
 
 // src/time-review/fingerprint.ts
 import { createHash as createHash3 } from "node:crypto";
+import { readFileSync as readFileSync3 } from "node:fs";
+import { isAbsolute } from "node:path";
 
 // src/tools/practice/shared.ts
 function normalizeMattNum(value) {
@@ -17276,19 +17282,49 @@ function entryIdsOf(day2, ref) {
   const at = listHas(row.ids, ref) ? row.ids.findIndex((id) => String(id) === ref) : -1;
   return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
 }
+function citedEntryIds(block, seams) {
+  const refs = block.evidence.filter((e) => e.source === ENTRY_SOURCE);
+  if (refs.length === 0) return [];
+  const day2 = readDayEvidence(block.date, seams);
+  const ids = refs.flatMap((e) => {
+    const [ref, ...entries] = entryIdsOf(day2, e.ref);
+    return entries.length > 0 ? entries : [ref];
+  });
+  return [...new Set(ids)];
+}
+var TIMECAMP_NAMES = { id: "id", start: "start_time", end: "end_time", task: "task_id", note: "description" };
+function entriesFromFile(tool, pathIn, date3) {
+  if (typeof pathIn !== "string" || !isAbsolute(pathIn)) throw new ValidationError(`${tool}: entries_file must be an absolute path`);
+  let rows;
+  try {
+    rows = JSON.parse(readFileSync3(pathIn, "utf-8"));
+  } catch (err) {
+    throw new ValidationError(`${tool}: entries_file ${pathIn} could not be read as JSON (${err.message})`);
+  }
+  if (!Array.isArray(rows)) throw new ValidationError(`${tool}: entries_file ${pathIn} is not a list of TimeCamp entries`);
+  return rows.filter((row) => !(isRow(row) && row.date !== void 0 && row.date !== null && String(row.date) !== date3)).map((row) => {
+    if (!isRow(row)) return row;
+    const named = Object.entries(TIMECAMP_NAMES).filter(([, name]) => row[name] !== void 0 && row[name] !== null);
+    return { ...row, ...Object.fromEntries(named.map(([field, name]) => [field, row[name]])) };
+  });
+}
+var isRow = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 function fingerprintForJudge(date3, seams) {
   const { value } = timePipelineGet(NAMESPACE, dayEvidenceKey(date3), envOf(seams));
   return fingerprintOfEvidence(value, nowOf(seams).toISOString());
 }
 var cites = (b, id, day2) => b.evidence.some((e) => e.source === ENTRY_SOURCE && entryIdsOf(day2, e.ref).includes(id));
-function timeReviewCompareDay(dateIn, entriesIn, seams = {}) {
+function timeReviewCompareDay(dateIn, entriesArg, seams = {}, entriesFile) {
   const tool = "time_review__compare_day";
   const date3 = typeof dateIn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateIn) ? dateIn : null;
   if (date3 === null) throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
+  if (entriesArg === void 0 === (entriesFile === void 0)) throw new ValidationError(`${tool}: pass exactly one of entries and entries_file`);
+  const entriesIn = entriesFile === void 0 ? entriesArg : entriesFromFile(tool, entriesFile, date3);
+  const label2 = entriesFile === void 0 ? "entries" : "entries_file row";
   if (!Array.isArray(entriesIn)) throw new ValidationError(`${tool}: entries must be the day's current TimeCamp entries, a list`);
   const current2 = /* @__PURE__ */ new Map();
   entriesIn.forEach((raw, i) => {
-    const entry = normalizeEntry(`${tool} entries[${i}]`, raw);
+    const entry = normalizeEntry(`${tool} ${label2}[${i}]`, raw);
     if (current2.has(entry.id)) throw new ValidationError(`${tool}: entry ${entry.id} is listed twice`);
     current2.set(entry.id, entry);
   });
@@ -17555,7 +17591,7 @@ function reviewDateImportFile(path, judgedBy, dryRun, seams = {}) {
   if (judgedBy.trim() === "") throw new ValidationError("review_date__import_file: judged_by must name who judged the dates");
   if (!existsSync5(path)) throw new ValidationError(`review_date__import_file: ${path} not found`);
   const marks = /* @__PURE__ */ new Map();
-  readFileSync3(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
+  readFileSync4(path, "utf-8").split(/\r?\n/).forEach((raw, index) => {
     if (raw.trim() === "") return;
     let line;
     try {
@@ -17711,11 +17747,11 @@ import { existsSync as existsSync11 } from "node:fs";
 import { win32 as pathWin322 } from "node:path";
 
 // src/time-review/day-read.ts
-import { existsSync as existsSync7, readFileSync as readFileSync5 } from "node:fs";
+import { existsSync as existsSync7, readFileSync as readFileSync6 } from "node:fs";
 import { join as join8 } from "node:path";
 
 // src/repo-root.ts
-import { existsSync as existsSync6, readFileSync as readFileSync4, readdirSync as readdirSync4, statSync as statSync2 } from "node:fs";
+import { existsSync as existsSync6, readFileSync as readFileSync5, readdirSync as readdirSync4, statSync as statSync2 } from "node:fs";
 import { homedir as homedir2 } from "node:os";
 import { basename, dirname as dirname4, join as join6, resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17789,7 +17825,7 @@ function readConfigRepoRoot(cfgPath, tried) {
   }
   let parsed;
   try {
-    parsed = JSON.parse(readFileSync4(cfgPath, "utf-8"));
+    parsed = JSON.parse(readFileSync5(cfgPath, "utf-8"));
   } catch (err) {
     tried.push(`"repo_root" in ${cfgPath} -- not valid JSON (${err.message})`);
     return void 0;
@@ -17813,7 +17849,7 @@ function pluginVersion(installRoot = INSTALL_ROOT) {
 }
 function pluginManifest(installRoot) {
   try {
-    const manifest = JSON.parse(readFileSync4(join6(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
+    const manifest = JSON.parse(readFileSync5(join6(installRoot, ".claude-plugin", "plugin.json"), "utf-8"));
     return {
       name: typeof manifest?.name === "string" ? manifest.name : null,
       version: typeof manifest?.version === "string" ? manifest.version : null
@@ -17975,7 +18011,7 @@ function referenceSql(name, env) {
   const shipped = resolveShippedRoot(rel, env, { plugin: "billing" });
   const path = join8(shipped.root, ...rel.split("/"));
   if (!existsSync7(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
-  return readFileSync5(path, "utf-8");
+  return readFileSync6(path, "utf-8");
 }
 var SHOT_SOURCE = "syncopaid_captures";
 var isLegend = (line) => line.startsWith("SOURCES ") || line.startsWith("FORMAT ");
@@ -18367,15 +18403,15 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "0c16ac5aa81d";
+var BUILD_STAMP = false ? null : "368a919a7937";
 
 // src/local-page/links.ts
-import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
+import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
 import { dirname as dirname6, join as join10 } from "node:path";
 
 // src/local-page/token.ts
 import { createHmac, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
-import { existsSync as existsSync8, linkSync as linkSync2, mkdirSync as mkdirSync5, readFileSync as readFileSync6, unlinkSync as unlinkSync2, writeFileSync as writeFileSync5 } from "node:fs";
+import { existsSync as existsSync8, linkSync as linkSync2, mkdirSync as mkdirSync5, readFileSync as readFileSync7, unlinkSync as unlinkSync2, writeFileSync as writeFileSync5 } from "node:fs";
 import { dirname as dirname5, join as join9 } from "node:path";
 var SECRET_FILE = "page-api.secret";
 var SECRET_BYTES = 32;
@@ -18396,7 +18432,7 @@ function deviceSecret(env) {
       unlinkSync2(temp);
     }
   }
-  const secret = readFileSync6(path);
+  const secret = readFileSync7(path);
   if (secret.length !== SECRET_BYTES) throw new Error(`${path} holds ${secret.length} bytes, not ${SECRET_BYTES}; delete it and re-render the page`);
   return secret;
 }
@@ -18434,7 +18470,7 @@ function deviceLink(kind, target, env) {
 }
 function readRecord(path) {
   try {
-    const record2 = JSON.parse(readFileSync7(path, "utf-8"));
+    const record2 = JSON.parse(readFileSync8(path, "utf-8"));
     return typeof record2?.kind === "string" && typeof record2.target === "string" ? record2 : null;
   } catch {
     return null;
@@ -18484,7 +18520,7 @@ function sweepLinks(env, now = Date.now()) {
 import { createServer, get } from "node:http";
 
 // src/local-page/ports.ts
-import { existsSync as existsSync9, readFileSync as readFileSync8 } from "node:fs";
+import { existsSync as existsSync9, readFileSync as readFileSync9 } from "node:fs";
 var DEFAULT_PAGE_PORTS = { lawyer: 47615, "file-manager": 47616, timekeeping: 47617 };
 var PagePortError = class extends Error {
   constructor(message, code) {
@@ -18497,7 +18533,7 @@ var isPort = (value) => typeof value === "number" && Number.isInteger(value) && 
 function pagePort(bundle, env) {
   const path = configPath(env);
   if (!existsSync9(path)) return DEFAULT_PAGE_PORTS[bundle];
-  const config2 = JSON.parse(readFileSync8(path, "utf-8"));
+  const config2 = JSON.parse(readFileSync9(path, "utf-8"));
   const ports = config2?.page_ports;
   if (ports !== void 0 && ports !== null) {
     if (typeof ports !== "object" || Array.isArray(ports)) {
@@ -19250,6 +19286,17 @@ function restructure(act, body, env) {
 function clearClicks(env) {
   for (const item of timePipelineList(NAMESPACE, CLICK_PREFIX, env).items) timePipelineDelete(NAMESPACE, item.key, env, item.sha256);
 }
+function savedBlock(id, env) {
+  const { value } = timePipelineGet(NAMESPACE, blockKey(id), env);
+  if (value === null) return {};
+  const block = parseBlock(value);
+  return {
+    matter: block.matter,
+    description: block.description,
+    entry_ids: citedEntryIds(block, { env }),
+    staff_inferred: block.bill_basis.includes("staff_inferred")
+  };
+}
 async function waitClick(env = process.env) {
   const budget = pythonTimeoutMs(env, WAIT_TIMEOUT_MS, "COCLERK_TIME_REVIEW_WAIT_MS");
   const outcome = await waitFor(
@@ -19264,7 +19311,8 @@ async function waitClick(env = process.env) {
       }
       const record2 = JSON.parse(oldest.value);
       const clicked = { status: "clicked", act: record2.act, block: record2.block, blocks: record2.blocks ?? [], clicked_at: record2.clicked_at };
-      return record2.remember ? { ...clicked, remember: record2.remember } : clicked;
+      const saved = (record2.act === "approve" || record2.act === "correct") && record2.block !== null ? savedBlock(record2.block, env) : {};
+      return { ...clicked, ...saved, ...record2.remember ? { remember: record2.remember } : {} };
     },
     { budgetMs: budget, pollMs: POLL_MS }
   );
@@ -19427,17 +19475,25 @@ function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
   }
   throw new DataServerError(`${tool}: ${date3} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
 }
-function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn) {
+function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn, blockArg) {
   const tool = "time_review__read_day";
-  const date3 = checkDate3(tool, dateIn);
-  if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
+  if (blockArg !== void 0 && (typeof blockArg !== "string" || !BLOCK_ID2.test(blockArg))) {
+    throw new ValidationError(`${tool}: block must be a block id as YYYY-MM-DD:nnn`);
+  }
+  const blockIn = blockArg;
+  const date3 = checkDate3(tool, dateIn ?? blockIn?.slice(0, 10));
+  if (blockIn !== void 0 && blockIn.slice(0, 10) !== date3) throw new ValidationError(`${tool}: block ${blockIn} is not on ${date3}`);
+  if (formatIn !== "rows" && formatIn !== "lines" && formatIn !== "summary") throw new ValidationError(`${tool}: format must be "rows", "lines" or "summary"`);
+  if (blockIn !== void 0 && formatIn !== "rows") throw new ValidationError(`${tool}: block takes no format: it always gives the block's own rows`);
   const screens = checkScreensDir(screensDirIn, tool);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env);
   const blocks = items.map((item) => parseBlock(item.value));
+  const shown = blockIn === void 0 ? blocks : blocks.filter((b) => b.id === blockIn);
+  if (shown.length === 0 && blockIn !== void 0) throw new ValidationError(`${tool}: no block ${blockIn} is staged`);
   const evidence = readDayEvidence(date3, seams);
   const readings = {};
-  for (const block of blocks) {
+  for (const block of shown) {
     for (const id of shownCaptureIds(block, evidence)) {
       if (id in readings) continue;
       const { value } = timePipelineGet(NAMESPACE, `capture_reading:${id}`, env);
@@ -19450,6 +19506,12 @@ function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows", screensDirIn) 
       (id) => readings[id]?.screenshot_state === void 0 && !existsSync11(pathWin322.join(screens, `${id}.png`))
     )
   };
+  if (blockIn !== void 0) {
+    const [block] = shown;
+    const rows = block.evidence.map((ref) => ({ ...ref, row: rowFor(evidence, ref.source, ref.ref) }));
+    return { date: date3, clear, block, rows, readings, ...missing };
+  }
+  if (formatIn === "summary") return { date: date3, clear, blocks: blocks.map((b) => ({ id: b.id, state: b.state })), readings: Object.keys(readings), ...missing };
   if (formatIn === "rows" || evidence === null) return { date: date3, clear, evidence, blocks, readings, ...missing };
   const legend = evidence.legend ?? legendFromStore(date3, env);
   if (!legend) {
@@ -19599,14 +19661,20 @@ var tools = [
     "time_review__stage_day",
     (args) => timeReviewStageDay(args.date, args.token, args.blocks)
   ),
-  defineTool("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir)),
+  defineTool(
+    "time_review__read_day",
+    (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir, args.block)
+  ),
   defineTool("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, void 0, args.write_back)),
   defineTool("time_review__wait_click", () => waitClick()),
   defineTool(
     "time_review__record_timecamp",
     (args) => timeReviewRecordTimecamp(args.block, args.status, args.message, {}, args.entry)
   ),
-  defineTool("time_review__compare_day", (args) => timeReviewCompareDay(args.date, args.entries)),
+  defineTool(
+    "time_review__compare_day",
+    (args) => timeReviewCompareDay(args.date, args.entries, {}, args.entries_file)
+  ),
   defineTool("time_review__recheck_day", (args) => timeReviewRecheckDay(args.date, args.blocks)),
   defineTool("time_review__redraft", (args) => {
     const saved = redraftBlock(args.block, args.matter, args.description);
@@ -19618,7 +19686,14 @@ var tools = [
   ),
   defineTool("time_review__mark_issued", (args) => markIssued(args.blocks, args.invoice))
 ];
-var server = dispatchFrom(buildTimekeepingToolDefinitions, tools);
+function replyText(name, result) {
+  const lines = name === "time_review__read_day" ? result.evidence?.lines : void 0;
+  if (!Array.isArray(lines)) return jsonText(name, result);
+  const { evidence, ...rest } = result;
+  const { lines: _lines, ...head } = evidence;
+  return [JSON.stringify({ ...rest, evidence: head }), ...lines].join("\n");
+}
+var server = dispatchFrom(buildTimekeepingToolDefinitions, tools, replyText);
 function dispatchTimekeepingTool(name, rawArgs) {
   return server.dispatch(void 0, name, rawArgs);
 }

@@ -7,6 +7,8 @@
 // copy that reads or rewrites the record neither refuses it nor loses it.
 
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 
 import { DataServerError, ValidationError } from "../errors.js";
 import type { KvCheck, KvWrite } from "../kv/backend.js";
@@ -115,6 +117,44 @@ function entryIdsOf(day: DayEvidenceRecord | null, ref: string): string[] {
   return [ref, ...(at >= 0 ? [row.entries[at]] : row.entries).map((e) => e.id)];
 }
 
+/** The TimeCamp entry ids a block cites, in order, each once. The day's evidence is read only when
+ * the block cites a TimeCamp entry. */
+export function citedEntryIds(block: BlockRecord, seams: ReviewDateSeams): string[] {
+  const refs = block.evidence.filter((e) => e.source === ENTRY_SOURCE);
+  if (refs.length === 0) return [];
+  const day = readDayEvidence(block.date, seams);
+  const ids = refs.flatMap((e) => {
+    const [ref, ...entries] = entryIdsOf(day, e.ref);
+    return entries.length > 0 ? entries : [ref];
+  });
+  return [...new Set(ids)];
+}
+
+/** TimeCamp's own name for each entry field, as the connector's `entries` tool writes its rows. */
+const TIMECAMP_NAMES: Record<keyof Entry, string> = { id: "id", start: "start_time", end: "end_time", task: "task_id", note: "description" };
+
+/** The entries in a rows file the connector's `entries` tool wrote (`out_file`): those dated `date`
+ * (a row with no `date` is kept), each with TimeCamp's own field names taking precedence. */
+function entriesFromFile(tool: string, pathIn: unknown, date: string): unknown[] {
+  if (typeof pathIn !== "string" || !isAbsolute(pathIn)) throw new ValidationError(`${tool}: entries_file must be an absolute path`);
+  let rows: unknown;
+  try {
+    rows = JSON.parse(readFileSync(pathIn, "utf-8"));
+  } catch (err) {
+    throw new ValidationError(`${tool}: entries_file ${pathIn} could not be read as JSON (${(err as Error).message})`);
+  }
+  if (!Array.isArray(rows)) throw new ValidationError(`${tool}: entries_file ${pathIn} is not a list of TimeCamp entries`);
+  return rows
+    .filter((row) => !(isRow(row) && row.date !== undefined && row.date !== null && String(row.date) !== date))
+    .map((row) => {
+      if (!isRow(row)) return row;
+      const named = Object.entries(TIMECAMP_NAMES).filter(([, name]) => row[name] !== undefined && row[name] !== null);
+      return { ...row, ...Object.fromEntries(named.map(([field, name]) => [field, row[name]])) };
+    });
+}
+
+const isRow = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
 /** The fingerprint to save on judge: from the date's saved evidence, or null if it has none. */
 export function fingerprintForJudge(date: string, seams: ReviewDateSeams): Fingerprint | null {
   const { value } = timePipelineGet(NAMESPACE, dayEvidenceKey(date), envOf(seams));
@@ -135,14 +175,17 @@ const cites = (b: BlockRecord, id: string, day: DayEvidenceRecord | null): boole
  * flagged (its approval kept on the block as `superseded_review`), an added entry, or a changed or
  * removed one that no block cites, gets a new flagged block, and the current entries become the
  * fingerprint, so a second compare reports nothing new. */
-export function timeReviewCompareDay(dateIn: unknown, entriesIn: unknown, seams: ReviewDateSeams = {}): CompareResult {
+export function timeReviewCompareDay(dateIn: unknown, entriesArg: unknown, seams: ReviewDateSeams = {}, entriesFile?: unknown): CompareResult {
   const tool = "time_review__compare_day";
   const date = typeof dateIn === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateIn) ? dateIn : null;
   if (date === null) throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
+  if ((entriesArg === undefined) === (entriesFile === undefined)) throw new ValidationError(`${tool}: pass exactly one of entries and entries_file`);
+  const entriesIn = entriesFile === undefined ? entriesArg : entriesFromFile(tool, entriesFile, date);
+  const label = entriesFile === undefined ? "entries" : "entries_file row";
   if (!Array.isArray(entriesIn)) throw new ValidationError(`${tool}: entries must be the day's current TimeCamp entries, a list`);
   const current = new Map<string, Entry>();
   entriesIn.forEach((raw, i) => {
-    const entry = normalizeEntry(`${tool} entries[${i}]`, raw);
+    const entry = normalizeEntry(`${tool} ${label}[${i}]`, raw);
     if (current.has(entry.id)) throw new ValidationError(`${tool}: entry ${entry.id} is listed twice`);
     current.set(entry.id, entry);
   });

@@ -38,11 +38,12 @@ import { waitFor } from "../local-page/wait.js";
 import { pythonTimeoutMs } from "../python-timeout.js";
 import { pluginVersion } from "../repo-root.js";
 import { kvStoreMarker } from "../kv/backend.js";
-import { resolveTimePipelineDbPath, timePipelineDelete, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
+import { resolveTimePipelineDbPath, timePipelineDelete, timePipelineGet, timePipelineList, timePipelineWriteIf } from "../time-pipeline/backend.js";
 import { type ActFields, applyAct, isAct } from "./act.js";
+import { citedEntryIds } from "./fingerprint.js";
 import { type Readings, type ReviewShell, loadDay, loadReadings, loadShell, renderDayCards, renderReviewPage, soleCallNumber, timecampLine } from "./page.js";
 import { readCallDetails } from "./day-read.js";
-import { type CallDetail, type DayEvidenceRecord, NAMESPACE } from "./records.js";
+import { type CallDetail, type DayEvidenceRecord, NAMESPACE, blockKey, parseBlock } from "./records.js";
 import { mergeBlocks, splitBlock, undoRestructure } from "./restructure.js";
 
 const KIND = "time-review";
@@ -398,8 +399,30 @@ function clearClicks(env: NodeJS.ProcessEnv): void {
   for (const item of timePipelineList(NAMESPACE, CLICK_PREFIX, env).items) timePipelineDelete(NAMESPACE, item.key, env, item.sha256);
 }
 
+/** What the session needs to write an approved or corrected block to TimeCamp, so it reads no day:
+ * the block's saved matter and description, the TimeCamp entry ids it cites, and whether its
+ * bill_basis holds staff_inferred. Nothing when the block is gone. */
+interface SavedBlock {
+  matter: string;
+  description: string;
+  entry_ids: string[];
+  staff_inferred: boolean;
+}
+
+function savedBlock(id: string, env: NodeJS.ProcessEnv): SavedBlock | Record<string, never> {
+  const { value } = timePipelineGet(NAMESPACE, blockKey(id), env);
+  if (value === null) return {};
+  const block = parseBlock(value);
+  return {
+    matter: block.matter,
+    description: block.description,
+    entry_ids: citedEntryIds(block, { env }),
+    staff_inferred: block.bill_basis.includes("staff_inferred"),
+  };
+}
+
 export type WaitClickResult =
-  | { status: "clicked"; act: string; block: string | null; blocks: string[]; clicked_at: string; remember?: { number: string; matter: string } }
+  | ({ status: "clicked"; act: string; block: string | null; blocks: string[]; clicked_at: string; remember?: { number: string; matter: string } } & Partial<SavedBlock>)
   | { status: "pending"; waited_ms: number };
 
 /** Returns the oldest unread click and consumes it, or `pending` when the budget runs out. The
@@ -420,7 +443,8 @@ export async function waitClick(env: NodeJS.ProcessEnv = process.env): Promise<W
       }
       const record = JSON.parse(oldest.value) as { act: string; block: string | null; blocks?: string[]; clicked_at: string; remember?: { number: string; matter: string } };
       const clicked = { status: "clicked" as const, act: record.act, block: record.block, blocks: record.blocks ?? [], clicked_at: record.clicked_at };
-      return record.remember ? { ...clicked, remember: record.remember } : clicked;
+      const saved = (record.act === "approve" || record.act === "correct") && record.block !== null ? savedBlock(record.block, env) : {};
+      return { ...clicked, ...saved, ...(record.remember ? { remember: record.remember } : {}) };
     },
     { budgetMs: budget, pollMs: POLL_MS },
   );

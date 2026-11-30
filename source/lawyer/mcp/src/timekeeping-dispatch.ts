@@ -4,7 +4,7 @@
 // Kept apart from dispatch.ts so the `timekeeping` bundle holds only the modules these tools use.
 import type { BulkApplyExpect } from "./kv/backend.js";
 import { buildTimekeepingToolDefinitions } from "./schema-gen.js";
-import { defineTool, dispatchFrom, type ToolReply } from "./tool-list.js";
+import { defineTool, dispatchFrom, jsonText, type ToolReply } from "./tool-list.js";
 import {
   timePipelineBulkApply,
   timePipelineDelete,
@@ -69,13 +69,17 @@ const tools = [
   defineTool<{ date: string; token: string; blocks: unknown[] }>("time_review__stage_day", (args) =>
     timeReviewStageDay(args.date, args.token, args.blocks)
   ),
-  defineTool<{ date: string; format?: string; screens_dir?: string }>("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format, args.screens_dir)),
+  defineTool<{ date?: string; format?: string; screens_dir?: string; block?: string }>("time_review__read_day", (args) =>
+    timeReviewReadDay(args.date, {}, args.format, args.screens_dir, args.block)
+  ),
   defineTool<{ screens_dir?: string; write_back?: boolean }>("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, undefined, args.write_back)),
   defineTool<Record<string, never>>("time_review__wait_click", () => waitClick()),
   defineTool<{ block: string; status: string; message?: string; entry?: unknown }>("time_review__record_timecamp", (args) =>
     timeReviewRecordTimecamp(args.block, args.status, args.message, {}, args.entry)
   ),
-  defineTool<{ date: string; entries: unknown[] }>("time_review__compare_day", (args) => timeReviewCompareDay(args.date, args.entries)),
+  defineTool<{ date: string; entries?: unknown[]; entries_file?: string }>("time_review__compare_day", (args) =>
+    timeReviewCompareDay(args.date, args.entries, {}, args.entries_file)
+  ),
   defineTool<{ date: string; blocks: unknown[] }>("time_review__recheck_day", (args) => timeReviewRecheckDay(args.date, args.blocks)),
   defineTool<{ block: string; matter: string; description: string }>("time_review__redraft", (args) => {
     const saved = redraftBlock(args.block, args.matter, args.description);
@@ -87,7 +91,18 @@ const tools = [
   defineTool<{ blocks: string[]; invoice: string }>("time_review__mark_issued", (args) => markIssued(args.blocks, args.invoice)),
 ];
 
-const server = dispatchFrom(buildTimekeepingToolDefinitions, tools);
+/** A tool's reply text. time_review__read_day in lines form goes out as one line of JSON holding
+ * everything but the lines, then each line of the day as it is, one to a line: JSON would quote and
+ * escape every line, and indent it. */
+export function replyText(name: string, result: unknown): string {
+  const lines = name === "time_review__read_day" ? (result as { evidence?: { lines?: unknown } | null }).evidence?.lines : undefined;
+  if (!Array.isArray(lines)) return jsonText(name, result);
+  const { evidence, ...rest } = result as { evidence: { lines: string[] } };
+  const { lines: _lines, ...head } = evidence;
+  return [JSON.stringify({ ...rest, evidence: head }), ...lines].join("\n");
+}
+
+const server = dispatchFrom(buildTimekeepingToolDefinitions, tools, replyText);
 
 export function dispatchTimekeepingTool(name: string, rawArgs: unknown): Promise<ToolReply> {
   return server.dispatch(undefined, name, rawArgs);
