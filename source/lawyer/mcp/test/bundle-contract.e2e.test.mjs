@@ -297,8 +297,13 @@ test("the dist-only bundle's submission query tool runs against an empty per-mat
           arguments: { db_path: dbPath, sql: "SELECT 1 AS ok" },
         });
         assert.notEqual(result.isError, true, JSON.stringify(result));
-        const parsed = JSON.parse(result.content[0].text);
-        assert.deepEqual(parsed.rows, [{ ok: 1 }]);
+        // A row query replies with one JSON line holding everything but the rows,
+        // then one JSON object per row (replyText in src/dispatch.ts).
+        const [headLine, ...rowLines] = result.content[0].text.split("\n");
+        const head = JSON.parse(headLine);
+        assert.equal(typeof head, "object");
+        assert.ok(head !== null && !Array.isArray(head), headLine);
+        assert.deepEqual(rowLines.map((line) => JSON.parse(line)), [{ ok: 1 }]);
       },
     );
   } finally {
