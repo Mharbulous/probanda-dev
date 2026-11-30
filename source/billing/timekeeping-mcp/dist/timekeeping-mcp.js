@@ -1,4 +1,4 @@
-// build-stamp: 368a919a7937
+// build-stamp: e5183059db00
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15511,10 +15511,11 @@ function timePipelineToolDefinitions() {
     },
     {
       name: timePipelinePrefixed("list"),
-      description: "List every (key, value) pair in one namespace of the time-pipeline key-value store whose key starts with `prefix`, sorted by key, each row with the sha256 a time_pipeline__set names as expect_sha256. Omit `prefix` (or pass an empty string) to list the whole namespace. Only the /time-pipeline-data skill may call this tool.",
+      description: "List every (key, value) pair in one namespace of the time-pipeline key-value store whose key starts with `prefix`, sorted by key, each row with the sha256 a time_pipeline__set names as expect_sha256. Omit `prefix` (or pass an empty string) to list the whole namespace. Pass keys_only true to get { keys: [...] }, the sorted keys without values or hashes. Only the /time-pipeline-data skill may call this tool.",
       inputSchema: objectSchema([
         { name: "namespace", type: "str" },
-        { name: "prefix", type: "str" }
+        { name: "prefix", type: "str" },
+        { name: "keys_only", type: "bool" }
       ], ["namespace"]),
       annotations: { readOnlyHint: true, openWorldHint: false }
     },
@@ -18403,7 +18404,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "368a919a7937";
+var BUILD_STAMP = false ? null : "e5183059db00";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19626,7 +19627,10 @@ var tools = [
     "time_pipeline__set",
     (args) => timePipelineSet(args.namespace, args.key, args.value, { expect_sha256: args.expect_sha256, expect_absent: args.expect_absent })
   ),
-  defineTool("time_pipeline__list", (args) => timePipelineList(args.namespace, args.prefix)),
+  defineTool("time_pipeline__list", (args) => {
+    const listed = timePipelineList(args.namespace, args.prefix);
+    return args.keys_only ? { keys: listed.items.map((item) => item.key) } : listed;
+  }),
   defineTool(
     "time_pipeline__delete",
     (args) => timePipelineDelete(args.namespace, args.key, process.env, args.expect_sha256)

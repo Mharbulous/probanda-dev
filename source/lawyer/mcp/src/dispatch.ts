@@ -412,7 +412,17 @@ export const dataTools: Tool<DispatchContext>[] = [
   ...keyRequestTools,
 ];
 
-function replyText(name: string, result: unknown): string {
+const ROW_QUERIES = new Set(["matter_data__query", "timecamping_data__query", "drafting_data__query"]);
+
+/** A tool's reply text. A row query goes out as one compact JSON line holding everything but the
+ * rows, then each row as one compact JSON object per line, keys and values as they are: indented
+ * JSON repeats every key on its own line for every row. A reply too large for the context is saved
+ * to a file, which one row per line keeps readable in pages. */
+export function replyText(name: string, result: unknown): string {
+  if (ROW_QUERIES.has(name)) {
+    const { rows, ...head } = result as { rows: unknown[] };
+    return [JSON.stringify(head), ...rows.map((row) => JSON.stringify(row))].join("\n");
+  }
   if (!name.startsWith("rules__")) return jsonText(name, result);
   // The rules tools answer in XML for the model to read (rules-DAG spec §4.4), not JSON-encoded.
   if (typeof result !== "string") throw new DataServerError(`${name} returned a ${typeof result}, not its XML`, "internal_error");

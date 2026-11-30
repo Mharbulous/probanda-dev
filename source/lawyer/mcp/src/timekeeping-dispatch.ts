@@ -39,7 +39,10 @@ const tools = [
     "time_pipeline__set",
     (args) => timePipelineSet(args.namespace, args.key, args.value, { expect_sha256: args.expect_sha256, expect_absent: args.expect_absent })
   ),
-  defineTool<{ namespace: string; prefix?: string }>("time_pipeline__list", (args) => timePipelineList(args.namespace, args.prefix)),
+  defineTool<{ namespace: string; prefix?: string; keys_only?: boolean }>("time_pipeline__list", (args) => {
+    const listed = timePipelineList(args.namespace, args.prefix);
+    return args.keys_only ? { keys: listed.items.map((item) => item.key) } : listed;
+  }),
   defineTool<{ namespace: string; key: string; expect_sha256?: string }>("time_pipeline__delete", (args) =>
     timePipelineDelete(args.namespace, args.key, process.env, args.expect_sha256)
   ),

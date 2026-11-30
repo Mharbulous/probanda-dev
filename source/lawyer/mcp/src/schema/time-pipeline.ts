@@ -37,10 +37,11 @@ export function timePipelineToolDefinitions(): ToolDefinition[] {
     {
       name: timePipelinePrefixed("list"),
       description:
-        "List every (key, value) pair in one namespace of the time-pipeline key-value store whose key starts with `prefix`, sorted by key, each row with the sha256 a time_pipeline__set names as expect_sha256. Omit `prefix` (or pass an empty string) to list the whole namespace. Only the /time-pipeline-data skill may call this tool.",
+        "List every (key, value) pair in one namespace of the time-pipeline key-value store whose key starts with `prefix`, sorted by key, each row with the sha256 a time_pipeline__set names as expect_sha256. Omit `prefix` (or pass an empty string) to list the whole namespace. Pass keys_only true to get { keys: [...] }, the sorted keys without values or hashes. Only the /time-pipeline-data skill may call this tool.",
       inputSchema: objectSchema([
         { name: "namespace", type: "str" },
         { name: "prefix", type: "str" },
+        { name: "keys_only", type: "bool" },
       ], ["namespace"]),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

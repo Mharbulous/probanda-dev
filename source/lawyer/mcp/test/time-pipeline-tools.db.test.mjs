@@ -631,3 +631,16 @@ test("bulk_apply in bill and item already names what it read: a call with neithe
     assert.throws(() => timePipelineBulkApply(namespace, jsonl(t, [{ op: "set", key: "x:1", value: "v" }]), {}, f.env), /preview or expect/);
   }
 });
+
+test("time_pipeline__list with keys_only returns the sorted keys alone; without it the result is unchanged", async (t) => {
+  const f = fixture(t);
+  const saved = { ...process.env };
+  Object.assign(process.env, f.env);
+  t.after(() => { for (const k of Object.keys(f.env)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } });
+  timePipelineSet("timesort", "day:2", "b", f.env);
+  timePipelineSet("timesort", "day:1", "a", f.env);
+  timePipelineSet("timesort", "other:1", "c", f.env);
+  assert.deepEqual(await callTimekeepingTool("time_pipeline__list", { namespace: "timesort", prefix: "day:", keys_only: true }), { keys: ["day:1", "day:2"] });
+  assert.deepEqual(await callTimekeepingTool("time_pipeline__list", { namespace: "timesort", prefix: "day:" }), listWithHash("timesort", "day:", f.env));
+  assert.deepEqual(await callTimekeepingTool("time_pipeline__list", { namespace: "timesort", prefix: "day:", keys_only: false }), listWithHash("timesort", "day:", f.env));
+});

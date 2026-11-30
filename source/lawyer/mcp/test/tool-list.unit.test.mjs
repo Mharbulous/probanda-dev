@@ -106,6 +106,19 @@ test("dispatch.ts: every tool pairs with its definition", async () => {
   }
 });
 
+test("dispatch.ts: a row query replies with its other fields on one line, then one row per line, keys and values as they are", async () => {
+  const { replyText } = await import("../build/dispatch.js");
+  const rows = [{ id: 1, name: "a\nb", note: null }, { id: 2, name: "c", note: { x: [1] } }];
+  for (const name of ["matter_data__query", "timecamping_data__query", "drafting_data__query"]) {
+    const lines = replyText(name, { rows, warning: null }).split("\n");
+    assert.deepEqual(lines, ['{"warning":null}', JSON.stringify(rows[0]), JSON.stringify(rows[1])], name);
+    assert.deepEqual(lines.slice(1).map((line) => JSON.parse(line)), rows, name);
+    assert.equal(replyText(name, { rows: [] }), "{}", name);
+  }
+  // Every other tool keeps indented JSON.
+  assert.equal(replyText("matter_data__execute", { rows }), JSON.stringify({ rows }, null, 2));
+});
+
 test("dispatch.ts: render refuses a filing's fields on a proceeding, and needs filing_id or proceeding_id", async () => {
   const { callTool } = await import("../build/dispatch.js");
   await assert.rejects(
