@@ -1,4 +1,4 @@
-// build-stamp: 2e527e9cde56
+// build-stamp: 816062daf3da
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -3644,49 +3644,49 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative, options, skipNormalization) {
+    function resolveComponent(base, relative2, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize(base, options), options);
-        relative = parse3(serialize(relative, options), options);
+        relative2 = parse3(serialize(relative2, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative.scheme) {
-        target.scheme = relative.scheme;
-        target.userinfo = relative.userinfo;
-        target.host = relative.host;
-        target.port = relative.port;
-        target.path = removeDotSegments(relative.path || "");
-        target.query = relative.query;
+      if (!options.tolerant && relative2.scheme) {
+        target.scheme = relative2.scheme;
+        target.userinfo = relative2.userinfo;
+        target.host = relative2.host;
+        target.port = relative2.port;
+        target.path = removeDotSegments(relative2.path || "");
+        target.query = relative2.query;
       } else {
-        if (relative.userinfo !== void 0 || relative.host !== void 0 || relative.port !== void 0) {
-          target.userinfo = relative.userinfo;
-          target.host = relative.host;
-          target.port = relative.port;
-          target.path = removeDotSegments(relative.path || "");
-          target.query = relative.query;
+        if (relative2.userinfo !== void 0 || relative2.host !== void 0 || relative2.port !== void 0) {
+          target.userinfo = relative2.userinfo;
+          target.host = relative2.host;
+          target.port = relative2.port;
+          target.path = removeDotSegments(relative2.path || "");
+          target.query = relative2.query;
         } else {
-          if (!relative.path) {
+          if (!relative2.path) {
             target.path = base.path;
-            if (relative.query !== void 0) {
-              target.query = relative.query;
+            if (relative2.query !== void 0) {
+              target.query = relative2.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative.path[0] === "/") {
-              target.path = removeDotSegments(relative.path);
+            if (relative2.path[0] === "/") {
+              target.path = removeDotSegments(relative2.path);
             } else {
               if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) {
-                target.path = "/" + relative.path;
+                target.path = "/" + relative2.path;
               } else if (!base.path) {
-                target.path = relative.path;
+                target.path = relative2.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative2.path;
               }
               target.path = removeDotSegments(target.path);
             }
-            target.query = relative.query;
+            target.query = relative2.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3694,7 +3694,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative.fragment;
+      target.fragment = relative2.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -15527,6 +15527,20 @@ function fileOpsToolDefinitions() {
       annotations: { destructiveHint: false, openWorldHint: false }
     },
     {
+      name: "file_ops__move_to_imports",
+      description: "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string" },
+          file_name: { type: "string" }
+        },
+        required: ["source"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: false, openWorldHint: false }
+    },
+    {
       name: "file_ops__comment_pdf",
       description: "Add sticky-note comments to one PDF in a client matter, for matter-data's supersede-draft: one note per entry of `comments`, on its `page` (from 1), stacked down from the page's top-left. `matter_root` and `path` are absolute host paths; `path` must be under `matter_root` and outside probanda.json, TRASH, 0. CASE DATA and any privileged/disclosed tree. `expect_sha256` is the SHA-256 the matter's records hold for the file: when the file no longer has it, nothing is written. The notes are an incremental save, so the original bytes are kept unchanged and the new objects appended; the file is replaced in one rename. Refuses with an error `code`, touching nothing: `invalid_path`, `not_found`, `path_out_of_scope`, `protected`, `not_pdf`, `password_protected`, `hash_mismatch`, `bad_pages`, `save_failed`. Returns {path, old_sha256, new_sha256, comments}: the file's bytes changed, so re-point every stored record of `old_sha256` at this path to `new_sha256` at once.",
       inputSchema: {
@@ -17974,14 +17988,95 @@ function fileOpsMoveFromDownloads(matterRoot, sourceFilename, destination, env =
   return result;
 }
 
+// src/file_ops/move-to-imports.ts
+import { closeSync as closeSync4, lstatSync as lstatSync4, mkdirSync as mkdirSync6, openSync as openSync4, realpathSync as realpathSync8, renameSync as renameSync5, statSync as statSync9, unlinkSync as unlinkSync5 } from "node:fs";
+import { basename as basename3, dirname as dirname3, isAbsolute as isAbsolute2, join as join6, relative, sep } from "node:path";
+var IMPORTS_FOLDER = "_imports";
+var PROTECTED_SEGMENT = /^(privileged|disclosed|trash)$/i;
+function fileOpsMoveToImports(source, fileName, env = process.env) {
+  if (typeof source !== "string" || !isAbsolute2(source)) throw new DataServerError(`source must be an absolute host path: ${source}`, "invalid_path");
+  let root;
+  try {
+    root = realpathSync8.native(env.COCLERK_CASE_DATA_ROOT || resolveCaseDataRoot(env));
+  } catch (err) {
+    throw new DataServerError(`the case data root could not be found: ${err.message}`, "no_case_data_root");
+  }
+  let src;
+  try {
+    src = join6(realpathSync8.native(dirname3(source)), basename3(source));
+    if (!lstatSync4(src).isFile()) throw new DataServerError(`source is not a file: ${source}`, "not_a_file");
+  } catch (err) {
+    if (err instanceof DataServerError) throw err;
+    throw new DataServerError(`source does not exist: ${source}`, "not_found");
+  }
+  const segments = src.split(/[\\/]+/);
+  if (segments.some((segment) => PROTECTED_SEGMENT.test(segment)) || /^probanda\.json$/i.test(basename3(src))) {
+    throw new DataServerError(`source is protected (TRASH, a privileged or disclosed tree, or the matter pointer): ${src}`, "protected");
+  }
+  const inRoot = relative(root, src);
+  const underRoot = !inRoot.startsWith("..") && !isAbsolute2(inRoot);
+  if (!underRoot && segments.some((segment) => segment.toLowerCase() === "0. case data")) {
+    throw new DataServerError(`source is in a matter's case data folder: ${src}`, "protected");
+  }
+  if (underRoot) {
+    const first = inRoot.split(sep)[0].toLowerCase();
+    if (first === IMPORTS_FOLDER) throw new DataServerError(`source is already in ${IMPORTS_FOLDER}: ${src}`, "invalid_argument");
+    if (first !== "" && first.startsWith("_")) throw new DataServerError(`source is in one of Probanda's own folders: ${src}`, "protected");
+  }
+  const name = fileName ?? basename3(src);
+  if (typeof name !== "string" || name !== basename3(name) || /[\\/]/.test(name)) {
+    throw new DataServerError(`file_name must be a bare file name: ${name}`, "invalid_filename");
+  }
+  const problem = bareNameProblem(name);
+  if (problem) throw new DataServerError(`file name ${JSON.stringify(name)} ${problem}`, "invalid_filename");
+  const folder = join6(root, IMPORTS_FOLDER);
+  const dest = join6(folder, name);
+  const exists3 = (path) => {
+    try {
+      lstatSync4(path);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const createFolder = !exists3(folder);
+  if (!createFolder && !statSync9(folder).isDirectory()) throw new DataServerError(`${folder} is not a folder`, "invalid_argument");
+  if (exists3(dest)) throw new DataServerError(`destination already exists; nothing is overwritten: ${dest}`, "dest_exists");
+  if (statSync9(src).dev !== statSync9(createFolder ? root : folder).dev) {
+    throw new DataServerError(`cannot move across devices; nothing was moved: ${src} -> ${dest}`, "cross_device");
+  }
+  if (createFolder) mkdirSync6(folder);
+  try {
+    closeSync4(openSync4(dest, "wx"));
+  } catch (err) {
+    if (err.code === "EEXIST") throw new DataServerError(`destination already exists; nothing is overwritten: ${dest}`, "dest_exists");
+    throw err;
+  }
+  try {
+    renameSync5(src, dest);
+  } catch (err) {
+    try {
+      unlinkSync5(dest);
+    } catch (cleanup) {
+      throw new DataServerError(
+        `the move failed (${err.message}) and its empty placeholder could not be removed (${cleanup.message}): ${dest}`,
+        "placeholder_left"
+      );
+    }
+    if (err.code === "EXDEV") throw new DataServerError(`cannot move across devices; nothing was moved: ${src} -> ${dest}`, "cross_device");
+    throw err;
+  }
+  return { moved_from: src, moved_to: realpathSync8.native(dest), created_folder: createFolder };
+}
+
 // src/file_ops/comment-pdf.ts
 import { createHash as createHash3 } from "node:crypto";
-import { existsSync as existsSync10, realpathSync as realpathSync8, renameSync as renameSync5, unlinkSync as unlinkSync5, writeFileSync as writeFileSync4 } from "node:fs";
+import { existsSync as existsSync10, realpathSync as realpathSync9, renameSync as renameSync6, unlinkSync as unlinkSync6, writeFileSync as writeFileSync4 } from "node:fs";
 import { win32 as pathWin3211 } from "node:path";
 
 // src/files/extract/page-images.ts
-import { existsSync as existsSync9, mkdirSync as mkdirSync6, mkdtempSync, readFileSync as readFileSync6, statSync as statSync9, writeFileSync as writeFileSync3 } from "node:fs";
-import { extname, isAbsolute as isAbsolute2, join as join6 } from "node:path";
+import { existsSync as existsSync9, mkdirSync as mkdirSync7, mkdtempSync, readFileSync as readFileSync6, statSync as statSync10, writeFileSync as writeFileSync3 } from "node:fs";
+import { extname, isAbsolute as isAbsolute3, join as join7 } from "node:path";
 
 // node_modules/@embedpdf/pdfium/dist/index.js
 var createPdfium = (() => {
@@ -18008,11 +18103,11 @@ var createPdfium = (() => {
     var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIRONMENT_IS_WORKER;
     if (ENVIRONMENT_IS_NODE) {
       const { createRequire } = await import("module");
-      let dirname5 = import.meta.url;
-      if (dirname5.startsWith("data:")) {
-        dirname5 = "/";
+      let dirname6 = import.meta.url;
+      if (dirname6.startsWith("data:")) {
+        dirname6 = "/";
       }
-      var require2 = createRequire(dirname5);
+      var require2 = createRequire(dirname6);
     }
     var moduleOverrides = Object.assign({}, Module);
     var thisProgram = "./this.program";
@@ -18662,15 +18757,15 @@ var createPdfium = (() => {
         return parts;
       },
       normalize: (path) => {
-        var isAbsolute3 = PATH.isAbs(path), trailingSlash = path.substr(-1) === "/";
-        path = PATH.normalizeArray(path.split("/").filter((p) => !!p), !isAbsolute3).join("/");
-        if (!path && !isAbsolute3) {
+        var isAbsolute4 = PATH.isAbs(path), trailingSlash = path.substr(-1) === "/";
+        path = PATH.normalizeArray(path.split("/").filter((p) => !!p), !isAbsolute4).join("/");
+        if (!path && !isAbsolute4) {
           path = ".";
         }
         if (path && trailingSlash) {
           path += "/";
         }
-        return (isAbsolute3 ? "/" : "") + path;
+        return (isAbsolute4 ? "/" : "") + path;
       },
       dirname: (path) => {
         var result = PATH.splitPath(path), root = result[0], dir = result[1];
@@ -20083,12 +20178,12 @@ var createPdfium = (() => {
           throw new FS.ErrnoError(75);
         }
         var old_node = FS.lookupNode(old_dir, old_name);
-        var relative = PATH_FS.relative(old_path, new_dirname);
-        if (relative.charAt(0) !== ".") {
+        var relative2 = PATH_FS.relative(old_path, new_dirname);
+        if (relative2.charAt(0) !== ".") {
           throw new FS.ErrnoError(28);
         }
-        relative = PATH_FS.relative(new_path, old_dirname);
-        if (relative.charAt(0) !== ".") {
+        relative2 = PATH_FS.relative(new_path, old_dirname);
+        if (relative2.charAt(0) !== ".") {
           throw new FS.ErrnoError(55);
         }
         var new_node;
@@ -23655,8 +23750,8 @@ function malloc(lib, bytes, code = "renderer_unavailable") {
   return ptr;
 }
 async function withPdf(path, wasm, work) {
-  if (!isAbsolute2(path)) throw new ValidationError(`path must be absolute: ${path}`);
-  if (!existsSync9(path) || !statSync9(path).isFile()) throw new DataServerError(`no file at ${path}`, "not_found");
+  if (!isAbsolute3(path)) throw new ValidationError(`path must be absolute: ${path}`);
+  if (!existsSync9(path) || !statSync10(path).isFile()) throw new DataServerError(`no file at ${path}`, "not_found");
   if (extname(path).toLowerCase() !== ".pdf") throw new DataServerError(`not a .pdf: ${path}`, "not_pdf");
   const data = readFileSync6(path);
   const pending = loadPdfium(wasm);
@@ -23722,7 +23817,7 @@ async function fileOpsCommentPdf(matterRoot, path, expectSha256, comments, wasm 
     }
   }
   if (!existsSync10(path)) throw new DataServerError(`no file at ${path}`, "not_found");
-  const file3 = realpathSync8.native(path);
+  const file3 = realpathSync9.native(path);
   relativeInside(root, file3, "path");
   if (zoneProblem("move-from", file3, root)) {
     throw new DataServerError(`path is protected (the matter pointer, TRASH, 0. CASE DATA, or a privileged/disclosed tree): ${file3}`, "protected");
@@ -23746,9 +23841,9 @@ async function fileOpsCommentPdf(matterRoot, path, expectSha256, comments, wasm 
   const temp = pathWin3211.join(pathWin3211.dirname(file3), `.${pathWin3211.basename(file3)}.comment-tmp`);
   writeFileSync4(temp, bytes, { flag: "wx" });
   try {
-    renameSync5(temp, file3);
+    renameSync6(temp, file3);
   } catch (err) {
-    unlinkSync5(temp);
+    unlinkSync6(temp);
     throw err;
   }
   return { path: file3, old_sha256: expectSha256, new_sha256: sha256(bytes), comments: comments.length };
@@ -23875,7 +23970,7 @@ function orderProblem(matter, runId, rows) {
 
 // src/housekeeping/reconcile.ts
 import { createHash as createHash4 } from "node:crypto";
-import { createReadStream, lstatSync as lstatSync4, realpathSync as realpathSync9 } from "node:fs";
+import { createReadStream, lstatSync as lstatSync5, realpathSync as realpathSync10 } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { win32 as pathWin3213 } from "node:path";
 async function reconcile(matterRoot, runId, env = process.env) {
@@ -23917,7 +24012,7 @@ async function moveRow(proposal2, res) {
   const old = await hashAt(res.old_path);
   const dest = await hashAt(newPath);
   if (old.kind !== "absent" && dest.kind !== "absent" && sameFile(res.old_path, newPath)) {
-    const onDisk = pathWin3213.basename(realpathSync9.native(res.old_path));
+    const onDisk = pathWin3213.basename(realpathSync10.native(res.old_path));
     if (!holds(old, approved)) return row(res, "changed", "journal_failed", "changed since approval");
     return onDisk === pathWin3213.basename(newPath) ? row(res, "moved", "post_move_steps") : notMoved(res);
   }
@@ -23965,7 +24060,7 @@ function holds(at, sha2562) {
 }
 async function hashAt(path) {
   try {
-    if (!lstatSync4(path).isFile()) return { kind: "not_a_file" };
+    if (!lstatSync5(path).isFile()) return { kind: "not_a_file" };
   } catch {
     return { kind: "absent" };
   }
@@ -24358,9 +24453,9 @@ function folderTree(root, rel) {
 }
 
 // src/pages/preview-file.ts
-import { mkdirSync as mkdirSync7, writeFileSync as writeFileSync5 } from "node:fs";
+import { mkdirSync as mkdirSync8, writeFileSync as writeFileSync5 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { join as join7 } from "node:path";
+import { join as join8 } from "node:path";
 
 // src/compose-template.ts
 var INCLUDE = /@@include\(([^)]*)\)@@/g;
@@ -24385,7 +24480,7 @@ function composeTemplate(entry, files) {
 // src/pages/preview-file.ts
 var FIXTURE_PREVIEW_FOLDER = "Probanda fixture previews";
 function fixturePreviewDir() {
-  return join7(tmpdir3(), FIXTURE_PREVIEW_FOLDER);
+  return join8(tmpdir3(), FIXTURE_PREVIEW_FOLDER);
 }
 var FIXTURE_PREVIEW_MARKER = "<!-- probanda-fixture-preview -->";
 function composeWithOverrides(set, overrides = {}) {
@@ -24398,11 +24493,11 @@ function composeWithOverrides(set, overrides = {}) {
   return composeTemplate(set.entry, { ...set.files, ...overrides });
 }
 function writePreview(dir, base, html2, fixture) {
-  mkdirSync7(dir, { recursive: true });
+  mkdirSync8(dir, { recursive: true });
   const text2 = fixture ? `${html2}${html2.endsWith("\n") ? "" : "\n"}${FIXTURE_PREVIEW_MARKER}
 ` : html2;
   for (let n = 1; ; n++) {
-    const path = join7(dir, `${base} preview ${n}.html`);
+    const path = join8(dir, `${base} preview ${n}.html`);
     try {
       writeFileSync5(path, text2, { flag: "wx" });
       return path;
@@ -24714,41 +24809,41 @@ function housekeepingPreview(args) {
 
 // src/housekeeping/server.ts
 import { randomBytes as randomBytes4 } from "node:crypto";
-import { existsSync as existsSync15, realpathSync as realpathSync10, statSync as statSync11 } from "node:fs";
+import { existsSync as existsSync15, realpathSync as realpathSync11, statSync as statSync12 } from "node:fs";
 import { win32 as pathWin3216 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "2e527e9cde56";
+var BUILD_STAMP = false ? null : "816062daf3da";
 
 // src/local-page/durable.ts
-import { closeSync as closeSync4, fsyncSync as fsyncSync2, openSync as openSync4, writeSync as writeSync2 } from "node:fs";
+import { closeSync as closeSync5, fsyncSync as fsyncSync2, openSync as openSync5, writeSync as writeSync2 } from "node:fs";
 function writeNewDurably(path, text2) {
-  const fd = openSync4(path, "wx");
+  const fd = openSync5(path, "wx");
   try {
     writeSync2(fd, text2);
     fsyncSync2(fd);
   } finally {
-    closeSync4(fd);
+    closeSync5(fd);
   }
 }
 
 // src/local-page/links.ts
-import { mkdirSync as mkdirSync9, readdirSync as readdirSync12, readFileSync as readFileSync9, renameSync as renameSync6, statSync as statSync10, unlinkSync as unlinkSync7, writeFileSync as writeFileSync7 } from "node:fs";
-import { dirname as dirname4, join as join9 } from "node:path";
+import { mkdirSync as mkdirSync10, readdirSync as readdirSync12, readFileSync as readFileSync9, renameSync as renameSync7, statSync as statSync11, unlinkSync as unlinkSync8, writeFileSync as writeFileSync7 } from "node:fs";
+import { dirname as dirname5, join as join10 } from "node:path";
 
 // src/local-page/token.ts
 import { createHmac, randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
-import { existsSync as existsSync13, linkSync as linkSync2, mkdirSync as mkdirSync8, readFileSync as readFileSync8, unlinkSync as unlinkSync6, writeFileSync as writeFileSync6 } from "node:fs";
-import { dirname as dirname3, join as join8 } from "node:path";
+import { existsSync as existsSync13, linkSync as linkSync2, mkdirSync as mkdirSync9, readFileSync as readFileSync8, unlinkSync as unlinkSync7, writeFileSync as writeFileSync6 } from "node:fs";
+import { dirname as dirname4, join as join9 } from "node:path";
 var SECRET_FILE = "page-api.secret";
 var SECRET_BYTES = 32;
 function secretPath(env) {
-  return join8(dirname3(configPath(env)), SECRET_FILE);
+  return join9(dirname4(configPath(env)), SECRET_FILE);
 }
 function deviceSecret(env) {
   const path = secretPath(env);
   if (!existsSync13(path)) {
-    mkdirSync8(dirname3(path), { recursive: true });
+    mkdirSync9(dirname4(path), { recursive: true });
     const temp = `${path}.${process.pid}.${randomBytes3(6).toString("hex")}.tmp`;
     writeFileSync6(temp, randomBytes3(SECRET_BYTES), { flag: "wx" });
     try {
@@ -24756,7 +24851,7 @@ function deviceSecret(env) {
     } catch (err) {
       if (err.code !== "EEXIST") throw err;
     } finally {
-      unlinkSync6(temp);
+      unlinkSync7(temp);
     }
   }
   const secret = readFileSync8(path);
@@ -24777,7 +24872,7 @@ var LINKS_DIR = "page-links";
 var ID_RE = /^[A-Za-z0-9_-]{32}$/;
 var MAX_AGE_MS = 30 * 24 * 3600 * 1e3;
 function linksDir(env) {
-  return join9(dirname4(configPath(env)), LINKS_DIR);
+  return join10(dirname5(configPath(env)), LINKS_DIR);
 }
 function linkId(kind, target, env) {
   return deviceHmac(`link
@@ -24787,12 +24882,12 @@ ${target}`, env).subarray(0, 24).toString("base64url");
 function deviceLink(kind, target, env) {
   const id = linkId(kind, target, env);
   const dir = linksDir(env);
-  mkdirSync9(dir, { recursive: true });
+  mkdirSync10(dir, { recursive: true });
   const record2 = { kind, target, created_at: (/* @__PURE__ */ new Date()).toISOString() };
-  const path = join9(dir, `${id}.json`);
+  const path = join10(dir, `${id}.json`);
   const temp = `${path}.${process.pid}.tmp`;
   writeFileSync7(temp, JSON.stringify(record2));
-  renameSync6(temp, path);
+  renameSync7(temp, path);
   return id;
 }
 function readRecord(path) {
@@ -24805,14 +24900,14 @@ function readRecord(path) {
 }
 function resolveLink(kind, id, env) {
   if (!ID_RE.test(id)) return null;
-  const record2 = readRecord(join9(linksDir(env), `${id}.json`));
+  const record2 = readRecord(join10(linksDir(env), `${id}.json`));
   if (!record2 || record2.kind !== kind) return null;
   return sameText(id, linkId(kind, record2.target, env)) ? record2.target : null;
 }
 function recordPaths(env) {
   const dir = linksDir(env);
   try {
-    return readdirSync12(dir).filter((name) => name.endsWith(".json")).map((name) => join9(dir, name));
+    return readdirSync12(dir).filter((name) => name.endsWith(".json")).map((name) => join10(dir, name));
   } catch (err) {
     if (err.code === "ENOENT") return [];
     throw err;
@@ -24820,7 +24915,7 @@ function recordPaths(env) {
 }
 function remove(path) {
   try {
-    unlinkSync7(path);
+    unlinkSync8(path);
   } catch (err) {
     if (err.code !== "ENOENT") throw err;
   }
@@ -24835,7 +24930,7 @@ function sweepLinks(env, now = Date.now()) {
   for (const path of recordPaths(env)) {
     let written;
     try {
-      written = statSync10(path).mtimeMs;
+      written = statSync11(path).mtimeMs;
     } catch {
       continue;
     }
@@ -25232,8 +25327,8 @@ function file2(grant, rowId, res) {
   if (!rel) return text(res, 404, "No such file on this page", REPLY);
   let real;
   try {
-    real = realpathSync10.native(pathWin3216.join(grant.matter.root, rel));
-    if (!statSync11(real).isFile()) throw new Error("not a file");
+    real = realpathSync11.native(pathWin3216.join(grant.matter.root, rel));
+    if (!statSync12(real).isFile()) throw new Error("not a file");
   } catch {
     return text(res, 404, "The file is no longer there", REPLY);
   }
@@ -25307,6 +25402,10 @@ var tools = [
       run_id: args.run_id,
       row_id: args.row_id
     })
+  ),
+  defineTool(
+    "file_ops__move_to_imports",
+    (args) => fileOpsMoveToImports(args.source, args.file_name)
   ),
   defineTool(
     "file_ops__comment_pdf",

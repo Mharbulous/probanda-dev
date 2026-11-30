@@ -2,7 +2,8 @@ import type { ToolDefinition } from "./shared.js";
 
 // The file-manager plugin's tools: the soft delete into a matter's TRASH folder
 // (ADR 0014), the confined move /housekeeping files approved rows with, the
-// move of a download into a matter folder, and a comment on a matter PDF.
+// move of a download into a matter folder, the filing of a practice document into
+// `_imports`, and a comment on a matter PDF.
 // Served only by the `files` server (src/file-manager-index.ts), never by the
 // lawyer plugin's `data` server, so disabling file-manager removes them.
 export function fileOpsToolDefinitions(): ToolDefinition[] {
@@ -59,6 +60,21 @@ export function fileOpsToolDefinitions(): ToolDefinition[] {
           row_id: { type: "string" },
         },
         required: ["matter_root", "source_filename", "destination"],
+        additionalProperties: false,
+      },
+      annotations: { destructiveHint: false, openWorldHint: false },
+    },
+    {
+      name: "file_ops__move_to_imports",
+      description:
+        "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string" },
+          file_name: { type: "string" },
+        },
+        required: ["source"],
         additionalProperties: false,
       },
       annotations: { destructiveHint: false, openWorldHint: false },

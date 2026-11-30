@@ -724,6 +724,21 @@ export function practiceToolDefinitions(): ToolDefinition[] {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     {
+      name: practicePrefixed("imports_scan"),
+      description: "Read only. Which files are practice documents to load into practice data, which import loads each, and which were loaded already (/ingest). Without paths it lists the files in <case data root>\\_imports\\; with paths (absolute) it checks those files, wherever they are, such as a spreadsheet found in a matter folder. Each file: {path, file_name, in_imports, sha256, loaded (the last record of this exact file being loaded, or null), headers, row_count, kind, why}. kind is client_details, trust_listing, invoice_export or phone_contacts (a contact list for the phone), each by the column layout its import saved first and then by the shape of the headers; matter_document for a file outside _imports that is not a spreadsheet or CSV; unclear when nothing fits. A kind is a proposal: the practitioner's word settles it. Returns {imports_folder, imports_folder_exists, files}.",
+      inputSchema: {
+        type: "object",
+        properties: { paths: { type: "array", items: { type: "string" } } },
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+      name: practicePrefixed("imports_record"),
+      description: "Record that a practice document was loaded, after its import finished: path (absolute) and kind (client_details, trust_listing, invoice_export or phone_contacts). Records the file's SHA-256, name, kind and time in Probanda's own record of loaded files, so imports_scan reports it as loaded and a later export, being a different file, is not. Changes no file of the practitioner's. Returns {recorded}.",
+      inputSchema: objectSchema([{ name: "path", type: "str" }, { name: "kind", type: "str" }], ["path", "kind"]),
+    },
+    {
       name: practicePrefixed("client_details_apply"),
       description: "Write the groups of a client_details_scan plan that the practitioner approved, and nothing else. groups lists each approved group as {group_id, members?, representative?}: members maps a member_id to {action: new | existing | leave_out, contact_id (the recorded contact, for existing), entity, name (corrections for new)}; a member the plan matched to a recorded contact defaults to existing, any other to new, and an uncertain member without an action refuses the whole call before any write. Leaving out the client (m1) leaves out the group. representative true gives a contact person the client_representative role on each matter instead of an affiliation to the organization. Each group is one write, checked by Probanda's Cloud: new contacts (their note names the export), details added to recorded contacts (lists are added to, nothing replaced or removed), the client role on each matter not already held (dated from the matter's opening when the sheet gave it), and affiliations. A refused group is not saved and comes back under refused with the cloud's question; other groups still write. A group already written is skipped, so a stopped run can be repeated. Returns {written, refused, already_written, left_out, remaining, remaining_count}. Plans expire after a week.",
       inputSchema: {

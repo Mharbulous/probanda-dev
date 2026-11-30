@@ -1,4 +1,4 @@
-// build-stamp: 3e08c67c9c32
+// build-stamp: a0d49376c145
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -3649,49 +3649,49 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize2(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative6, options, skipNormalization) {
+    function resolveComponent(base, relative7, options, skipNormalization) {
       const target2 = {};
       if (!skipNormalization) {
         base = parse5(serialize2(base, options), options);
-        relative6 = parse5(serialize2(relative6, options), options);
+        relative7 = parse5(serialize2(relative7, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative6.scheme) {
-        target2.scheme = relative6.scheme;
-        target2.userinfo = relative6.userinfo;
-        target2.host = relative6.host;
-        target2.port = relative6.port;
-        target2.path = removeDotSegments(relative6.path || "");
-        target2.query = relative6.query;
+      if (!options.tolerant && relative7.scheme) {
+        target2.scheme = relative7.scheme;
+        target2.userinfo = relative7.userinfo;
+        target2.host = relative7.host;
+        target2.port = relative7.port;
+        target2.path = removeDotSegments(relative7.path || "");
+        target2.query = relative7.query;
       } else {
-        if (relative6.userinfo !== void 0 || relative6.host !== void 0 || relative6.port !== void 0) {
-          target2.userinfo = relative6.userinfo;
-          target2.host = relative6.host;
-          target2.port = relative6.port;
-          target2.path = removeDotSegments(relative6.path || "");
-          target2.query = relative6.query;
+        if (relative7.userinfo !== void 0 || relative7.host !== void 0 || relative7.port !== void 0) {
+          target2.userinfo = relative7.userinfo;
+          target2.host = relative7.host;
+          target2.port = relative7.port;
+          target2.path = removeDotSegments(relative7.path || "");
+          target2.query = relative7.query;
         } else {
-          if (!relative6.path) {
+          if (!relative7.path) {
             target2.path = base.path;
-            if (relative6.query !== void 0) {
-              target2.query = relative6.query;
+            if (relative7.query !== void 0) {
+              target2.query = relative7.query;
             } else {
               target2.query = base.query;
             }
           } else {
-            if (relative6.path[0] === "/") {
-              target2.path = removeDotSegments(relative6.path);
+            if (relative7.path[0] === "/") {
+              target2.path = removeDotSegments(relative7.path);
             } else {
               if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) {
-                target2.path = "/" + relative6.path;
+                target2.path = "/" + relative7.path;
               } else if (!base.path) {
-                target2.path = relative6.path;
+                target2.path = relative7.path;
               } else {
-                target2.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative6.path;
+                target2.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative7.path;
               }
               target2.path = removeDotSegments(target2.path);
             }
-            target2.query = relative6.query;
+            target2.query = relative7.query;
           }
           target2.userinfo = base.userinfo;
           target2.host = base.host;
@@ -3699,7 +3699,7 @@ var require_fast_uri = __commonJS({
         }
         target2.scheme = base.scheme;
       }
-      target2.fragment = relative6.fragment;
+      target2.fragment = relative7.fragment;
       return target2;
     }
     function equal(uriA, uriB, options) {
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "3e08c67c9c32";
+var BUILD_STAMP = false ? null : "a0d49376c145";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -78188,6 +78188,21 @@ function practiceToolDefinitions() {
       annotations: { readOnlyHint: true, openWorldHint: false }
     },
     {
+      name: practicePrefixed("imports_scan"),
+      description: "Read only. Which files are practice documents to load into practice data, which import loads each, and which were loaded already (/ingest). Without paths it lists the files in <case data root>\\_imports\\; with paths (absolute) it checks those files, wherever they are, such as a spreadsheet found in a matter folder. Each file: {path, file_name, in_imports, sha256, loaded (the last record of this exact file being loaded, or null), headers, row_count, kind, why}. kind is client_details, trust_listing, invoice_export or phone_contacts (a contact list for the phone), each by the column layout its import saved first and then by the shape of the headers; matter_document for a file outside _imports that is not a spreadsheet or CSV; unclear when nothing fits. A kind is a proposal: the practitioner's word settles it. Returns {imports_folder, imports_folder_exists, files}.",
+      inputSchema: {
+        type: "object",
+        properties: { paths: { type: "array", items: { type: "string" } } },
+        additionalProperties: false
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false }
+    },
+    {
+      name: practicePrefixed("imports_record"),
+      description: "Record that a practice document was loaded, after its import finished: path (absolute) and kind (client_details, trust_listing, invoice_export or phone_contacts). Records the file's SHA-256, name, kind and time in Probanda's own record of loaded files, so imports_scan reports it as loaded and a later export, being a different file, is not. Changes no file of the practitioner's. Returns {recorded}.",
+      inputSchema: objectSchema([{ name: "path", type: "str" }, { name: "kind", type: "str" }], ["path", "kind"])
+    },
+    {
       name: practicePrefixed("client_details_apply"),
       description: "Write the groups of a client_details_scan plan that the practitioner approved, and nothing else. groups lists each approved group as {group_id, members?, representative?}: members maps a member_id to {action: new | existing | leave_out, contact_id (the recorded contact, for existing), entity, name (corrections for new)}; a member the plan matched to a recorded contact defaults to existing, any other to new, and an uncertain member without an action refuses the whole call before any write. Leaving out the client (m1) leaves out the group. representative true gives a contact person the client_representative role on each matter instead of an affiliation to the organization. Each group is one write, checked by Probanda's Cloud: new contacts (their note names the export), details added to recorded contacts (lists are added to, nothing replaced or removed), the client role on each matter not already held (dated from the matter's opening when the sheet gave it), and affiliations. A refused group is not saved and comes back under refused with the cloud's question; other groups still write. A group already written is skipped, so a stopped run can be repeated. Returns {written, refused, already_written, left_out, remaining, remaining_count}. Plans expire after a week.",
       inputSchema: {
@@ -80785,6 +80800,20 @@ function fileOpsToolDefinitions() {
       annotations: { destructiveHint: false, openWorldHint: false }
     },
     {
+      name: "file_ops__move_to_imports",
+      description: "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string" },
+          file_name: { type: "string" }
+        },
+        required: ["source"],
+        additionalProperties: false
+      },
+      annotations: { destructiveHint: false, openWorldHint: false }
+    },
+    {
       name: "file_ops__comment_pdf",
       description: "Add sticky-note comments to one PDF in a client matter, for matter-data's supersede-draft: one note per entry of `comments`, on its `page` (from 1), stacked down from the page's top-left. `matter_root` and `path` are absolute host paths; `path` must be under `matter_root` and outside probanda.json, TRASH, 0. CASE DATA and any privileged/disclosed tree. `expect_sha256` is the SHA-256 the matter's records hold for the file: when the file no longer has it, nothing is written. The notes are an incremental save, so the original bytes are kept unchanged and the new objects appended; the file is replaced in one rename. Refuses with an error `code`, touching nothing: `invalid_path`, `not_found`, `path_out_of_scope`, `protected`, `not_pdf`, `password_protected`, `hash_mismatch`, `bad_pages`, `save_failed`. Returns {path, old_sha256, new_sha256, comments}: the file's bytes changed, so re-point every stored record of `old_sha256` at this path to `new_sha256` at once.",
       inputSchema: {
@@ -82882,11 +82911,11 @@ import { realpathSync } from "node:fs";
 import { posix as pathPosix, win32 as pathWin32 } from "node:path";
 var WINDOWS = process.platform === "win32";
 var hostPath = WINDOWS ? pathWin32 : pathPosix;
-function hostRelative(relative6) {
-  return WINDOWS ? relative6 : relative6.split(/[\\/]+/).join("/");
+function hostRelative(relative7) {
+  return WINDOWS ? relative7 : relative7.split(/[\\/]+/).join("/");
 }
-function joinWithin(root, relative6) {
-  return hostPath.join(root, hostRelative(relative6));
+function joinWithin(root, relative7) {
+  return hostPath.join(root, hostRelative(relative7));
 }
 var PathOutOfScopeError = class extends DataServerError {
   constructor(message) {
@@ -82894,25 +82923,25 @@ var PathOutOfScopeError = class extends DataServerError {
   }
 };
 var DRIVE_PREFIX = /^[A-Za-z]:/;
-function assertRelativeSyntax(relative6, label2) {
-  if (typeof relative6 !== "string" || relative6.length === 0) {
+function assertRelativeSyntax(relative7, label2) {
+  if (typeof relative7 !== "string" || relative7.length === 0) {
     throw new PathOutOfScopeError(`${label2} must be a non-empty relative path`);
   }
-  if (relative6.includes("\0")) {
+  if (relative7.includes("\0")) {
     throw new PathOutOfScopeError(`${label2} contains a NUL byte`);
   }
-  if (DRIVE_PREFIX.test(relative6)) {
-    throw new PathOutOfScopeError(`${label2} must be relative, not a drive-qualified path: ${relative6}`);
+  if (DRIVE_PREFIX.test(relative7)) {
+    throw new PathOutOfScopeError(`${label2} must be relative, not a drive-qualified path: ${relative7}`);
   }
-  if (relative6.startsWith("\\\\") || relative6.startsWith("//")) {
-    throw new PathOutOfScopeError(`${label2} must be relative, not a UNC path: ${relative6}`);
+  if (relative7.startsWith("\\\\") || relative7.startsWith("//")) {
+    throw new PathOutOfScopeError(`${label2} must be relative, not a UNC path: ${relative7}`);
   }
-  if (relative6.startsWith("/") || relative6.startsWith("\\")) {
-    throw new PathOutOfScopeError(`${label2} must be relative, not rooted: ${relative6}`);
+  if (relative7.startsWith("/") || relative7.startsWith("\\")) {
+    throw new PathOutOfScopeError(`${label2} must be relative, not rooted: ${relative7}`);
   }
-  const segments = relative6.split(/[\\/]+/);
+  const segments = relative7.split(/[\\/]+/);
   if (segments.some((s3) => s3 === "..")) {
-    throw new PathOutOfScopeError(`${label2} must not contain a '..' segment: ${relative6}`);
+    throw new PathOutOfScopeError(`${label2} must not contain a '..' segment: ${relative7}`);
   }
 }
 function canonicalRoot(root, missingMessage2, code2 = "skills_root_missing") {
@@ -82922,19 +82951,19 @@ function canonicalRoot(root, missingMessage2, code2 = "skills_root_missing") {
     throw new DataServerError(missingMessage2, code2);
   }
 }
-function resolveWithin(canonRoot, relative6, label2, mustExist = true) {
-  const joined = joinWithin(canonRoot, relative6);
+function resolveWithin(canonRoot, relative7, label2, mustExist = true) {
+  const joined = joinWithin(canonRoot, relative7);
   let resolved;
   if (mustExist) {
     try {
       resolved = realpathSync.native(joined);
     } catch {
-      throw new DataServerError(`${label2} not found: ${relative6}`, "not_found");
+      throw new DataServerError(`${label2} not found: ${relative7}`, "not_found");
     }
   } else {
     resolved = resolveDeepestExisting(joined);
   }
-  assertContained(canonRoot, resolved, label2, relative6);
+  assertContained(canonRoot, resolved, label2, relative7);
   return resolved;
 }
 function resolveDeepestExisting(target2) {
@@ -83117,10 +83146,10 @@ function parseKnowledgePath(raw, label2, allowRoot = false) {
   }
   return { path: segments.join("/"), segments, head, skill: isSkill ? head : null, rest: segments.slice(1) };
 }
-function joinRelative(fromPath, relative6) {
+function joinRelative(fromPath, relative7) {
   const slash = fromPath.lastIndexOf("/");
   const dir = slash === -1 ? "" : fromPath.slice(0, slash);
-  return pathWin323.normalize(dir ? `${dir}\\${relative6}` : relative6).split("\\").join("/");
+  return pathWin323.normalize(dir ? `${dir}\\${relative7}` : relative7).split("\\").join("/");
 }
 var COUNTRY = /^[A-Z]{3}$/;
 var JURISDICTION = /^[A-Z]{2,3}$/;
@@ -83497,17 +83526,17 @@ function folderMatterNum(name) {
   return match ? normalizeMattNum(match[1]).replace(/[-.]+$/, "").toLowerCase() : null;
 }
 function matterDataFolders(store, matters, miss) {
-  let caseDataRoot;
+  let caseDataRoot2;
   try {
-    caseDataRoot = store.env.COCLERK_CASE_DATA_ROOT || resolveCaseDataRoot(store.env);
+    caseDataRoot2 = store.env.COCLERK_CASE_DATA_ROOT || resolveCaseDataRoot(store.env);
   } catch (err) {
     miss(null, `the case data root could not be found: ${err.message}`);
     return [];
   }
   const holding = (parent, sub) => readdirSync9(parent, { withFileTypes: true }).filter((entry4) => entry4.isDirectory() && existsSync11(join14(parent, entry4.name, sub, "main.sqlite"))).map((entry4) => ({ name: entry4.name, folder: join14(parent, entry4.name, sub) }));
-  const library = dirname8(caseDataRoot);
+  const library = dirname8(caseDataRoot2);
   const inMatter = holding(library, CASE_DATA_FOLDER);
-  const children3 = holding(caseDataRoot, "");
+  const children3 = holding(caseDataRoot2, "");
   const found2 = [];
   for (const matter of matters) {
     if (!matter.matt_num) {
@@ -85617,11 +85646,11 @@ async function config_set_accounting(args, env = process.env) {
   if (config3.accounting !== void 0 && config3.accounting !== null && !isPlainObject4(config3.accounting)) {
     throw new ValidationError(`accounting in ${path} is not an object; repair it by hand. Nothing was written.`);
   }
-  const accounting = isPlainObject4(config3.accounting) ? { ...config3.accounting } : {};
-  for (const key of given) accounting[key] = args[key];
-  config3.accounting = accounting;
+  const accounting2 = isPlainObject4(config3.accounting) ? { ...config3.accounting } : {};
+  for (const key of given) accounting2[key] = args[key];
+  config3.accounting = accounting2;
   const written = writeConfigFile(env, config3);
-  return { path: written[0], written, created, changed: given, accounting };
+  return { path: written[0], written, created, changed: given, accounting: accounting2 };
 }
 
 // src/tools/practice/practice-board.ts
@@ -90641,13 +90670,13 @@ function servedRoot(shipped) {
   rootCache.set(shipped.root, canon);
   return canon;
 }
-function resolveServed(shipped, root, relative6, label2, original) {
+function resolveServed(shipped, root, relative7, label2, original) {
   try {
-    return resolveWithin(root, relative6, label2);
+    return resolveWithin(root, relative7, label2);
   } catch (err) {
     if (shipped.shipped_from !== "install" || !(err instanceof DataServerError) || err.code !== "not_found") throw err;
     throw new DataServerError(
-      `${label2} not found: ${original} -- "${relative6.split(/[\\/]/)[0]}" is served from ${installedPluginLabel(shipped)}'s bundled skill source (${shipped.root}), which has no such file`,
+      `${label2} not found: ${original} -- "${relative7.split(/[\\/]/)[0]}" is served from ${installedPluginLabel(shipped)}'s bundled skill source (${shipped.root}), which has no such file`,
       "not_found"
     );
   }
@@ -90660,16 +90689,16 @@ function provenance3(shipped, installRoot) {
   };
 }
 var SKILLS_PREFIX = /^(?:.*[\\/])?(?:source|[.]agents|[.]claude)[\\/]+skills[\\/]+/i;
-function normalizeSkillPath(relative6) {
-  if (typeof relative6 !== "string" || relative6 === "") return relative6;
-  const stripped = relative6.replace(SKILLS_PREFIX, "");
+function normalizeSkillPath(relative7) {
+  if (typeof relative7 !== "string" || relative7 === "") return relative7;
+  const stripped = relative7.replace(SKILLS_PREFIX, "");
   return stripped === "" ? "" : pathWin3212.normalize(stripped);
 }
-function resolveReference(relative6, env, installRoot, from) {
-  const normalized2 = normalizeSkillPath(relative6);
-  if (!from || typeof relative6 !== "string" || relative6 === "") return normalized2;
-  const stripped = relative6.replace(SKILLS_PREFIX, "");
-  if (stripped !== relative6) return normalized2;
+function resolveReference(relative7, env, installRoot, from) {
+  const normalized2 = normalizeSkillPath(relative7);
+  if (!from || typeof relative7 !== "string" || relative7 === "") return normalized2;
+  const stripped = relative7.replace(SKILLS_PREFIX, "");
+  if (stripped !== relative7) return normalized2;
   const anchor = normalizeSkillPath(from).split(pathWin3212.sep).join("/");
   const slash = anchor.lastIndexOf("/");
   const bases = [.../* @__PURE__ */ new Set([slash === -1 ? "" : anchor.slice(0, slash), anchor.split("/")[0], ""])];
@@ -90701,17 +90730,17 @@ function splitBlocks(content) {
   if (current.length) blocks3.push(current.join("\n"));
   return blocks3;
 }
-function skillSourceRead(relative6, env, from, match, installRoot) {
+function skillSourceRead(relative7, env, from, match, installRoot) {
   const e3 = env || process.env;
-  const normalizedInput = resolveReference(relative6, e3, installRoot, from);
+  const normalizedInput = resolveReference(relative7, e3, installRoot, from);
   assertRelativeSyntax(normalizedInput, "path");
   const shipped = resolveShippedRoot(normalizedInput, e3, { installRoot });
   const root = servedRoot(shipped);
-  const resolved = resolveServed(shipped, root, normalizedInput, "path", relative6);
+  const resolved = resolveServed(shipped, root, normalizedInput, "path", relative7);
   const stats = statSync11(resolved);
   if (stats.isDirectory()) {
     throw new DataServerError(
-      `path is a directory, not a file: ${relative6} (use skill_source__list)`,
+      `path is a directory, not a file: ${relative7} (use skill_source__list)`,
       "not_found"
     );
   }
@@ -91344,8 +91373,8 @@ function sourceRecordsOf(file, readInTree) {
   const front = readFrontMatter(file.content, file.path);
   const records = [];
   if (front && front.page_url !== void 0) records.push(toSourceRecord(file.path, front));
-  for (const relative6 of sourcesListOf(front, file.path)) {
-    const record2 = readInTree(file.dir ? `${file.dir}/${relative6}` : relative6);
+  for (const relative7 of sourcesListOf(front, file.path)) {
+    const record2 = readInTree(file.dir ? `${file.dir}/${relative7}` : relative7);
     const recordFront = readFrontMatter(record2.content, record2.path);
     if (!recordFront || recordFront.page_url === void 0) {
       throw new DataServerError(
@@ -91774,9 +91803,9 @@ function itemsOf(kp, front, seams, label2) {
     }
   };
   if (front) take(kp.path, front);
-  for (const relative6 of sourcesListOf(front, kp.path)) {
-    const entryLabel = `${label2}: ${kp.path}'s "sources:" entry ${relative6}`;
-    const recordKp = parseKnowledgePath(joinRelative(kp.path, relative6), entryLabel);
+  for (const relative7 of sourcesListOf(front, kp.path)) {
+    const entryLabel = `${label2}: ${kp.path}'s "sources:" entry ${relative7}`;
+    const recordKp = parseKnowledgePath(joinRelative(kp.path, relative7), entryLabel);
     const record2 = readServed(recordKp, seams, entryLabel);
     const recordFront = readFrontMatter(record2.served.text, recordKp.path);
     if (!recordFront) throw new DataServerError(`${recordKp.path}, named in ${kp.path}'s "sources:" list, has no front matter`, "invalid_source_record");
@@ -92146,10 +92175,10 @@ function savedCopyOf(raw, record2, front, seams) {
   } catch {
     throw new ValidationError(`${record2}: ${JSON.stringify(url)} is not a URL, so the saved copy has no host folder`);
   }
-  const sha2565 = createHash8("sha256").update(bytes).digest("hex");
-  const to2 = parseKnowledgePath(`_fetched/${host}/${sha2565.slice(0, 12)}.pdf`, label2);
+  const sha2566 = createHash8("sha256").update(bytes).digest("hex");
+  const to2 = parseKnowledgePath(`_fetched/${host}/${sha2566.slice(0, 12)}.pdf`, label2);
   grammarCheck(to2, "file", label2);
-  return { path: kp.path, abs, pdf: { sha256: sha2565, to: to2 } };
+  return { path: kp.path, abs, pdf: { sha256: sha2566, to: to2 } };
 }
 function copySavedCopy(saved, seams, label2) {
   if (!saved.pdf) return { path: saved.path, copied: false, reason: "not_pdf" };
@@ -109151,6 +109180,112 @@ async function client_details_apply(store, args) {
   };
 }
 
+// src/tools/practice/imports.ts
+import { createHash as createHash12 } from "node:crypto";
+import { existsSync as existsSync47, mkdirSync as mkdirSync24, readFileSync as readFileSync39, readdirSync as readdirSync25, statSync as statSync18, writeFileSync as writeFileSync12 } from "node:fs";
+import { basename as basename14, extname as extname6, isAbsolute as isAbsolute9, join as join49, relative as relative4 } from "node:path";
+var IMPORT_KINDS = ["client_details", "trust_listing", "invoice_export", "phone_contacts"];
+var caseDataRoot = (env) => env.COCLERK_CASE_DATA_ROOT || resolveCaseDataRoot(env);
+var logPath = (env) => join49(caseDataRoot(env), "_practice", "imports", "loaded.json");
+function readLog(env) {
+  const path = logPath(env);
+  if (!existsSync47(path)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync39(path, "utf-8"));
+    return Array.isArray(parsed.loaded) ? parsed.loaded : [];
+  } catch {
+    return [];
+  }
+}
+function accounting(env) {
+  try {
+    const parsed = JSON.parse(readFileSync39(configPath(env), "utf-8"));
+    return parsed.accounting && typeof parsed.accounting === "object" ? parsed.accounting : {};
+  } catch {
+    return {};
+  }
+}
+var sha2562 = (path) => createHash12("sha256").update(readFileSync39(path)).digest("hex");
+function columnsOf(mapping) {
+  const out = [];
+  const walk4 = (value2) => {
+    if (typeof value2 === "string") out.push(value2);
+    else if (Array.isArray(value2)) value2.forEach(walk4);
+    else if (value2 && typeof value2 === "object") Object.values(value2).forEach(walk4);
+  };
+  const map = mapping && typeof mapping === "object" ? mapping : {};
+  walk4("column_map" in map ? map.column_map : Object.fromEntries(Object.entries(map).filter(([key]) => !["label", "csv_report_name", "date_format", "sign_convention", "quirks"].includes(key))));
+  return out;
+}
+var OUTLOOK = /^(first name|last name|e-mail address|mobile phone|business phone|home phone|company|job title)$/i;
+function classifyHeaders(headers2, saved) {
+  const present3 = new Set(headers2);
+  const fits = (mapping2) => {
+    const columns = columnsOf(mapping2);
+    return columns.length > 0 && columns.every((column) => present3.has(column));
+  };
+  if (fits(saved.csv_mapping)) return { kind: "trust_listing", why: "its columns are the saved trust listing layout" };
+  if (fits(saved.invoice_mapping)) return { kind: "invoice_export", why: "its columns are the saved invoice export layout" };
+  if (fits(saved.client_details_mapping)) return { kind: "client_details", why: "its columns are the saved client details layout" };
+  const mapping = proposeMapping(headers2);
+  const numbered = Boolean(mapping.client_number || mapping.matter_number);
+  const contact = Boolean(mapping.emails || mapping.phones || mapping.addresses);
+  const named2 = Boolean(mapping.name || mapping.first_name || mapping.last_name);
+  if (numbered && named2 && contact) return { kind: "client_details", why: "one row per client or matter, with client or matter numbers and contact columns" };
+  if (!numbered && contact && (headers2.filter((header) => OUTLOOK.test(header.trim())).length >= 2 || named2)) {
+    return { kind: "phone_contacts", why: "contact columns with no client or matter numbers" };
+  }
+  if (numbered && headers2.some((header) => /trust|balance/i.test(header) && heldBack(header))) {
+    return { kind: "unclear", why: "matter numbers with balances, but not in the saved trust listing or invoice layout" };
+  }
+  return { kind: "unclear", why: "its columns fit none of the practice imports" };
+}
+var TABULAR = /* @__PURE__ */ new Set([".xlsx", ".csv"]);
+async function imports_scan(args, env) {
+  const root = caseDataRoot(env);
+  const folder = join49(root, "_imports");
+  let paths;
+  if (args.paths != null) {
+    if (!Array.isArray(args.paths) || args.paths.some((path) => typeof path !== "string" || !isAbsolute9(path))) {
+      throw new ValidationError("paths must be a list of absolute file paths");
+    }
+    paths = args.paths;
+  } else {
+    paths = existsSync47(folder) ? readdirSync25(folder, { withFileTypes: true }).filter((entry4) => entry4.isFile() && !entry4.name.startsWith(".") && !entry4.name.startsWith("~$")).map((entry4) => join49(folder, entry4.name)) : [];
+  }
+  const loaded2 = readLog(env);
+  const saved = accounting(env);
+  const files = paths.map((path) => {
+    const inImports = !relative4(folder, path).startsWith("..") && !isAbsolute9(relative4(folder, path));
+    const base = { path, file_name: basename14(path), in_imports: inImports };
+    if (!existsSync47(path) || !statSync18(path).isFile()) return { ...base, kind: "unclear", why: "no file at this path" };
+    const hash = sha2562(path);
+    const done = loaded2.filter((entry4) => entry4.sha256 === hash).at(-1) ?? null;
+    if (!TABULAR.has(extname6(path).toLowerCase())) {
+      return { ...base, sha256: hash, loaded: done, kind: inImports ? "unclear" : "matter_document", why: inImports ? "not a spreadsheet or CSV" : "not a table" };
+    }
+    try {
+      const sheet = readSheet(path);
+      return { ...base, sha256: hash, loaded: done, headers: sheet.headers, row_count: sheet.rows.length, ...classifyHeaders(sheet.headers, saved) };
+    } catch (err) {
+      return { ...base, sha256: hash, loaded: done, kind: "unclear", why: `could not be read: ${err.message}` };
+    }
+  });
+  return { imports_folder: folder, imports_folder_exists: existsSync47(folder), files };
+}
+async function imports_record(args, env) {
+  if (typeof args.path !== "string" || !isAbsolute9(args.path)) throw new ValidationError("imports_record requires the file's absolute path");
+  if (!IMPORT_KINDS.includes(args.kind)) throw new ValidationError(`kind must be one of ${IMPORT_KINDS.join(", ")}`);
+  if (!existsSync47(args.path)) throw new ValidationError(`No file at ${args.path}`);
+  const entry4 = { sha256: sha2562(args.path), file_name: basename14(args.path), kind: String(args.kind), loaded_at: (/* @__PURE__ */ new Date()).toISOString() };
+  const log = readLog(env);
+  log.push(entry4);
+  const path = logPath(env);
+  mkdirSync24(join49(path, ".."), { recursive: true });
+  writeFileSync12(path, JSON.stringify({ loaded: log }, null, 2), "utf-8");
+  return { recorded: entry4 };
+}
+
 // src/tools/practice/index.ts
 var practiceTool = defineTool;
 var practiceTools = [
@@ -109205,7 +109340,9 @@ var practiceTools = [
   practiceTool("practice_data__contact_checks", (args, store) => contact_checks(store, args), { read: true }),
   practiceTool("practice_data__merge_contact", (args, store) => merge_contact(store, args)),
   practiceTool("practice_data__client_details_scan", (args, store) => client_details_scan(store, args), { read: true }),
-  practiceTool("practice_data__client_details_apply", (args, store) => client_details_apply(store, args))
+  practiceTool("practice_data__client_details_apply", (args, store) => client_details_apply(store, args)),
+  practiceTool("practice_data__imports_scan", (args, store) => imports_scan(args, store.env), { file: true }),
+  practiceTool("practice_data__imports_record", (args, store) => imports_record(args, store.env), { file: true })
 ];
 var table;
 function practiceEntry(name) {
@@ -109242,11 +109379,11 @@ async function callPracticeTool(store, name, args) {
 }
 
 // src/case/backend.ts
-import { existsSync as existsSync47, readFileSync as readFileSync40 } from "node:fs";
-import { join as join49 } from "node:path";
+import { existsSync as existsSync48, readFileSync as readFileSync41 } from "node:fs";
+import { join as join50 } from "node:path";
 
 // src/case/case-lock.ts
-import { readFileSync as readFileSync39, writeFileSync as writeFileSync12 } from "node:fs";
+import { readFileSync as readFileSync40, writeFileSync as writeFileSync13 } from "node:fs";
 var SITE2 = {
   envVar: "COCLERK_CASE_LOCK_ROOT",
   dirName: "case-locks",
@@ -109280,13 +109417,13 @@ function exclusiveHeld(matterRoot, env = process.env) {
 }
 function matterRevision(matterRoot, env = process.env) {
   try {
-    return Number(readFileSync39(hostLocalFile(SITE2, matterRoot, "revision", env), "utf-8")) || 0;
+    return Number(readFileSync40(hostLocalFile(SITE2, matterRoot, "revision", env), "utf-8")) || 0;
   } catch {
     return 0;
   }
 }
 function advanceRevision(matterRoot, env = process.env) {
-  writeFileSync12(hostLocalFile(SITE2, matterRoot, "revision", env), String(matterRevision(matterRoot, env) + 1), "utf-8");
+  writeFileSync13(hostLocalFile(SITE2, matterRoot, "revision", env), String(matterRevision(matterRoot, env) + 1), "utf-8");
 }
 
 // src/case/backend.ts
@@ -109755,14 +109892,14 @@ function caseDataTriggersSql(env) {
     subject: "the matter-data trigger layer",
     plugin: "lawyer"
   });
-  const path = join49(shipped.root, "matter-data", "references", "triggers.sql");
-  if (!existsSync47(path)) {
+  const path = join50(shipped.root, "matter-data", "references", "triggers.sql");
+  if (!existsSync48(path)) {
     throw new DataServerError(
       `matter_data__execute cannot load the cross-database trigger layer: ${path} not found. Nothing was written.`,
       "skills_root_missing"
     );
   }
-  return readFileSync40(path, "utf-8");
+  return readFileSync41(path, "utf-8");
 }
 async function caseDataExecute(matterRoot, sqlScript, env = process.env, precheck, held2) {
   return await executeUnderLock(matterRoot, { sql_script: sqlScript }, env, precheck, held2);
@@ -109837,7 +109974,7 @@ function runDriver2(matterRoot, mode, opts, env) {
 }
 
 // src/case/relocate.ts
-import { join as join50 } from "node:path";
+import { join as join51 } from "node:path";
 var RELOCATE_DRIVER = String.raw`
 import json, sys
 
@@ -109865,7 +110002,7 @@ main()
 `.trim();
 async function caseDataRelocate(matterRoot, mode, env = process.env) {
   const work = async (caseLock2) => {
-    const dataLock = await acquireDataLock(join50(caseDataFolder(matterRoot, env), "submission.sqlite"), env);
+    const dataLock = await acquireDataLock(join51(caseDataFolder(matterRoot, env), "submission.sqlite"), env);
     try {
       const result = runDriver3(matterRoot, mode, env);
       if (caseLock2.brokeStale || dataLock.brokeStale) {
@@ -109944,23 +110081,23 @@ function resolveParticipant(matterRoot, name, env = process.env) {
 }
 
 // src/case/ingest-authority.ts
-import { existsSync as existsSync48 } from "node:fs";
+import { existsSync as existsSync49 } from "node:fs";
 
 // src/case/stage-result.ts
 import { randomUUID as randomUUID11 } from "node:crypto";
-import { mkdirSync as mkdirSync24, readdirSync as readdirSync25, statSync as statSync18, unlinkSync as unlinkSync12, writeFileSync as writeFileSync13 } from "node:fs";
+import { mkdirSync as mkdirSync25, readdirSync as readdirSync26, statSync as statSync19, unlinkSync as unlinkSync12, writeFileSync as writeFileSync14 } from "node:fs";
 import { homedir as homedir9 } from "node:os";
-import { join as join51 } from "node:path";
+import { join as join52 } from "node:path";
 var KEEP_MS = 7 * 24 * 60 * 60 * 1e3;
 var RESULT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function stagedResultsDir(env) {
-  return join51(env.LOCALAPPDATA || homedir9(), "Coclerk", "extract-results");
+  return join52(env.LOCALAPPDATA || homedir9(), "Coclerk", "extract-results");
 }
 function stagedResultPath(resultId, env) {
   if (typeof resultId !== "string" || !RESULT_ID.test(resultId)) {
     throw new ValidationError(`result_id must be the id matter_data__stage_result returned; got ${JSON.stringify(resultId)}`);
   }
-  return join51(stagedResultsDir(env), `${resultId}.json`);
+  return join52(stagedResultsDir(env), `${resultId}.json`);
 }
 function dropStagedResults(resultIds, env) {
   let deleted = 0;
@@ -109980,15 +110117,15 @@ function stageResult(result, env = process.env) {
     throw new ValidationError("result must be the extractor's JSON object");
   }
   const dir = stagedResultsDir(env);
-  mkdirSync24(dir, { recursive: true });
+  mkdirSync25(dir, { recursive: true });
   const now = Date.now();
-  for (const name of readdirSync25(dir)) {
-    const file = join51(dir, name);
-    if (name.endsWith(".json") && now - statSync18(file).mtimeMs > KEEP_MS) unlinkSync12(file);
+  for (const name of readdirSync26(dir)) {
+    const file = join52(dir, name);
+    if (name.endsWith(".json") && now - statSync19(file).mtimeMs > KEEP_MS) unlinkSync12(file);
   }
   const resultId = randomUUID11();
   const text12 = JSON.stringify(result);
-  writeFileSync13(join51(dir, `${resultId}.json`), text12, "utf-8");
+  writeFileSync14(join52(dir, `${resultId}.json`), text12, "utf-8");
   return { result_id: resultId, bytes: Buffer.byteLength(text12, "utf-8") };
 }
 
@@ -110010,7 +110147,7 @@ main()
 `.trim();
 async function ingestAuthority(request2, env = process.env) {
   const { result_id, ...rest } = request2;
-  if (!existsSync48(stagedResultPath(result_id, env))) {
+  if (!existsSync49(stagedResultPath(result_id, env))) {
     throw new DataServerError(
       "matter_data__ingest_authority: no staged result with that id is kept on this computer. A staged result stays on the computer that read the decision, for 7 days, so after a switch to another computer read the decision again here. Nothing was written.",
       "unknown_result"
@@ -110055,15 +110192,15 @@ async function ingestAuthority(request2, env = process.env) {
 }
 
 // src/case/ingest-run.ts
-import { createHash as createHash13, randomUUID as randomUUID12 } from "node:crypto";
-import { appendFileSync as appendFileSync3, closeSync as closeSync7, existsSync as existsSync50, mkdirSync as mkdirSync27, openSync as openSync7, readdirSync as readdirSync27, readFileSync as readFileSync43, readSync as readSync2, renameSync as renameSync9, rmdirSync as rmdirSync2, rmSync as rmSync2, statSync as statSync20, truncateSync, unlinkSync as unlinkSync14, writeFileSync as writeFileSync16 } from "node:fs";
+import { createHash as createHash14, randomUUID as randomUUID12 } from "node:crypto";
+import { appendFileSync as appendFileSync3, closeSync as closeSync7, existsSync as existsSync51, mkdirSync as mkdirSync28, openSync as openSync7, readdirSync as readdirSync28, readFileSync as readFileSync44, readSync as readSync2, renameSync as renameSync9, rmdirSync as rmdirSync2, rmSync as rmSync2, statSync as statSync21, truncateSync, unlinkSync as unlinkSync14, writeFileSync as writeFileSync17 } from "node:fs";
 import { win32 as pathWin3218 } from "node:path";
 
 // src/files/extract/page-images.ts
-import { createHash as createHash12 } from "node:crypto";
-import { existsSync as existsSync49, mkdirSync as mkdirSync25, mkdtempSync, readFileSync as readFileSync41, statSync as statSync19, writeFileSync as writeFileSync14 } from "node:fs";
+import { createHash as createHash13 } from "node:crypto";
+import { existsSync as existsSync50, mkdirSync as mkdirSync26, mkdtempSync, readFileSync as readFileSync42, statSync as statSync20, writeFileSync as writeFileSync15 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { extname as extname6, isAbsolute as isAbsolute9, join as join52 } from "node:path";
+import { extname as extname7, isAbsolute as isAbsolute10, join as join53 } from "node:path";
 import { deflateSync } from "node:zlib";
 
 // node_modules/@embedpdf/pdfium/dist/index.js
@@ -110745,15 +110882,15 @@ var createPdfium = (() => {
         return parts;
       },
       normalize: (path) => {
-        var isAbsolute14 = PATH.isAbs(path), trailingSlash = path.substr(-1) === "/";
-        path = PATH.normalizeArray(path.split("/").filter((p3) => !!p3), !isAbsolute14).join("/");
-        if (!path && !isAbsolute14) {
+        var isAbsolute15 = PATH.isAbs(path), trailingSlash = path.substr(-1) === "/";
+        path = PATH.normalizeArray(path.split("/").filter((p3) => !!p3), !isAbsolute15).join("/");
+        if (!path && !isAbsolute15) {
           path = ".";
         }
         if (path && trailingSlash) {
           path += "/";
         }
-        return (isAbsolute14 ? "/" : "") + path;
+        return (isAbsolute15 ? "/" : "") + path;
       },
       dirname: (path) => {
         var result = PATH.splitPath(path), root = result[0], dir = result[1];
@@ -112166,12 +112303,12 @@ var createPdfium = (() => {
           throw new FS.ErrnoError(75);
         }
         var old_node = FS.lookupNode(old_dir, old_name);
-        var relative6 = PATH_FS.relative(old_path, new_dirname);
-        if (relative6.charAt(0) !== ".") {
+        var relative7 = PATH_FS.relative(old_path, new_dirname);
+        if (relative7.charAt(0) !== ".") {
           throw new FS.ErrnoError(28);
         }
-        relative6 = PATH_FS.relative(new_path, old_dirname);
-        if (relative6.charAt(0) !== ".") {
+        relative7 = PATH_FS.relative(new_path, old_dirname);
+        if (relative7.charAt(0) !== ".") {
           throw new FS.ErrnoError(55);
         }
         var new_node;
@@ -115733,7 +115870,7 @@ function loadPdfium(wasm) {
   let lib2 = loaded.get(wasm.href);
   if (!lib2) {
     lib2 = (async () => {
-      const module = await init({ wasmBinary: readFileSync41(wasm), print: console.error, printErr: console.error });
+      const module = await init({ wasmBinary: readFileSync42(wasm), print: console.error, printErr: console.error });
       module.PDFiumExt_Init();
       return module;
     })();
@@ -115751,10 +115888,10 @@ function malloc(lib2, bytes, code2 = "renderer_unavailable") {
   return ptr;
 }
 async function withPdf(path, wasm, work) {
-  if (!isAbsolute9(path)) throw new ValidationError(`path must be absolute: ${path}`);
-  if (!existsSync49(path) || !statSync19(path).isFile()) throw new DataServerError(`no file at ${path}`, "not_found");
-  if (extname6(path).toLowerCase() !== ".pdf") throw new DataServerError(`not a .pdf: ${path}`, "not_pdf");
-  const data = readFileSync41(path);
+  if (!isAbsolute10(path)) throw new ValidationError(`path must be absolute: ${path}`);
+  if (!existsSync50(path) || !statSync20(path).isFile()) throw new DataServerError(`no file at ${path}`, "not_found");
+  if (extname7(path).toLowerCase() !== ".pdf") throw new DataServerError(`not a .pdf: ${path}`, "not_pdf");
+  const data = readFileSync42(path);
   const pending5 = loadPdfium(wasm);
   let lib2;
   try {
@@ -115805,21 +115942,21 @@ async function classifyPdfPages(path, wasm = DEFAULT_WASM) {
   });
 }
 async function pdfPageImages(args, wasm = DEFAULT_WASM) {
-  if (args.destination_dir !== void 0 && !isAbsolute9(args.destination_dir)) {
+  if (args.destination_dir !== void 0 && !isAbsolute10(args.destination_dir)) {
     throw new ValidationError(`destination_dir must be absolute: ${args.destination_dir}`);
   }
   let renderDir = null;
   const { source_sha256, page_count, pages } = await renderScannedPages(args, wasm, ({ png, name, width, height, tile }, sourceSha256) => {
     if (renderDir === null) {
-      if (args.destination_dir === void 0) renderDir = mkdtempSync(join52(tmpdir3(), "probanda-pages-"));
+      if (args.destination_dir === void 0) renderDir = mkdtempSync(join53(tmpdir3(), "probanda-pages-"));
       else {
-        renderDir = join52(args.destination_dir, sourceSha256.slice(0, 16));
-        mkdirSync25(renderDir, { recursive: true });
+        renderDir = join53(args.destination_dir, sourceSha256.slice(0, 16));
+        mkdirSync26(renderDir, { recursive: true });
       }
     }
-    const file = join52(renderDir, `${name}.png`);
-    writeFileSync14(file, png);
-    const image2 = { path: file, sha256: createHash12("sha256").update(png).digest("hex"), width, height };
+    const file = join53(renderDir, `${name}.png`);
+    writeFileSync15(file, png);
+    const image2 = { path: file, sha256: createHash13("sha256").update(png).digest("hex"), width, height };
     if (tile !== void 0) image2.tile = tile;
     return image2;
   });
@@ -115830,7 +115967,7 @@ function pdfPagePngs(path, pages, wasm = DEFAULT_WASM) {
 }
 async function renderScannedPages(args, wasm, keep) {
   return withPdf(args.path, wasm, async (lib2, doc, data) => {
-    const sourceSha256 = createHash12("sha256").update(data).digest("hex");
+    const sourceSha256 = createHash13("sha256").update(data).digest("hex");
     const pageCount = lib2.FPDF_GetPageCount(doc);
     const [first, last] = pageRange(args.pages, pageCount);
     const pages = [];
@@ -116023,14 +116160,14 @@ function chunk(type, data) {
 }
 
 // src/case/ingest-marker.ts
-import { mkdirSync as mkdirSync26, readdirSync as readdirSync26, readFileSync as readFileSync42, renameSync as renameSync8, unlinkSync as unlinkSync13, writeFileSync as writeFileSync15 } from "node:fs";
-import { join as join53 } from "node:path";
+import { mkdirSync as mkdirSync27, readdirSync as readdirSync27, readFileSync as readFileSync43, renameSync as renameSync8, unlinkSync as unlinkSync13, writeFileSync as writeFileSync16 } from "node:fs";
+import { join as join54 } from "node:path";
 var FOLDER = "Ingest runs";
 var KEEP_MS2 = 30 * 24 * 60 * 6e4;
 var RUN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function markerDir(matterRoot, env) {
   try {
-    return join53(caseDataFolder(matterRoot, env), FOLDER);
+    return join54(caseDataFolder(matterRoot, env), FOLDER);
   } catch {
     return null;
   }
@@ -116050,9 +116187,9 @@ function readMarkers(matterRoot, env = process.env) {
   const dir = markerDir(matterRoot, env);
   if (dir === null) return [];
   try {
-    return readdirSync26(dir).filter((name) => RUN.test(name.replace(/\.json$/, "")) && name.endsWith(".json")).flatMap((name) => {
+    return readdirSync27(dir).filter((name) => RUN.test(name.replace(/\.json$/, "")) && name.endsWith(".json")).flatMap((name) => {
       try {
-        const m3 = parse3(readFileSync42(join53(dir, name), "utf-8"));
+        const m3 = parse3(readFileSync43(join54(dir, name), "utf-8"));
         return m3 !== null && `${m3.run}.json` === name ? [m3] : [];
       } catch {
         return [];
@@ -116073,11 +116210,11 @@ function writeMarker(matterRoot, run2, runId, started, env = process.env) {
   const dir = markerDir(matterRoot, env);
   if (dir === null) return;
   try {
-    mkdirSync26(dir, { recursive: true });
-    const target2 = join53(dir, `${run2}.json`);
+    mkdirSync27(dir, { recursive: true });
+    const target2 = join54(dir, `${run2}.json`);
     const temp = `${target2}.${process.pid}.tmp`;
     const marker = { run: run2, run_id: runId, device_id, device_name, started };
-    writeFileSync15(temp, JSON.stringify(marker), "utf-8");
+    writeFileSync16(temp, JSON.stringify(marker), "utf-8");
     renameSync8(temp, target2);
   } catch {
   }
@@ -116091,7 +116228,7 @@ function dropMarkers(matterRoot, runs, env = process.env) {
   for (const m3 of readMarkers(matterRoot, env)) {
     if (m3.device_id !== own || !wanted2.has(m3.run)) continue;
     try {
-      unlinkSync13(join53(dir, `${m3.run}.json`));
+      unlinkSync13(join54(dir, `${m3.run}.json`));
     } catch {
     }
   }
@@ -116170,7 +116307,7 @@ function leaseOrNull(dir) {
 }
 var dispatchPath = (dir, id) => pathWin3218.join(dir, "dispatches", `${id}.json`);
 function readLease(dir) {
-  return existsSync50(leasePath(dir)) ? JSON.parse(readFileSync43(leasePath(dir), "utf-8")) : null;
+  return existsSync51(leasePath(dir)) ? JSON.parse(readFileSync44(leasePath(dir), "utf-8")) : null;
 }
 var HELD = ["EPERM", "EACCES", "EBUSY"];
 function whileHeld(op) {
@@ -116185,16 +116322,16 @@ function whileHeld(op) {
   }
 }
 function writeLease(dir, lease) {
-  mkdirSync27(dir, { recursive: true });
+  mkdirSync28(dir, { recursive: true });
   const temp = pathWin3218.join(dir, "lease.tmp");
-  writeFileSync16(temp, JSON.stringify(lease), "utf-8");
+  writeFileSync17(temp, JSON.stringify(lease), "utf-8");
   whileHeld(() => renameSync9(temp, leasePath(dir)));
 }
 var journalPath = (dir) => pathWin3218.join(dir, "journal.jsonl");
 var torn = /* @__PURE__ */ new Set();
 var unreadableLines = /* @__PURE__ */ new Set();
 function lastByte(path) {
-  const size = statSync20(path).size;
+  const size = statSync21(path).size;
   if (size === 0) return null;
   const fd = openSync7(path, "r");
   try {
@@ -116208,8 +116345,8 @@ function lastByte(path) {
 function journal(dir, event, runId, extra = {}) {
   const line = JSON.stringify({ ts: (/* @__PURE__ */ new Date()).toISOString(), event, run_id: runId, ...extra });
   const path = journalPath(dir);
-  if (existsSync50(path) && ![null, 10].includes(lastByte(path))) {
-    const bytes = readFileSync43(path);
+  if (existsSync51(path) && ![null, 10].includes(lastByte(path))) {
+    const bytes = readFileSync44(path);
     truncateSync(path, bytes.lastIndexOf(10) + 1);
     torn.add(dir);
   }
@@ -116217,8 +116354,8 @@ function journal(dir, event, runId, extra = {}) {
 }
 function readJournal(dir) {
   const path = journalPath(dir);
-  if (!existsSync50(path)) return [];
-  const lines2 = readFileSync43(path, "utf-8").split("\n");
+  if (!existsSync51(path)) return [];
+  const lines2 = readFileSync44(path, "utf-8").split("\n");
   if (lines2.pop() !== "") {
     const key = `${dir}
 tail ${lines2.length}`;
@@ -116262,18 +116399,18 @@ function runEvents(dir) {
 var isLive = (lease) => lease !== null && lease.ended === null && Date.now() - Date.parse(lease.heartbeat) < LIVE_MS;
 var matterDirOf = (matterRoot, env) => pathWin3218.join(hostLocalDir(SITE3, env), lockKey(matterRoot));
 function adoptOldLayout(matterDir) {
-  if (!existsSync50(leasePath(matterDir))) return;
+  if (!existsSync51(leasePath(matterDir))) return;
   const started = Date.parse(String(leaseOrNull(matterDir)?.started));
   const dir = pathWin3218.join(matterDir, `legacy-${Number.isNaN(started) ? "unreadable" : started}`);
-  mkdirSync27(dir, { recursive: true });
+  mkdirSync28(dir, { recursive: true });
   for (const name of ["journal.jsonl", "dispatches", "lease.tmp", "lease.json"]) {
     const from = pathWin3218.join(matterDir, name);
-    if (existsSync50(from)) whileHeld(() => renameSync9(from, pathWin3218.join(dir, name)));
+    if (existsSync51(from)) whileHeld(() => renameSync9(from, pathWin3218.join(dir, name)));
   }
 }
 function runFolders(matterDir) {
-  if (!existsSync50(matterDir)) return [];
-  return readdirSync27(matterDir, { withFileTypes: true }).filter((e3) => e3.isDirectory()).map((e3) => pathWin3218.join(matterDir, e3.name));
+  if (!existsSync51(matterDir)) return [];
+  return readdirSync28(matterDir, { withFileTypes: true }).filter((e3) => e3.isDirectory()).map((e3) => pathWin3218.join(matterDir, e3.name));
 }
 function findRun(matterDir, runId) {
   return runFolders(matterDir).find((dir) => leaseOrNull(dir)?.run_id === runId) ?? null;
@@ -116303,20 +116440,20 @@ function hold(matterDir, runId) {
   return { ...lease, dir };
 }
 function removeOwn(path) {
-  const rest = existsSync50(path) ? readdirSync27(path).filter((name) => name !== "lease.json").map((name) => pathWin3218.join(path, name)) : [];
+  const rest = existsSync51(path) ? readdirSync28(path).filter((name) => name !== "lease.json").map((name) => pathWin3218.join(path, name)) : [];
   for (const target2 of [...rest, path]) rmSync2(target2, { recursive: true, force: true });
 }
 var RENDERED = /^page-\d{4,}(-tile-\d+)?\.png$/;
 function removeImageFolder(folder) {
   try {
-    if (!existsSync50(folder)) return true;
-    for (const sub of readdirSync27(folder, { withFileTypes: true })) {
+    if (!existsSync51(folder)) return true;
+    for (const sub of readdirSync28(folder, { withFileTypes: true })) {
       if (!sub.isDirectory() || !/^[0-9a-f]{16}$/.test(sub.name)) continue;
       const pdfDir = pathWin3218.join(folder, sub.name);
-      for (const name of readdirSync27(pdfDir)) if (RENDERED.test(name)) unlinkSync14(pathWin3218.join(pdfDir, name));
-      if (readdirSync27(pdfDir).length === 0) rmdirSync2(pdfDir);
+      for (const name of readdirSync28(pdfDir)) if (RENDERED.test(name)) unlinkSync14(pathWin3218.join(pdfDir, name));
+      if (readdirSync28(pdfDir).length === 0) rmdirSync2(pdfDir);
     }
-    if (readdirSync27(folder).length === 0) rmdirSync2(folder);
+    if (readdirSync28(folder).length === 0) rmdirSync2(folder);
     reported.delete(folder);
     return true;
   } catch {
@@ -116348,7 +116485,7 @@ async function sweep(env, own) {
   const imagesLeft = [];
   const recordsLeft = [];
   const dirs = [];
-  for (const entry4 of readdirSync27(root, { withFileTypes: true })) {
+  for (const entry4 of readdirSync28(root, { withFileTypes: true })) {
     if (!entry4.isDirectory()) continue;
     const matterDir = pathWin3218.join(root, entry4.name);
     try {
@@ -116394,7 +116531,7 @@ async function sweep(env, own) {
   }
   for (const matterDir of new Set(dirs.map((d3) => d3.matterDir))) {
     try {
-      if (readdirSync27(matterDir).length === 0) rmdirSync2(matterDir);
+      if (readdirSync28(matterDir).length === 0) rmdirSync2(matterDir);
     } catch {
     }
   }
@@ -116472,7 +116609,7 @@ function ledger(events) {
 }
 function staged(resultId, env) {
   try {
-    return JSON.parse(readFileSync43(stagedResultPath(resultId, env), "utf-8"));
+    return JSON.parse(readFileSync44(stagedResultPath(resultId, env), "utf-8"));
   } catch {
     return null;
   }
@@ -116687,7 +116824,7 @@ function takeClaims(matterDir, own, started, files, env) {
 function readersOf(dir) {
   let text12;
   try {
-    text12 = readFileSync43(journalPath(dir), "utf-8");
+    text12 = readFileSync44(journalPath(dir), "utf-8");
   } catch {
     return 0;
   }
@@ -116710,7 +116847,7 @@ function readersOf(dir) {
 function readersElsewhere(own, env) {
   const root = hostLocalDir(SITE3, env);
   let count2 = 0;
-  for (const entry4 of readdirSync27(root, { withFileTypes: true })) {
+  for (const entry4 of readdirSync28(root, { withFileTypes: true })) {
     if (!entry4.isDirectory()) continue;
     for (const dir of runFolders(pathWin3218.join(root, entry4.name))) {
       if (dir === own) continue;
@@ -116813,7 +116950,7 @@ function storedForm(path, matterRoot) {
   return p3;
 }
 var outsideMatter = (stored) => /^[A-Za-z]:|^\\/.test(stored) || stored.split("\\").includes("..");
-var sha2562 = (path) => createHash13("sha256").update(readFileSync43(path)).digest("hex");
+var sha2563 = (path) => createHash14("sha256").update(readFileSync44(path)).digest("hex");
 function checkRoutes(routes, matterRoot) {
   return routes.map((r3, i3) => {
     if (!ROUTE_KINDS.includes(r3.kind)) throw new ValidationError(`routes[${i3}].kind must be one of ${ROUTE_KINDS.join(", ")}`);
@@ -116821,9 +116958,9 @@ function checkRoutes(routes, matterRoot) {
     const stored = storedForm(String(r3.file_path ?? ""), matterRoot);
     if (stored === "" || outsideMatter(stored)) throw new ValidationError(`routes[${i3}].file_path must be a file inside the matter folder`);
     const host = hostPath2(matterRoot, stored);
-    if (!existsSync50(host)) throw new ValidationError(`routes[${i3}].file_path does not exist: ${stored}`);
-    if (sha2562(host) !== r3.file_hash) throw new ValidationError(`routes[${i3}].file_hash is not the hash of ${stored}`);
-    if (r3.rendering !== void 0 && !existsSync50(r3.rendering)) throw new ValidationError(`routes[${i3}].rendering does not exist`);
+    if (!existsSync51(host)) throw new ValidationError(`routes[${i3}].file_path does not exist: ${stored}`);
+    if (sha2563(host) !== r3.file_hash) throw new ValidationError(`routes[${i3}].file_hash is not the hash of ${stored}`);
+    if (r3.rendering !== void 0 && !existsSync51(r3.rendering)) throw new ValidationError(`routes[${i3}].rendering does not exist`);
     if (r3.attachment_hashes?.some((hash) => !/^[0-9a-f]{64}$/.test(hash))) throw new ValidationError(`routes[${i3}].attachment_hashes must each be a file's SHA-256`);
     if (r3.second_copy_of !== void 0 && (!isAuthority(r3) || !Number.isInteger(r3.second_copy_of))) throw new ValidationError(`routes[${i3}].second_copy_of must be an authority's id, on an authority's route`);
     if (r3.possible_versions?.some((id) => !Number.isInteger(id))) throw new ValidationError(`routes[${i3}].possible_versions must each be a source's id`);
@@ -116842,9 +116979,9 @@ function attachmentsOf(r3, i3) {
     const label2 = `routes[${i3}].attachments[${k3}]`;
     if (typeof a3.name !== "string" || a3.name === "") throw new ValidationError(`${label2}.name is required`);
     if (!SHA256.test(a3.file_hash ?? "")) throw new ValidationError(`${label2}.file_hash must be the attachment's SHA-256`);
-    if (!existsSync50(a3.path ?? "")) throw new ValidationError(`${label2}.path does not exist`);
-    if (sha2562(a3.path) !== a3.file_hash) throw new ValidationError(`${label2}.file_hash is not the hash of its path`);
-    if (a3.rendering !== void 0 && !existsSync50(a3.rendering)) throw new ValidationError(`${label2}.rendering does not exist`);
+    if (!existsSync51(a3.path ?? "")) throw new ValidationError(`${label2}.path does not exist`);
+    if (sha2563(a3.path) !== a3.file_hash) throw new ValidationError(`${label2}.file_hash is not the hash of its path`);
+    if (a3.rendering !== void 0 && !existsSync51(a3.rendering)) throw new ValidationError(`${label2}.rendering does not exist`);
     if (a3.rendering === void 0 && pathWin3218.extname(a3.name).toLowerCase() !== ".pdf") throw new ValidationError(`${label2} is not a PDF, so it needs its rendering`);
     if (!attachments.has(a3.file_hash)) attachments.set(a3.file_hash, a3);
   });
@@ -116922,7 +117059,7 @@ async function next(args, env) {
   let fault = null;
   let k3 = 0;
   try {
-    mkdirSync27(pathWin3218.join(reserved.dir, "dispatches"), { recursive: true });
+    mkdirSync28(pathWin3218.join(reserved.dir, "dispatches"), { recursive: true });
     for (; k3 < reserved.items.length; k3++) {
       const { id, item } = reserved.items[k3];
       const authority = isAuthorityContract(item.contract);
@@ -116942,7 +117079,7 @@ async function next(args, env) {
       }
       try {
         const { inputs, stage, pageCount } = await inputsFor(item, args.matter_root, context, args.bridged === true, id);
-        writeFileSync16(dispatchPath(reserved.dir, id), JSON.stringify({ inputs, stage, session: null }), "utf-8");
+        writeFileSync17(dispatchPath(reserved.dir, id), JSON.stringify({ inputs, stage, session: null }), "utf-8");
         built.push({ ref: item.ref, dispatch_id: id, page_count: pageCount });
         dispatch.push({ dispatch_id: id, agent: item.agent, model: "opus", effort: "high", ref: item.ref, contract: item.contract, ...stage.length ? { stage } : {} });
       } catch (err) {
@@ -117028,8 +117165,8 @@ async function runForWrite(matterRoot, runId, document2, contract, resultIds, en
     if (route3 && takenHashes(events).has(route3.file_hash)) return { ok: false, refused: "taken", say: TAKEN(shortName(route3.file_path)) };
     const answered = { facts: [], relief: [] };
     const last = route3 ? events.filter((e3) => e3.event === "dispatch" && e3.ref === route3.ref && e3.agent === "lawyer:extract-facts").pop() : void 0;
-    if (last && existsSync50(dispatchPath(dir, last.dispatch_id))) {
-      const inputs = JSON.parse(readFileSync43(dispatchPath(dir, last.dispatch_id), "utf-8")).inputs;
+    if (last && existsSync51(dispatchPath(dir, last.dispatch_id))) {
+      const inputs = JSON.parse(readFileSync44(dispatchPath(dir, last.dispatch_id), "utf-8")).inputs;
       answered.facts = (inputs.ANSWERED_FACTS ?? []).map((f3) => f3.fact_key);
       answered.relief = (inputs.ANSWERED_RELIEF ?? []).map((r3) => r3.relief_key);
     }
@@ -117091,14 +117228,14 @@ async function recordRefusal(matterRoot, runId, acks, bad2, env = process.env) {
 function dispatchInputs(dispatchId, env = process.env) {
   if (!UUID3.test(dispatchId ?? "")) throw new ValidationError("dispatch_id must be the id from your dispatch line");
   const root = hostLocalDir(SITE3, env);
-  const dirs = (existsSync50(root) ? readdirSync27(root, { withFileTypes: true }) : []).filter((entry4) => entry4.isDirectory()).flatMap((entry4) => {
+  const dirs = (existsSync51(root) ? readdirSync28(root, { withFileTypes: true }) : []).filter((entry4) => entry4.isDirectory()).flatMap((entry4) => {
     const matterDir = pathWin3218.join(root, entry4.name);
     return [matterDir, ...runFolders(matterDir)];
   });
   for (const dir of dirs) {
     const path = dispatchPath(dir, dispatchId);
-    if (!existsSync50(path)) continue;
-    const stored = JSON.parse(readFileSync43(path, "utf-8"));
+    if (!existsSync51(path)) continue;
+    const stored = JSON.parse(readFileSync44(path, "utf-8"));
     let text12 = JSON.stringify(stored.inputs);
     if (stored.session) {
       stored.stage.forEach((host, i3) => {
@@ -117174,7 +117311,7 @@ async function ingestRun(args, env = process.env) {
         const report = [...swept.lines];
         const keys = [...swept.keys];
         const reply = (body2) => ({ ...body2, ...reportLines([...report, ...tornIn(matterDir).length > 0 ? [STEP_LOST] : []]) });
-        const unreadable = sayOnce(runFolders(matterDir).filter((dir2) => existsSync50(leasePath(dir2)) && leaseOrNull(dir2) === null), RUN_UNREADABLE);
+        const unreadable = sayOnce(runFolders(matterDir).filter((dir2) => existsSync51(leasePath(dir2)) && leaseOrNull(dir2) === null), RUN_UNREADABLE);
         report.push(...unreadable.lines);
         keys.push(...unreadable.keys);
         const now = (/* @__PURE__ */ new Date()).toISOString();
@@ -117292,12 +117429,12 @@ async function ingestRun(args, env = process.env) {
         if (args.dispatch_id === void 0) return { ok: true, items: [] };
         if (!UUID3.test(args.dispatch_id)) throw new ValidationError("dispatch_id must be the id from the dispatch line");
         const path = dispatchPath(dir, args.dispatch_id);
-        if (!existsSync50(path)) throw new ValidationError("no dispatch with that dispatch_id in this run");
-        const stored = JSON.parse(readFileSync43(path, "utf-8"));
+        if (!existsSync51(path)) throw new ValidationError("no dispatch with that dispatch_id in this run");
+        const stored = JSON.parse(readFileSync44(path, "utf-8"));
         if (!Array.isArray(args.paths) || args.paths.length !== stored.stage.length) {
           throw new ValidationError(`paths must list the ${stored.stage.length} staged copies, in the order of stage`);
         }
-        writeFileSync16(path, JSON.stringify({ ...stored, session: args.paths }), "utf-8");
+        writeFileSync17(path, JSON.stringify({ ...stored, session: args.paths }), "utf-8");
         journal(dir, "staged", runId, { dispatch_id: args.dispatch_id });
         return { ok: true };
       });
@@ -117341,12 +117478,12 @@ async function ingestRun(args, env = process.env) {
 }
 
 // src/case/ingest-result.ts
-import { readFileSync as readFileSync45, unlinkSync as unlinkSync15 } from "node:fs";
-import { join as join55 } from "node:path";
+import { readFileSync as readFileSync46, unlinkSync as unlinkSync15 } from "node:fs";
+import { join as join56 } from "node:path";
 
 // src/case/procedural-history.ts
-import { existsSync as existsSync51, readFileSync as readFileSync44, renameSync as renameSync10, writeFileSync as writeFileSync17 } from "node:fs";
-import { join as join54 } from "node:path";
+import { existsSync as existsSync52, readFileSync as readFileSync45, renameSync as renameSync10, writeFileSync as writeFileSync18 } from "node:fs";
+import { join as join55 } from "node:path";
 var FILE_NAME = "ProceduralHistory.md";
 var TITLE2 = "# Procedural history";
 var HEADING2 = /^## (\d{4}-\d{2}-\d{2})\s*$/;
@@ -117419,7 +117556,7 @@ function serialize(stamp3, sections, eol) {
 }
 function proceduralHistoryAppend(args, now = /* @__PURE__ */ new Date()) {
   const root = validateMatterRoot(args.matter_root);
-  const path = join54(root, FILE_NAME);
+  const path = join55(root, FILE_NAME);
   const hasEntry = args.date !== void 0 || args.line !== void 0;
   if (hasEntry && (args.date === void 0 || args.line === void 0)) {
     throw new ValidationError("matter_data__procedural_history_append takes date and line together, or neither to stamp last_updated alone", "invalid_entry");
@@ -117430,7 +117567,7 @@ function proceduralHistoryAppend(args, now = /* @__PURE__ */ new Date()) {
   if (args.source_path !== void 0 && args.told_on !== void 0) {
     throw new ValidationError("matter_data__procedural_history_append takes source_path or told_on, never both", "invalid_entry");
   }
-  const existing = existsSync51(path) ? readFileSync44(path, "utf-8") : void 0;
+  const existing = existsSync52(path) ? readFileSync45(path, "utf-8") : void 0;
   const eol = existing?.includes("\r\n") ? "\r\n" : "\n";
   const { sections } = existing === void 0 ? { sections: [] } : parse4(existing);
   let bullet;
@@ -117481,7 +117618,7 @@ function proceduralHistoryAppend(args, now = /* @__PURE__ */ new Date()) {
   }
   const stamp3 = localIsoWithOffset(now);
   const temp = `${path}.tmp-${process.pid}`;
-  writeFileSync17(temp, serialize(stamp3, sections, eol), "utf-8");
+  writeFileSync18(temp, serialize(stamp3, sections, eol), "utf-8");
   renameSync10(temp, path);
   return {
     ok: true,
@@ -117572,7 +117709,7 @@ function candidatesFor(matterRoot, name) {
 }
 function firmName(env) {
   try {
-    const firm = JSON.parse(readFileSync45(join55(resolveCaseDataRoot(env), "_practice", "firm", "firm.json"), "utf-8"));
+    const firm = JSON.parse(readFileSync46(join56(resolveCaseDataRoot(env), "_practice", "firm", "firm.json"), "utf-8"));
     return typeof firm?.firm_name === "string" && firm.firm_name !== "" ? firm.firm_name : null;
   } catch (err) {
     if (err instanceof ValidationError || err instanceof SyntaxError) return null;
@@ -117612,7 +117749,7 @@ function dropStaged(paths) {
 }
 function readStaged(path) {
   try {
-    return JSON.parse(readFileSync45(path, "utf-8"));
+    return JSON.parse(readFileSync46(path, "utf-8"));
   } catch (err) {
     if (err.code === "ENOENT" || err instanceof SyntaxError) return null;
     throw err;
@@ -118069,8 +118206,8 @@ async function housekeepingLog(request2, env = process.env) {
 }
 
 // src/submission/repoint-documents.ts
-import { existsSync as existsSync52, readFileSync as readFileSync46 } from "node:fs";
-import { join as join56 } from "node:path";
+import { existsSync as existsSync53, readFileSync as readFileSync47 } from "node:fs";
+import { join as join57 } from "node:path";
 var REFERENCE = "drafting-data/references/document-paths.md";
 function fencedSql(text12, needle) {
   const block3 = [...text12.matchAll(/```sql\n([\s\S]*?)```/g)].map((m3) => m3[1]).find((body2) => body2.includes(needle));
@@ -118086,9 +118223,9 @@ async function repointDocuments(request2, env = process.env) {
   assertStoredForm("old_path", request2.old_path);
   assertStoredForm("new_path", request2.new_path);
   const dbPath = resolveDbPath(validateMatterRoot(request2.matter_root));
-  if (!existsSync52(dbPath)) return { database: false, repointed: [] };
+  if (!existsSync53(dbPath)) return { database: false, repointed: [] };
   const shipped = resolveShippedRoot(REFERENCE, env, { subject: "the drafting-data document-paths reference", plugin: "litigator" });
-  const text12 = readFileSync46(join56(shipped.root, ...REFERENCE.split("/")), "utf-8").replace(/\r\n/g, "\n");
+  const text12 = readFileSync47(join57(shipped.root, ...REFERENCE.split("/")), "utf-8").replace(/\r\n/g, "\n");
   const values = {
     old_path: request2.old_path,
     old_absolute: `${request2.matter_root.replace(/[\\/]+$/, "")}\\${request2.old_path}`,
@@ -118103,20 +118240,20 @@ async function repointDocuments(request2, env = process.env) {
 }
 
 // src/submission/split-merge.ts
-import { existsSync as existsSync53 } from "node:fs";
-import { basename as basename14, dirname as dirname35, join as join57 } from "node:path";
+import { existsSync as existsSync54 } from "node:fs";
+import { basename as basename15, dirname as dirname35, join as join58 } from "node:path";
 var MERGED_FILE = "submission-merged.sqlite";
 function splitMerge(request2, env = process.env) {
   const dbPath = resolveDbPath(validateMatterRoot(request2.matter_root));
   const dir = dirname35(dbPath);
-  const names = [...existsSync53(dbPath) ? [basename14(dbPath)] : [], ...syncSplitCopies(dbPath).filter((name) => name.toLowerCase() !== MERGED_FILE)].sort();
+  const names = [...existsSync54(dbPath) ? [basename15(dbPath)] : [], ...syncSplitCopies(dbPath).filter((name) => name.toLowerCase() !== MERGED_FILE)].sort();
   if (names.length !== 2) {
     throw new DataServerError(`drafting_data__split_merge compares exactly two copies of ${dbPath}; found ${names.length}: ${names.join(", ") || "none"}. Nothing was read or written.`, "split_not_two", { copies: names });
   }
   const result = runPythonDriver({
     label: "drafting records split merge (split_merge.py)",
-    driver: join57(submissionDataMigrateScriptsDir(env), "split_merge.py"),
-    payload: JSON.stringify({ op: request2.op, inputs: names.map((name) => join57(dir, name)), sha256: request2.sha256, decisions: request2.decisions, out: join57(dir, MERGED_FILE) }),
+    driver: join58(submissionDataMigrateScriptsDir(env), "split_merge.py"),
+    payload: JSON.stringify({ op: request2.op, inputs: names.map((name) => join58(dir, name)), sha256: request2.sha256, decisions: request2.decisions, out: join58(dir, MERGED_FILE) }),
     env,
     timeoutMs: pythonTimeoutMs2(env, WRITE_TIMEOUT_MS)
   });
@@ -118125,11 +118262,11 @@ function splitMerge(request2, env = process.env) {
 }
 
 // src/timecamping-db-path.ts
-import { join as join58 } from "node:path";
+import { join as join59 } from "node:path";
 function resolveTimecampingDbPath(env = process.env) {
   if (env.COCLERK_TIMECAMPING_DB_PATH) return env.COCLERK_TIMECAMPING_DB_PATH;
   const root = resolveCaseDataRoot(env);
-  return join58(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
+  return join59(root, "_practice", env.COCLERK_TIMECAMPING_DB_NAME || "timecamping.db");
 }
 
 // src/timecamping/lock.ts
@@ -118343,8 +118480,8 @@ async function timecampingDataBulkUpsert(path, env = process.env) {
 
 // src/timecamping/calls.ts
 import { mkdir as mkdir2, writeFile as writeFile2 } from "node:fs/promises";
-import { readFileSync as readFileSync47 } from "node:fs";
-import { dirname as dirname36, isAbsolute as isAbsolute10 } from "node:path";
+import { readFileSync as readFileSync48 } from "node:fs";
+import { dirname as dirname36, isAbsolute as isAbsolute11 } from "node:path";
 var DATE = /^\d{4}-\d{2}-\d{2}$/;
 var MIN_MATCH_DIGITS = 7;
 var IPHONE = "iphone";
@@ -118369,7 +118506,7 @@ var TIMELINE_ONLY = ["id", "native_id", "start_ts", "end_ts", "raw_type", "raw_p
 function telephonyProviders(env) {
   let config3;
   try {
-    config3 = JSON.parse(readFileSync47(configPath(env), "utf-8"));
+    config3 = JSON.parse(readFileSync48(configPath(env), "utf-8"));
   } catch {
     return null;
   }
@@ -118461,7 +118598,7 @@ async function timecampingCalls(args, store, env = process.env) {
     throw new ValidationError("from and to must be YYYY-MM-DD dates, from no later than to");
   }
   if (args.timeline_file !== void 0) {
-    if (!isAbsolute10(args.timeline_file)) throw new ValidationError("timeline_file must be an absolute path");
+    if (!isAbsolute11(args.timeline_file)) throw new ValidationError("timeline_file must be an absolute path");
     if (args.matter !== void 0 || args.numbers !== void 0) {
       throw new ValidationError("timeline_file takes every call in the range: leave out matter and numbers");
     }
@@ -118960,8 +119097,8 @@ function partiesSnapshotStatements(dbPath, filing, tool, env = process.env) {
 }
 
 // src/submission/forms/sent-write.ts
-import { existsSync as existsSync54 } from "node:fs";
-import { extname as extname7, join as join59 } from "node:path";
+import { existsSync as existsSync55 } from "node:fs";
+import { extname as extname8, join as join60 } from "node:path";
 var TOOL8 = "drafting_data__record_sent";
 var DELIVER_TITLE = "Deliver";
 var WAIVER2 = " \u2014 WAIVED: ";
@@ -119073,7 +119210,7 @@ function storedParagraphs(dbPath, filing, stored) {
 function compareSentCopy(paragraphs, args, env) {
   return runPythonDriver({
     label: "sent-copy comparison",
-    driver: join59(submissionDataMigrateScriptsDir(env), "sent_copy_compare.py"),
+    driver: join60(submissionDataMigrateScriptsDir(env), "sent_copy_compare.py"),
     payload: JSON.stringify({ paragraphs, path: args.sent_copy_path ?? null, text: args.sent_copy_text ?? null }),
     env,
     timeoutMs: pythonTimeoutMs2(env, READ_TIMEOUT_MS)
@@ -119094,10 +119231,10 @@ function checkArgs(args) {
     throw new ValidationError(`${TOOL8} takes exactly one of sent_copy_path and sent_copy_text`, "invalid_sent_copy");
   }
   if (args.sent_copy_path !== void 0) {
-    if (![".eml", ".pdf", ".msg"].includes(extname7(args.sent_copy_path).toLowerCase())) {
+    if (![".eml", ".pdf", ".msg"].includes(extname8(args.sent_copy_path).toLowerCase())) {
       throw new ValidationError(`${TOOL8}.sent_copy_path must be a .eml, .pdf or .msg file: ${args.sent_copy_path}`, "invalid_sent_copy");
     }
-    if (!existsSync54(args.sent_copy_path)) throw new ValidationError(`${TOOL8}.sent_copy_path does not exist: ${args.sent_copy_path}`, "invalid_sent_copy");
+    if (!existsSync55(args.sent_copy_path)) throw new ValidationError(`${TOOL8}.sent_copy_path does not exist: ${args.sent_copy_path}`, "invalid_sent_copy");
   }
   if (args.send_anyway !== void 0 && args.send_anyway.trim() === "") {
     throw new ValidationError(`${TOOL8}.send_anyway must carry the practitioner's own words`, "invalid_send_anyway");
@@ -119279,14 +119416,14 @@ async function submissionDataRecordFiled(args, env = process.env) {
 }
 
 // src/submission/forms/served-write.ts
-import { existsSync as existsSync55 } from "node:fs";
+import { existsSync as existsSync56 } from "node:fs";
 var TOOL10 = "drafting_data__record_served";
 function refused4(message, code2) {
   return new DataServerError(`${TOOL10}: ${message}`, code2);
 }
 async function submissionDataRecordServed(args, env = process.env) {
   if (!isCalendarDate(args.served_on)) throw new ValidationError(`${TOOL10}.served_on must be a calendar date, YYYY-MM-DD`, "invalid_served_on");
-  if (args.served_copy_path !== void 0 && !existsSync55(args.served_copy_path)) {
+  if (args.served_copy_path !== void 0 && !existsSync56(args.served_copy_path)) {
     throw new ValidationError(`${TOOL10}.served_copy_path does not exist: ${args.served_copy_path}`, "invalid_served_copy");
   }
   const [filing] = submissionDataQuery(args.db_path, "SELECT * FROM filings WHERE id = ?", [args.filing_id]).rows;
@@ -120029,8 +120166,8 @@ async function submissionDataRewriteJob(args, env = process.env) {
 }
 
 // src/submission/forms/complete-job.ts
-import { readFileSync as readFileSync48 } from "node:fs";
-import { dirname as dirname38, join as join60 } from "node:path";
+import { readFileSync as readFileSync49 } from "node:fs";
+import { dirname as dirname38, join as join61 } from "node:path";
 var TOOL16 = "drafting_data__complete_job";
 function rewritePages(args, read3, client, todos, dates) {
   try {
@@ -120085,7 +120222,7 @@ function openSteps(dbPath, id, token) {
 var INCOMPLETE_MEMO = /^(?:More research is needed on the following issues:|Confidence:\s*"?INCOMPLETE)/m;
 function memoIncomplete(draftDir, filePath) {
   try {
-    return INCOMPLETE_MEMO.test(readFileSync48(join60(dirname38(draftDir), ...filePath.split(/[\\/]+/)), "utf8"));
+    return INCOMPLETE_MEMO.test(readFileSync49(join61(dirname38(draftDir), ...filePath.split(/[\\/]+/)), "utf8"));
   } catch (err) {
     if (UNREADABLE.has(err.code ?? "")) return false;
     throw err;
@@ -120181,8 +120318,8 @@ async function submissionDataCompleteJob(args, client = {}, todos, dates, env = 
 }
 
 // src/submission/forms/attach-to-board.ts
-import { existsSync as existsSync56 } from "node:fs";
-import { basename as basename15, dirname as dirname39, isAbsolute as isAbsolute11, relative as relative4, resolve as resolve9 } from "node:path";
+import { existsSync as existsSync57 } from "node:fs";
+import { basename as basename16, dirname as dirname39, isAbsolute as isAbsolute12, relative as relative5, resolve as resolve9 } from "node:path";
 var TOOL17 = "drafting_data__attach_to_board";
 var KINDS3 = ["client_letter", "reply", "opposing_filing"];
 function boardsOf(dbPath) {
@@ -120224,12 +120361,12 @@ async function submissionDataAttachToBoard(args, client = {}, todos, dates, env 
     throw new ValidationError("This matter's drafting records predate board attachments, so nothing was written. Call drafting_forms__open_session to bring them up to date, then attach.", "schema_below_v67");
   }
   const matterRoot = dirname39(draft);
-  const file = isAbsolute11(args.path) ? resolve9(args.path) : resolve9(matterRoot, ...String(args.path).split(/[\\/]+/).filter((s3) => s3 !== ""));
-  if (leavesDraftFolder(relative4(args.kind === "opposing_filing" ? matterRoot : draft, file))) {
+  const file = isAbsolute12(args.path) ? resolve9(args.path) : resolve9(matterRoot, ...String(args.path).split(/[\\/]+/).filter((s3) => s3 !== ""));
+  if (leavesDraftFolder(relative5(args.kind === "opposing_filing" ? matterRoot : draft, file))) {
     throw new ValidationError(`${TOOL17}.path ${args.path} is outside the folder this kind is read from; nothing was written`, "path_outside");
   }
-  if (!existsSync56(file)) throw new ValidationError(`${TOOL17}.path ${args.path}: no file there. Write the file first; nothing was written`, "path_missing");
-  const stored = relative4(matterRoot, file).replace(/\//g, "\\");
+  if (!existsSync57(file)) throw new ValidationError(`${TOOL17}.path ${args.path}: no file there. Write the file first; nothing was written`, "path_missing");
+  const stored = relative5(matterRoot, file).replace(/\//g, "\\");
   const attachment = () => submissionDataQuery(args.db_path, "SELECT id, proceeding_id, filing_id FROM board_attachments WHERE path = ?", [stored]).rows[0];
   const pagesOf = (row3) => rewritePages({ ...args, draft_dir: draft }, row3, client, todos, dates);
   const existing = attachment();
@@ -120242,7 +120379,7 @@ async function submissionDataAttachToBoard(args, client = {}, todos, dates, env 
     args.db_path,
     [
       // ADR 0018: a proceeding with no forum yet. The WHERE re-checks inside the transaction, so of two sessions attaching at once one creates it and both land on it.
-      ...noProceeding ? [{ sql: "INSERT INTO proceedings (matter_reference, forum) SELECT ?, NULL WHERE NOT EXISTS (SELECT 1 FROM proceedings)", params: [basename15(matterRoot)] }] : [],
+      ...noProceeding ? [{ sql: "INSERT INTO proceedings (matter_reference, forum) SELECT ?, NULL WHERE NOT EXISTS (SELECT 1 FROM proceedings)", params: [basename16(matterRoot)] }] : [],
       {
         sql: "INSERT INTO board_attachments (proceeding_id, filing_id, path, kind, attached_on) VALUES (COALESCE(?, (SELECT MIN(id) FROM proceedings)), ?, ?, ?, date('now', 'localtime'))",
         params: [board?.proceeding_id ?? null, board?.attach_filing_id ?? null, stored, args.kind],
@@ -120488,8 +120625,8 @@ async function submissionDataMergeJobs(args, env = process.env) {
 
 // src/submission/forms/quick-edit.ts
 import { randomBytes as randomBytes9 } from "node:crypto";
-import { appendFileSync as appendFileSync4, existsSync as existsSync57, mkdirSync as mkdirSync28, readdirSync as readdirSync28, readFileSync as readFileSync49, renameSync as renameSync11, rmSync as rmSync3, statSync as statSync21, unlinkSync as unlinkSync16, writeFileSync as writeFileSync18 } from "node:fs";
-import { basename as basename16, dirname as dirname40, join as join61 } from "node:path";
+import { appendFileSync as appendFileSync4, existsSync as existsSync58, mkdirSync as mkdirSync29, readdirSync as readdirSync29, readFileSync as readFileSync50, renameSync as renameSync11, rmSync as rmSync3, statSync as statSync22, unlinkSync as unlinkSync16, writeFileSync as writeFileSync19 } from "node:fs";
+import { basename as basename17, dirname as dirname40, join as join62 } from "node:path";
 var PREVIEW = "drafting_forms__preview_edit";
 var APPLY = "drafting_forms__apply_edit";
 var TOKEN_TTL_MS = 30 * 60 * 1e3;
@@ -120898,7 +121035,7 @@ function planRecast(plan2, op, t3, a3, i3, menu) {
 function planRestore(plan2, op, i3) {
   if (!Number.isInteger(op.remove_line) || op.remove_line <= 0) throw new ValidationError(`${PREVIEW}: restore needs remove_line, the remove's line in the Writing's quick-edits log`, "invalid_remove_line");
   const file = logFile(plan2.db, plan2.filing.id);
-  const text12 = existsSync57(file) ? readFileSync49(file, "utf-8").split("\n")[op.remove_line - 1] : void 0;
+  const text12 = existsSync58(file) ? readFileSync50(file, "utf-8").split("\n")[op.remove_line - 1] : void 0;
   const removed = text12 ? JSON.parse(text12) : void 0;
   const entity2 = String(removed?.entity);
   const d3 = removed?.op === "remove" && Object.hasOwn(DEPLOY, entity2) ? DEPLOY[entity2] : void 0;
@@ -121095,18 +121232,18 @@ function tokenFile(db, token) {
 }
 function saveToken(stored) {
   const file = tokenFile(stored.db_path, stored.token);
-  writeFileSync18(`${file}.tmp`, JSON.stringify(stored), "utf-8");
+  writeFileSync19(`${file}.tmp`, JSON.stringify(stored), "utf-8");
   renameSync11(`${file}.tmp`, file);
 }
 function pruneTokens(db) {
   const sample = tokenFile(db, "x");
   const dir = dirname40(sample);
-  const prefix = basename16(sample).slice(0, -"x.json".length);
+  const prefix = basename17(sample).slice(0, -"x.json".length);
   const cutoff = Date.now() - TOKEN_PRUNE_MS;
-  for (const name of readdirSync28(dir)) {
+  for (const name of readdirSync29(dir)) {
     if (!name.startsWith(prefix)) continue;
-    const file = join61(dir, name);
-    if (statSync21(file).mtimeMs < cutoff) unlinkSync16(file);
+    const file = join62(dir, name);
+    if (statSync22(file).mtimeMs < cutoff) unlinkSync16(file);
   }
 }
 function refusedPreview(base, code2, note, extra = {}) {
@@ -121265,11 +121402,11 @@ async function submissionFormsPreviewEdit(args) {
     const touched = resolved.flatMap((r3) => r3.target ? [{ entity: r3.target.entity, row_id: r3.target.row_id }] : []);
     const consequences = consequencesOf(db, filing.id, before, after, beforeMap, afterMap, touched, detached);
     const previewDir2 = previewDir(db, filing.id);
-    mkdirSync28(previewDir2, { recursive: true });
+    mkdirSync29(previewDir2, { recursive: true });
     const sources = new Set(mapSources(after.documents).map((s3) => s3.title));
     const previewPaths = after.documents.filter((doc) => sources.has(doc.fileName.replace(/\.md$/i, ""))).map((doc) => {
-      const path = join61(previewDir2, doc.fileName);
-      writeFileSync18(path, withLegend(doc.markdown, doc.documentType).markdown, "utf-8");
+      const path = join62(previewDir2, doc.fileName);
+      writeFileSync19(path, withLegend(doc.markdown, doc.documentType).markdown, "utf-8");
       return path;
     });
     const appliable = jobs2.length === 0 && diff.length > 0;
@@ -121323,8 +121460,8 @@ async function submissionFormsApplyEdit(args) {
   }
   checkSchema(db, APPLY);
   const file = tokenFile(db, args.preview_token);
-  if (!existsSync57(file)) return { applied: false, refused: "unknown_token", note: "No preview with that token is kept on this computer for this database. A preview stays on the computer that made it, so after a switch to another computer preview the edit again here." };
-  const stored = JSON.parse(readFileSync49(file, "utf-8"));
+  if (!existsSync58(file)) return { applied: false, refused: "unknown_token", note: "No preview with that token is kept on this computer for this database. A preview stays on the computer that made it, so after a switch to another computer preview the edit again here." };
+  const stored = JSON.parse(readFileSync50(file, "utf-8"));
   if (stored.session_token !== args.session_token) return { applied: false, refused: "other_session", note: "That preview was made in another session. Preview the edit again in this one." };
   if (stored.used_at !== null) return { applied: false, refused: "used_token", note: `That preview was already applied, or its apply refused, at ${stored.used_at}. Preview the edit again.` };
   if (Date.parse(stored.expires_at) < Date.now()) return { applied: false, refused: "expired_token", note: `That preview expired at ${stored.expires_at}. Preview the edit again.` };
@@ -121352,12 +121489,12 @@ async function submissionFormsApplyEdit(args) {
   return { applied: true, filing_id: stored.filing_id, revision, audit_log: log.file, audit_lines: log.lines, note: `Applied${written.warning ? ` (${written.warning})` : ""}.` };
 }
 function logFile(db, filingId) {
-  return join61(recordsDir(db), `quick-edits-${filingId}.jsonl`);
+  return join62(recordsDir(db), `quick-edits-${filingId}.jsonl`);
 }
 function appendLog(db, stored, results, revision) {
   const file = logFile(db, stored.filing_id);
-  mkdirSync28(dirname40(file), { recursive: true });
-  const before = existsSync57(file) ? readFileSync49(file, "utf-8").split("\n").length - 1 : 0;
+  mkdirSync29(dirname40(file), { recursive: true });
+  const before = existsSync58(file) ? readFileSync50(file, "utf-8").split("\n").length - 1 : 0;
   const id = (ref) => ref === null || typeof ref === "number" ? ref : results[ref.$rowid].rowid;
   const appliedAt = (/* @__PURE__ */ new Date()).toISOString();
   const text12 = stored.log.map((e3) => {
@@ -121386,19 +121523,19 @@ function appendLog(db, stored, results, revision) {
 }
 
 // src/page-api/focus.ts
-import { createHash as createHash14, randomUUID as randomUUID13 } from "node:crypto";
-import { existsSync as existsSync58, mkdirSync as mkdirSync29, readFileSync as readFileSync50 } from "node:fs";
-import { dirname as dirname41, join as join62 } from "node:path";
+import { createHash as createHash15, randomUUID as randomUUID13 } from "node:crypto";
+import { existsSync as existsSync59, mkdirSync as mkdirSync30, readFileSync as readFileSync51 } from "node:fs";
+import { dirname as dirname41, join as join63 } from "node:path";
 var FOCUS_SECTIONS = ["arguments", "rebuttals"];
 function focusPath(dbPath, filingId, env) {
-  const name = createHash14("sha256").update(`${dbPath}
+  const name = createHash15("sha256").update(`${dbPath}
 ${filingId}`).digest("hex").slice(0, 32);
-  return join62(dirname41(configPath(env)), "page-focus", `${name}.json`);
+  return join63(dirname41(configPath(env)), "page-focus", `${name}.json`);
 }
 function writeFocus(dbPath, filingId, section3, number3, env = process.env) {
   const record2 = { id: randomUUID13(), section: section3, number: number3, at: (/* @__PURE__ */ new Date()).toISOString() };
   const path = focusPath(dbPath, filingId, env);
-  mkdirSync29(dirname41(path), { recursive: true });
+  mkdirSync30(dirname41(path), { recursive: true });
   writeTextAtomic(path, JSON.stringify(record2));
   return record2;
 }
@@ -121406,8 +121543,8 @@ function readFocus(dbPath, filingIds, env = process.env) {
   let newest2 = null;
   for (const id of filingIds) {
     const path = focusPath(dbPath, id, env);
-    if (!existsSync58(path)) continue;
-    const record2 = JSON.parse(readFileSync50(path, "utf-8"));
+    if (!existsSync59(path)) continue;
+    const record2 = JSON.parse(readFileSync51(path, "utf-8"));
     if (newest2 === null || record2.at > newest2.at) newest2 = record2;
   }
   return newest2;
@@ -121440,8 +121577,8 @@ function submissionFormsFocusViewPage(args, env = process.env) {
 }
 
 // src/submission/open-session.ts
-import { existsSync as existsSync59, mkdirSync as mkdirSync30, readdirSync as readdirSync29 } from "node:fs";
-import { basename as basename17, dirname as dirname42, join as join63 } from "node:path";
+import { existsSync as existsSync60, mkdirSync as mkdirSync31, readdirSync as readdirSync30 } from "node:fs";
+import { basename as basename18, dirname as dirname42, join as join64 } from "node:path";
 
 // src/submission/matter-todos.ts
 var text7 = (value2) => value2 === null || value2 === void 0 ? null : String(value2);
@@ -121466,7 +121603,7 @@ async function readMatterTodos(practiceDb2, matterNo) {
 // src/submission/open-session.ts
 var MATTER_TOKEN = /^\s*((?:\d+\.)?[A-Za-z]?\d+(?:[A-Za-z0-9.-]*[A-Za-z0-9])?)[.-]*\s+/;
 function matterToken(matterRoot) {
-  return MATTER_TOKEN.exec(basename17(matterRoot))?.[1] ?? null;
+  return MATTER_TOKEN.exec(basename18(matterRoot))?.[1] ?? null;
 }
 function trashReport(written) {
   return {
@@ -121500,7 +121637,7 @@ function openBoard(dbPath, draftDir, client, todos, dates, listed, filingId, tim
           ...rendered.filing_retired ? { filing_retired: true, note: rendered.note } : {},
           ...board.ingest_inputs ? { ingest_inputs: board.ingest_inputs } : {}
         },
-        matter_board_path: join63(draftDir, MATTER_BOARD_FILE),
+        matter_board_path: join64(draftDir, MATTER_BOARD_FILE),
         milestone_path: board.path,
         ...written.pages ? { milestone_paths: written.pages.milestone_paths, view_page_paths: written.pages.view_page_paths, loose_threads_path: written.pages.loose_threads_path } : {},
         // ADR 0038: the render read the opened filing's form currency; it is not read twice.
@@ -121545,7 +121682,7 @@ async function lookUpMatter(root, practiceDb2, client) {
   const token = matterToken(root);
   if (token === null) {
     return {
-      lookup: { matt_num: null, found: false, note: `No matter number at the start of the folder name "${basename17(root)}"; client identity not looked up.` },
+      lookup: { matt_num: null, found: false, note: `No matter number at the start of the folder name "${basename18(root)}"; client identity not looked up.` },
       client
     };
   }
@@ -121601,17 +121738,17 @@ function practiceConfigBlocking(dbPath) {
 }
 function backups(dbPath) {
   const dir = dirname42(dbPath);
-  const prefix = `${basename17(dbPath)}.bak-`;
-  return new Set(existsSync59(dir) ? readdirSync29(dir).filter((name) => name.startsWith(prefix)) : []);
+  const prefix = `${basename18(dbPath)}.bak-`;
+  return new Set(existsSync60(dir) ? readdirSync30(dir).filter((name) => name.startsWith(prefix)) : []);
 }
 async function createDatabase(root, dbPath, draftDir, acceptCurrentFile) {
   if (!acceptCurrentFile) refuseEarlierWorkMissing(dbPath, draftDir === void 0 ? void 0 : [draftDir]);
   const folder = dirname42(dbPath);
-  if (!existsSync59(folder)) {
+  if (!existsSync60(folder)) {
     if (dirname42(folder).toLowerCase() !== root.toLowerCase()) {
       throw new DataServerError(`The matter-data folder this matter's pointer names does not exist: ${folder}. Nothing was created. Run /matter-data on this matter to initialize or repair it.`, "case_data_missing");
     }
-    mkdirSync30(folder);
+    mkdirSync31(folder);
   }
   const done = await submissionDataMigrate(dbPath, process.env, acceptCurrentFile);
   return { from: 0, to: done.schema_version, backup: null, ...Array.isArray(done.warnings) && done.warnings.length > 0 ? { warnings: done.warnings } : {} };
@@ -121639,7 +121776,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
   });
   const todos = draftDir === void 0 ? void 0 : await phase("todos", () => readMatterTodos(practiceDb2, identity.matterNo));
   const dates = draftDir === void 0 ? void 0 : await phase("dates", () => readMatterDates(practiceDb2, identity.matterNo));
-  let migrated = existsSync59(dbPath) ? void 0 : await phase("create_database", () => createDatabase(root, dbPath, draftDir, acceptCurrentFile));
+  let migrated = existsSync60(dbPath) ? void 0 : await phase("create_database", () => createDatabase(root, dbPath, draftDir, acceptCurrentFile));
   let result = submissionFormsBootstrap(dbPath, identity, void 0, void 0, void 0, unattended);
   let migrationRefused;
   const behind = result.migration_required || !result.bundle_outdated && result.schema_version !== null && result.schema_version < result.current_schema_version;
@@ -121662,7 +121799,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
     }
     const to2 = migrationRefused === void 0 ? target2 : result.schema_version;
     if (to2 !== null && to2 !== from) {
-      migrated = { from, to: to2, backup: written.length > 0 ? join63(dirname42(dbPath), written[0]) : null };
+      migrated = { from, to: to2, backup: written.length > 0 ? join64(dirname42(dbPath), written[0]) : null };
       if (migrateWarnings.length > 0) migrated.warnings = migrateWarnings;
     }
   }
@@ -121706,7 +121843,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
 }
 
 // src/submission/bcsc-form-harness.ts
-import { existsSync as existsSync60, readdirSync as readdirSync30, readFileSync as readFileSync51, realpathSync as realpathSync13, statSync as statSync22 } from "node:fs";
+import { existsSync as existsSync61, readdirSync as readdirSync31, readFileSync as readFileSync52, realpathSync as realpathSync13, statSync as statSync23 } from "node:fs";
 import { win32 as pathWin3219 } from "node:path";
 var DRIVER8 = `import contextlib, io, json, runpy, sys
 payload = json.load(sys.stdin)
@@ -121742,7 +121879,7 @@ function bcscFormHarnessPath(env = process.env, installRoot) {
     installRoot
   });
   const path = pathWin3219.join(shipped.root, ...rel);
-  if (!existsSync60(path)) {
+  if (!existsSync61(path)) {
     throw new DataServerError(
       `harness.py not found at ${path} -- ` + (shipped.shipped_from === "install" ? `${installedPluginLabel(shipped)}'s bundled skill source lacks it; reinstall the plugin and fully restart` : "the installed bundle predates this phase, or the repo has moved; reinstall the plugin and fully restart"),
       "repo_root_missing"
@@ -121807,7 +121944,7 @@ function assertSegment(value2, label2) {
 }
 function confinedSessionsDir(caseData) {
   const dir = pathWin3219.join(caseData, "form-sessions");
-  if (existsSync60(dir) && realpathSync13.native(dir).toLowerCase() !== dir.toLowerCase()) {
+  if (existsSync61(dir) && realpathSync13.native(dir).toLowerCase() !== dir.toLowerCase()) {
     throw new PathOutOfScopeError(`${dir} resolves elsewhere (${realpathSync13.native(dir)})`);
   }
   return dir;
@@ -121815,7 +121952,7 @@ function confinedSessionsDir(caseData) {
 function confineSessionDir(sessions, sessionId) {
   assertSegment(sessionId, "harness_session");
   const dir = pathWin3219.join(sessions, sessionId);
-  if (existsSync60(dir) && realpathSync13.native(dir).toLowerCase() !== dir.toLowerCase()) {
+  if (existsSync61(dir) && realpathSync13.native(dir).toLowerCase() !== dir.toLowerCase()) {
     throw new PathOutOfScopeError(`session ${sessionId} resolves elsewhere (${realpathSync13.native(dir)})`);
   }
   return dir;
@@ -121823,7 +121960,7 @@ function confineSessionDir(sessions, sessionId) {
 function confineWritingFolder(root, writingFolder) {
   assertSegment(writingFolder, "writing_folder");
   const candidates = [];
-  for (const entry4 of readdirSync30(root, { withFileTypes: true })) {
+  for (const entry4 of readdirSync31(root, { withFileTypes: true })) {
     if (!/^0\. DRAFT/i.test(entry4.name)) continue;
     candidates.push(resolveWithin(root, pathWin3219.join(entry4.name, writingFolder), "writing_folder", false));
   }
@@ -121831,13 +121968,13 @@ function confineWritingFolder(root, writingFolder) {
 }
 function checkSession(root, caseData, sessions, sessionId) {
   const ctxPath = pathWin3219.join(confineSessionDir(sessions, sessionId), "ctx.json");
-  if (!existsSync60(ctxPath)) {
+  if (!existsSync61(ctxPath)) {
     throw new DataServerError(`no session ${sessionId} under ${sessions}. Call this tool with command list to see the sessions.`, "session_not_found");
   }
-  const ctx = JSON.parse(readFileSync51(ctxPath).toString("utf-8").replace(/\0+$/, ""));
+  const ctx = JSON.parse(readFileSync52(ctxPath).toString("utf-8").replace(/\0+$/, ""));
   const same2 = (stored, expected) => {
-    if (typeof stored !== "string" || stored === "" || !existsSync60(stored)) return false;
-    return realpathSync13.native(stored).toLowerCase() === expected.toLowerCase() && statSync22(stored).isDirectory();
+    if (typeof stored !== "string" || stored === "" || !existsSync61(stored)) return false;
+    return realpathSync13.native(stored).toLowerCase() === expected.toLowerCase() && statSync23(stored).isDirectory();
   };
   if (!same2(ctx.matter_path, root) || !same2(ctx.case_data_folder, caseData)) {
     throw new PathOutOfScopeError(
@@ -121868,7 +122005,7 @@ function confineLocatePaths(caseData, resultJson) {
     if (typeof value2 !== "string" || !pathWin3219.isAbsolute(value2)) {
       throw new PathOutOfScopeError(`${label2} must be an absolute path inside the matter-data folder ${caseData}: ${JSON.stringify(value2)}`);
     }
-    const resolved = existsSync60(value2) ? realpathSync13.native(value2) : pathWin3219.resolve(value2);
+    const resolved = existsSync61(value2) ? realpathSync13.native(value2) : pathWin3219.resolve(value2);
     assertContained(caseData, resolved, label2, value2);
   }
 }
@@ -121890,11 +122027,11 @@ function timeoutAdvice(command, sessionId) {
 }
 
 // src/submission/publish-tools.ts
-import { existsSync as existsSync62, readdirSync as readdirSync32 } from "node:fs";
+import { existsSync as existsSync63, readdirSync as readdirSync33 } from "node:fs";
 import { win32 as pathWin3221 } from "node:path";
 
 // src/submission/publish-host.ts
-import { existsSync as existsSync61, readdirSync as readdirSync31 } from "node:fs";
+import { existsSync as existsSync62, readdirSync as readdirSync32 } from "node:fs";
 import { win32 as pathWin3220 } from "node:path";
 var DRIVER9 = `import contextlib, io, json, runpy, sys
 payload = json.load(sys.stdin)
@@ -121934,7 +122071,7 @@ function publishTarget(matterRoot, dbPath, writingFolder, env) {
   return { root, caseData, writing: oneDraftFolder(root, confineWritingFolder(root, writingFolder), "the Writing folder") };
 }
 function draftFolder(root) {
-  const candidates = readdirSync31(root, { withFileTypes: true }).filter((entry4) => /^0\. DRAFT/i.test(entry4.name)).map((entry4) => resolveWithin(root, entry4.name, "0. DRAFT folder", false));
+  const candidates = readdirSync32(root, { withFileTypes: true }).filter((entry4) => /^0\. DRAFT/i.test(entry4.name)).map((entry4) => resolveWithin(root, entry4.name, "0. DRAFT folder", false));
   return oneDraftFolder(root, candidates, "the draft folder");
 }
 function publishDraftTarget(matterRoot, dbPath, env) {
@@ -121960,7 +122097,7 @@ function subskillScriptPath(skill, subskill, script2, env = process.env, install
     installRoot
   });
   const path = pathWin3220.join(shipped.root, ...rel);
-  if (!existsSync61(path)) {
+  if (!existsSync62(path)) {
     throw new DataServerError(
       `${script2} not found at ${path} -- ` + (shipped.shipped_from === "install" ? `${installedPluginLabel(shipped)}'s bundled skill source lacks it; reinstall the plugin and fully restart` : "the installed bundle predates this phase, or the repo has moved; reinstall the plugin and fully restart"),
       "repo_root_missing"
@@ -122049,7 +122186,7 @@ function publishVaniacPackage(args, env = process.env, installRoot) {
   const target2 = publishTarget(args.matter_root, args.db_path, args.writing_folder, env);
   const dataFolders = ["vaniac-submissions", vaniacFilingFolder(args.writing_folder)];
   const pkg = writingSubfolder(target2, "Package");
-  const previous = existsSync62(pkg) ? readdirSync32(pkg).filter((name) => PREVIOUS_SET.test(name)) : [];
+  const previous = existsSync63(pkg) ? readdirSync33(pkg).filter((name) => PREVIOUS_SET.test(name)) : [];
   if (previous.length > 0) {
     return {
       success: false,
@@ -122110,7 +122247,7 @@ function assembleGeneral(args, env = process.env, installRoot) {
 }
 
 // src/submission/draft-harness.ts
-import { existsSync as existsSync64, mkdirSync as mkdirSync32, readdirSync as readdirSync34, realpathSync as realpathSync15 } from "node:fs";
+import { existsSync as existsSync65, mkdirSync as mkdirSync33, readdirSync as readdirSync35, realpathSync as realpathSync15 } from "node:fs";
 import { win32 as pathWin3225 } from "node:path";
 
 // src/submission/email-recipients.ts
@@ -122196,7 +122333,7 @@ function emailRecipients(dbPath, source, senderKey, env) {
 }
 
 // src/submission/scrutiny-review.ts
-import { copyFileSync as copyFileSync4, existsSync as existsSync63, mkdirSync as mkdirSync31, mkdtempSync as mkdtempSync2, readdirSync as readdirSync33, readFileSync as readFileSync52, realpathSync as realpathSync14, renameSync as renameSync12, rmSync as rmSync4, unlinkSync as unlinkSync17, writeFileSync as writeFileSync19 } from "node:fs";
+import { copyFileSync as copyFileSync4, existsSync as existsSync64, mkdirSync as mkdirSync32, mkdtempSync as mkdtempSync2, readdirSync as readdirSync34, readFileSync as readFileSync53, realpathSync as realpathSync14, renameSync as renameSync12, rmSync as rmSync4, unlinkSync as unlinkSync17, writeFileSync as writeFileSync20 } from "node:fs";
 import { tmpdir as tmpdir4 } from "node:os";
 import { win32 as pathWin3224 } from "node:path";
 
@@ -122302,7 +122439,7 @@ function scrutinyReview(args, env = process.env, installRoot) {
   const scratch = mkdtempSync2(pathWin3224.join(tmpdir4(), "coclerk-scrutiny-"));
   try {
     const excerptFile = pathWin3224.join(scratch, "excerpt.txt");
-    writeFileSync19(excerptFile, read3.excerpt ?? "", "utf-8");
+    writeFileSync20(excerptFile, read3.excerpt ?? "", "utf-8");
     const ctx = {
       env,
       installRoot,
@@ -122324,7 +122461,7 @@ function scrutinyReview(args, env = process.env, installRoot) {
     if (finding.answer_file === null && finding.text !== null) {
       const name = `${pathWin3224.basename(current.cited.pdf, ".pdf").replace(/^1 cited/, "3 finding")}.txt`;
       const from = pathWin3224.join(scratch, "finding.txt");
-      writeFileSync19(from, finding.text, "utf-8");
+      writeFileSync20(from, finding.text, "utf-8");
       current.files.push({ from, name });
       findingFile = pathWin3224.join(folder, name);
     }
@@ -122417,8 +122554,8 @@ function findingParas(finding, pinpoint) {
   return [...found2].sort((x3, y3) => x3 - y3);
 }
 function foreignEntries(folder) {
-  if (!existsSync63(folder)) return [];
-  return readdirSync33(folder, { withFileTypes: true }).filter((entry4) => !(entry4.isFile() && OWN_FILE.test(entry4.name))).map((entry4) => entry4.name);
+  if (!existsSync64(folder)) return [];
+  return readdirSync34(folder, { withFileTypes: true }).filter((entry4) => !(entry4.isFile() && OWN_FILE.test(entry4.name))).map((entry4) => entry4.name);
 }
 function confineMatterFile(root, given, label2) {
   const absolute = pathWin3224.isAbsolute(given) ? given : pathWin3224.join(root, given);
@@ -122428,11 +122565,11 @@ function confineMatterFile(root, given, label2) {
   } catch {
     canonical2 = pathWin3224.normalize(absolute);
   }
-  const relative6 = pathWin3224.relative(root, canonical2);
-  if (relative6 === "" || relative6.split(pathWin3224.sep)[0] === ".." || pathWin3224.isAbsolute(relative6)) {
+  const relative7 = pathWin3224.relative(root, canonical2);
+  if (relative7 === "" || relative7.split(pathWin3224.sep)[0] === ".." || pathWin3224.isAbsolute(relative7)) {
     throw new PathOutOfScopeError(`${label2} must lie inside the matter folder ${root}: ${given}`);
   }
-  const resolved = resolveWithin(root, relative6, label2, false);
+  const resolved = resolveWithin(root, relative7, label2, false);
   if (zoneProblem("write", resolved)) {
     throw new PathOutOfScopeError(`${label2} lies in TRASH, 0. CASE DATA or a privileged or disclosed folder: ${given}`);
   }
@@ -122441,12 +122578,12 @@ function confineMatterFile(root, given, label2) {
 function answerFile(root, named2) {
   if (named2 === null) return null;
   const path = confineMatterFile(root, named2, "the answer file the finding names");
-  return { named: named2, path, exists: existsSync63(path) };
+  return { named: named2, path, exists: existsSync64(path) };
 }
 function skillScript(rel, env, installRoot) {
   const shipped = resolveShippedRoot(rel.join("/"), env, { code: "repo_root_missing", subject: `the ${rel[0]} scripts`, installRoot });
   const path = pathWin3224.join(shipped.root, ...rel);
-  if (!existsSync63(path)) {
+  if (!existsSync64(path)) {
     throw new DataServerError(
       `${rel[rel.length - 1]} not found at ${path} -- ` + (shipped.shipped_from === "install" ? `${installedPluginLabel(shipped)}'s bundled skill source lacks it; reinstall the plugin and fully restart` : "the installed bundle predates this step, or the repo has moved; reinstall the plugin and fully restart"),
       "repo_root_missing"
@@ -122482,7 +122619,7 @@ function buildPackage(ctx, spec) {
     cited: cited2.extract,
     context: context.extract,
     files: [...cited2.files, ...context.files],
-    proposedExcerpt: spec.span ? readFileSync52(proposedFile, "utf-8").replace(/\r?\n$/, "") : null
+    proposedExcerpt: spec.span ? readFileSync53(proposedFile, "utf-8").replace(/\r?\n$/, "") : null
   };
 }
 function resolve11(ctx, authority) {
@@ -122668,8 +122805,8 @@ function pathSafe(name) {
   return name.replace(/[\\/:*?"<>|]/g, "_").trim();
 }
 function publish2(folder, files) {
-  mkdirSync31(folder, { recursive: true });
-  for (const entry4 of readdirSync33(folder)) {
+  mkdirSync32(folder, { recursive: true });
+  for (const entry4 of readdirSync34(folder)) {
     if (OWN_FILE.test(entry4)) unlinkSync17(pathWin3224.join(folder, entry4));
   }
   for (const file of files) {
@@ -122705,9 +122842,9 @@ function writeEmail(args, env, installRoot) {
   let root;
   let outDir;
   if (args.matter_root === void 0) {
-    const relative6 = attachments.filter((path) => !pathWin3225.isAbsolute(path));
-    if (relative6.length) {
-      throw new ValidationError(`drafting_forms__draft_harness.attachments must be absolute paths when no matter_root is given: ${relative6.join(", ")}`);
+    const relative7 = attachments.filter((path) => !pathWin3225.isAbsolute(path));
+    if (relative7.length) {
+      throw new ValidationError(`drafting_forms__draft_harness.attachments must be absolute paths when no matter_root is given: ${relative7.join(", ")}`);
     }
     root = realpathSync15.native(resolveCaseDataRoot(env));
     const drafts = pathWin3225.join("_practice", "drafts");
@@ -122731,7 +122868,7 @@ function writeEmail(args, env, installRoot) {
       };
     }
   }
-  if (args.matter_root === void 0) mkdirSync32(pathWin3225.join(root, "_practice", "drafts"), { recursive: true });
+  if (args.matter_root === void 0) mkdirSync33(pathWin3225.join(root, "_practice", "drafts"), { recursive: true });
   const result = runPythonDriver({
     label: "draft write_email (write_eml.py)",
     driver: writeEmlPath(env, installRoot),
@@ -122798,7 +122935,7 @@ function stringList3(args, key, minimum) {
   return value2;
 }
 function draftFolders(root) {
-  return readdirSync34(root, { withFileTypes: true }).filter((entry4) => /^0\. DRAFT/i.test(entry4.name)).map((entry4) => resolveWithin(root, entry4.name, "0. DRAFT folder", false));
+  return readdirSync35(root, { withFileTypes: true }).filter((entry4) => /^0\. DRAFT/i.test(entry4.name)).map((entry4) => resolveWithin(root, entry4.name, "0. DRAFT folder", false));
 }
 function oneDraftFolder2(root, candidates) {
   if (candidates.length !== 1) {
@@ -122846,7 +122983,7 @@ function shippedScript(rel, env, installRoot) {
     installRoot
   });
   const path = pathWin3225.join(shipped.root, ...rel);
-  if (!existsSync64(path)) {
+  if (!existsSync65(path)) {
     throw new DataServerError(
       `${name} not found at ${path} -- ` + (shipped.shipped_from === "install" ? `${installedPluginLabel(shipped)}'s bundled skill source lacks it; reinstall the plugin and fully restart` : "the installed bundle predates this phase, or the repo has moved; reinstall the plugin and fully restart"),
       "repo_root_missing"
@@ -122856,8 +122993,8 @@ function shippedScript(rel, env, installRoot) {
 }
 
 // src/correspondence/message.ts
-import { readdirSync as readdirSync35, readFileSync as readFileSync53, realpathSync as realpathSync16, statSync as statSync23 } from "node:fs";
-import { extname as extname8, win32 as pathWin3226 } from "node:path";
+import { readdirSync as readdirSync36, readFileSync as readFileSync54, realpathSync as realpathSync16, statSync as statSync24 } from "node:fs";
+import { extname as extname9, win32 as pathWin3226 } from "node:path";
 
 // src/correspondence/cfb.ts
 var MAGIC = Buffer.from([208, 207, 17, 224, 161, 177, 26, 225]);
@@ -122980,8 +123117,8 @@ function dirEntry(raw) {
 }
 
 // src/correspondence/eml.ts
-import { createHash as createHash15 } from "node:crypto";
-var sha2563 = (bytes) => createHash15("sha256").update(bytes).digest("hex");
+import { createHash as createHash16 } from "node:crypto";
+var sha2564 = (bytes) => createHash16("sha256").update(bytes).digest("hex");
 function splitHead(raw) {
   const text12 = raw.toString("latin1");
   const m3 = /\r?\n\r?\n/.exec(text12);
@@ -123069,14 +123206,14 @@ function walk3(raw, out, depth) {
   }
   const decoded = decodeBody(body2, headers2.get("content-transfer-encoding"));
   if (disposition.startsWith("attachment") || filename && !mediaType.startsWith("text/")) {
-    out.attachments.push({ name: decodeWords(filename ?? "attachment"), size: decoded.length, sha256: sha2563(decoded) });
+    out.attachments.push({ name: decodeWords(filename ?? "attachment"), size: decoded.length, sha256: sha2564(decoded) });
     return;
   }
   const charset = param(type, "charset");
   if (mediaType === "text/plain" && out.plain === void 0) out.plain = decodeCharset(decoded, charset);
   else if (mediaType === "text/html" && out.html === void 0) out.html = decodeCharset(decoded, charset);
   else if ((mediaType === "text/rtf" || mediaType === "application/rtf") && out.rtf === void 0) out.rtf = decoded;
-  else out.others.push({ type: mediaType, size: decoded.length, sha256: sha2563(decoded) });
+  else out.others.push({ type: mediaType, size: decoded.length, sha256: sha2564(decoded) });
 }
 function escapeRegex2(text12) {
   return text12.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -123739,7 +123876,7 @@ function scanMessageHeaders(root) {
   const walk4 = (dir, rel) => {
     let entries;
     try {
-      entries = readdirSync35(dir, { withFileTypes: true });
+      entries = readdirSync36(dir, { withFileTypes: true });
     } catch {
       return true;
     }
@@ -123752,7 +123889,7 @@ function scanMessageHeaders(root) {
         try {
           real = realpathSync16.native(full);
           assertContained(root, real, "folder", relPath);
-          if (!statSync23(real).isDirectory()) continue;
+          if (!statSync24(real).isDirectory()) continue;
         } catch {
           continue;
         }
@@ -123760,11 +123897,11 @@ function scanMessageHeaders(root) {
         if (!walk4(real, relPath)) return false;
         continue;
       }
-      if (!entry4.isFile() || !MESSAGE_EXTENSIONS.has(extname8(entry4.name).toLowerCase())) continue;
+      if (!entry4.isFile() || !MESSAGE_EXTENSIONS.has(extname9(entry4.name).toLowerCase())) continue;
       if (seen >= SCAN_LIMIT2) return false;
       seen += 1;
       try {
-        messages.push({ path: relPath, ...parseMessageHeaders(readFileSync53(full), extname8(entry4.name)) });
+        messages.push({ path: relPath, ...parseMessageHeaders(readFileSync54(full), extname9(entry4.name)) });
       } catch {
       }
     }
@@ -123773,9 +123910,9 @@ function scanMessageHeaders(root) {
   const complete = walk4(root, "");
   return { messages, truncated: !complete };
 }
-function rejectFirewall(relative6) {
-  if (zoneProblem("read", pathWin3226.dirname(relative6))) {
-    throw new PathOutOfScopeError(`path lies in a folder this tool never reads (TRASH, 0. CASE DATA, privileged, disclosed): ${relative6}`);
+function rejectFirewall(relative7) {
+  if (zoneProblem("read", pathWin3226.dirname(relative7))) {
+    throw new PathOutOfScopeError(`path lies in a folder this tool never reads (TRASH, 0. CASE DATA, privileged, disclosed): ${relative7}`);
   }
 }
 function readMessage(args) {
@@ -123798,13 +123935,13 @@ function readMessage(args) {
     } else {
       full2 = resolveWithin(root, given, "path");
     }
-    const relative6 = pathWin3226.relative(root, full2);
-    rejectFirewall(relative6);
-    const ext = extname8(full2).toLowerCase();
+    const relative7 = pathWin3226.relative(root, full2);
+    rejectFirewall(relative7);
+    const ext = extname9(full2).toLowerCase();
     if (!MESSAGE_EXTENSIONS.has(ext)) {
-      throw new DataServerError(`not a message file: ${relative6} (only .msg and .eml)`, "unsupported_extension");
+      throw new DataServerError(`not a message file: ${relative7} (only .msg and .eml)`, "unsupported_extension");
     }
-    return { path: relative6, ...parseMessage(readFileSync53(full2), ext) };
+    return { path: relative7, ...parseMessage(readFileSync54(full2), ext) };
   }
   const needle = args.from.trim().toLowerCase();
   const scan = scanMessageHeaders(root);
@@ -123819,15 +123956,15 @@ function readMessage(args) {
   const full = pathWin3226.join(root, newest2.path);
   return {
     path: newest2.path,
-    ...parseMessage(readFileSync53(full), extname8(full)),
+    ...parseMessage(readFileSync54(full), extname9(full)),
     other_candidates: matches.slice(1, 1 + OTHER_CANDIDATES),
     scan_truncated: scan.truncated
   };
 }
 
 // src/correspondence/reply-draft.ts
-import { closeSync as closeSync8, openSync as openSync8, readdirSync as readdirSync36, readFileSync as readFileSync54, realpathSync as realpathSync17, writeSync as writeSync6 } from "node:fs";
-import { basename as basename18, extname as extname9, win32 as pathWin3227 } from "node:path";
+import { closeSync as closeSync8, openSync as openSync8, readdirSync as readdirSync37, readFileSync as readFileSync55, realpathSync as realpathSync17, writeSync as writeSync6 } from "node:fs";
+import { basename as basename19, extname as extname10, win32 as pathWin3227 } from "node:path";
 
 // src/correspondence/zip.ts
 import { deflateRawSync } from "node:zlib";
@@ -124017,7 +124154,7 @@ var REPLY_DRAFT_STEPS = ["save", "export_docx"];
 var NAME_SHAPE = /^\d{4}-\d{2}-\d{2} [A-Z]{2,4} \S/;
 var VERSION_SUFFIX = / v(\d+)$/;
 function draftFolder2(root) {
-  const names = readdirSync36(root, { withFileTypes: true }).filter((e3) => (e3.isDirectory() || e3.isSymbolicLink()) && /^0\. DRAFT/i.test(e3.name)).map((e3) => e3.name);
+  const names = readdirSync37(root, { withFileTypes: true }).filter((e3) => (e3.isDirectory() || e3.isSymbolicLink()) && /^0\. DRAFT/i.test(e3.name)).map((e3) => e3.name);
   if (names.length !== 1) {
     throw new DataServerError(
       names.length === 0 ? `no 0. DRAFT folder in ${root}` : `more than one 0. DRAFT folder in ${root}; the draft's folder is ambiguous`,
@@ -124082,9 +124219,9 @@ function exportDocx(args, root) {
   if (pathWin3227.dirname(source).toLowerCase() !== dir.toLowerCase()) {
     throw new PathOutOfScopeError(`path must be a .md at the top of the 0. DRAFT folder: ${given}`);
   }
-  if (extname9(source).toLowerCase() !== ".md") throw new ValidationError(`path must be a saved .md draft: ${given}`);
-  const stem3 = basename18(source, extname9(source));
-  const docx = markdownToDocx(readFileSync54(source, "utf-8"));
+  if (extname10(source).toLowerCase() !== ".md") throw new ValidationError(`path must be a saved .md draft: ${given}`);
+  const stem3 = basename19(source, extname10(source));
+  const docx = markdownToDocx(readFileSync55(source, "utf-8"));
   const written = writeNextFree(dir, stem3, ".docx", docx);
   const wanted2 = pathWin3227.join(dir, `${stem3}.docx`);
   return {
@@ -124536,7 +124673,7 @@ function parseTag(raw, where) {
   const defeats = (attrs.get("defeats") ?? "").split(",").filter((d3) => d3 !== "");
   return { id, ops, when, defeats };
 }
-function parseFile(path, content, sha2565, isSkill) {
+function parseFile(path, content, sha2566, isSkill) {
   let lines2 = content.split("\n");
   if (lines2.length > 0 && lines2[lines2.length - 1] === "") lines2 = lines2.slice(0, -1);
   lines2 = lines2.map((line) => line.endsWith("\r") ? line.slice(0, -1) : line);
@@ -124599,7 +124736,7 @@ function parseFile(path, content, sha2565, isSkill) {
     if (i3 < 2 && (line.startsWith("Read when:") || line.startsWith("Assumes"))) return;
     if (!owned[i3]) unmapped.push({ line: i3 + 1, text: line });
   });
-  return { path, sha256: sha2565, linesTotal: lines2.length, unmapped, atoms, vocab: isSkill ? vocab : null };
+  return { path, sha256: sha2566, linesTotal: lines2.length, unmapped, atoms, vocab: isSkill ? vocab : null };
 }
 function parseVocabulary(rows5) {
   const ops = [];
@@ -125248,8 +125385,8 @@ function rulesLifecycle(dbPath, since) {
 
 // src/preferences/tools.ts
 import { randomUUID as randomUUID14 } from "node:crypto";
-import { existsSync as existsSync65, readFileSync as readFileSync55 } from "node:fs";
-import { join as join64 } from "node:path";
+import { existsSync as existsSync66, readFileSync as readFileSync56 } from "node:fs";
+import { join as join65 } from "node:path";
 
 // src/preferences/redact.ts
 var PLACEHOLDERS = ["<user>", "<username>", "<matter>", "<folder>"];
@@ -125330,14 +125467,14 @@ function text8(raw, name) {
 }
 function readJson3(file) {
   try {
-    return JSON.parse(readFileSync55(file, "utf-8"));
+    return JSON.parse(readFileSync56(file, "utf-8"));
   } catch (err) {
     throw new DataServerError(`${file} is not valid JSON: ${err.message}`, "invalid_file");
   }
 }
 function person(env) {
   const config3 = configPath(env);
-  const raw = existsSync65(config3) ? readJson3(config3).person : void 0;
+  const raw = existsSync66(config3) ? readJson3(config3).person : void 0;
   if (raw === void 0 || raw === null || raw === "") {
     throw new DataServerError(
       `person is not set: this machine's probanda.json names no firm roster key ("person"), so a preference has no owner. Set it with practice_data__upsert_firm_profile, then retry.`,
@@ -125351,10 +125488,10 @@ function person(env) {
 }
 function preferencesFile(env) {
   const key = person(env);
-  return { file: join64(resolveCaseDataRoot(env), "_practice", "preferences", `${key}.json`), person: key };
+  return { file: join65(resolveCaseDataRoot(env), "_practice", "preferences", `${key}.json`), person: key };
 }
 function readEntries2(file) {
-  if (!existsSync65(file)) return [];
+  if (!existsSync66(file)) return [];
   const entries = readJson3(file).entries;
   if (!Array.isArray(entries)) throw new DataServerError(`${file} has no "entries" list`, "invalid_file");
   return entries;
@@ -125684,8 +125821,8 @@ async function withdrawSuggestion(recordId, env = process.env, seams = {}) {
 
 // src/suggestions/card.ts
 import { randomUUID as randomUUID16 } from "node:crypto";
-import { existsSync as existsSync69, unlinkSync as unlinkSync18 } from "node:fs";
-import { join as join68 } from "node:path";
+import { existsSync as existsSync70, unlinkSync as unlinkSync18 } from "node:fs";
+import { join as join69 } from "node:path";
 
 // src/local-page/wait.ts
 var timerSleep = (ms2) => new Promise((resolve12) => setTimeout(resolve12, ms2));
@@ -125703,8 +125840,8 @@ async function waitFor(check3, options) {
 }
 
 // src/suggestions/crosscheck.ts
-import { existsSync as existsSync66, readFileSync as readFileSync56 } from "node:fs";
-import { join as join65 } from "node:path";
+import { existsSync as existsSync67, readFileSync as readFileSync57 } from "node:fs";
+import { join as join66 } from "node:path";
 
 // src/case/list-record-names.ts
 var DRIVER11 = String.raw`
@@ -125854,9 +125991,9 @@ function loadStopWords(env = process.env, installRoot) {
   const root = resolveShippedRoot(STOP_WORDS_DIR, env, { subject: "the suggestion word lists", plugin: "lawyer", installRoot }).root;
   const words2 = /* @__PURE__ */ new Set();
   for (const file of STOP_WORD_FILES) {
-    const path = join65(root, ...STOP_WORDS_DIR.split("/"), file);
-    if (!existsSync66(path)) throw new DataServerError("The suggestion check is missing its word lists. Update the lawyer plugin.", "stop_words_missing");
-    for (const word of parseStopWords(readFileSync56(path, "utf-8"))) words2.add(word);
+    const path = join66(root, ...STOP_WORDS_DIR.split("/"), file);
+    if (!existsSync67(path)) throw new DataServerError("The suggestion check is missing its word lists. Update the lawyer plugin.", "stop_words_missing");
+    for (const word of parseStopWords(readFileSync57(path, "utf-8"))) words2.add(word);
   }
   return words2;
 }
@@ -126348,8 +126485,8 @@ function renderCardHtml(card2, port5, token) {
 }
 
 // src/suggestions/mockup.ts
-import { existsSync as existsSync67, readFileSync as readFileSync57 } from "node:fs";
-import { join as join66 } from "node:path";
+import { existsSync as existsSync68, readFileSync as readFileSync58 } from "node:fs";
+import { join as join67 } from "node:path";
 var PLACEHOLDERS_DIR = "suggestion/references/mockup";
 var PLACEHOLDERS_FILE = "placeholders.txt";
 var MAX_MOCKUP_BYTES = 1e6;
@@ -126359,9 +126496,9 @@ function parsePlaceholders(text12) {
 }
 function loadPlaceholders(env = process.env, installRoot) {
   const root = resolveShippedRoot(PLACEHOLDERS_DIR, env, { subject: "the suggestion mockup placeholders", plugin: "lawyer", installRoot }).root;
-  const path = join66(root, ...PLACEHOLDERS_DIR.split("/"), PLACEHOLDERS_FILE);
-  if (!existsSync67(path)) throw new DataServerError("The suggestion mockup is missing its placeholder text. Update the lawyer plugin.", "placeholders_missing");
-  return parsePlaceholders(readFileSync57(path, "utf-8"));
+  const path = join67(root, ...PLACEHOLDERS_DIR.split("/"), PLACEHOLDERS_FILE);
+  if (!existsSync68(path)) throw new DataServerError("The suggestion mockup is missing its placeholder text. Update the lawyer plugin.", "placeholders_missing");
+  return parsePlaceholders(readFileSync58(path, "utf-8"));
 }
 var REFUSED = [
   [/<script/i, "a script"],
@@ -126526,12 +126663,12 @@ function renderMockupPage(opts) {
 
 // src/suggestions/observation.ts
 import { randomUUID as randomUUID15 } from "node:crypto";
-import { existsSync as existsSync68, readdirSync as readdirSync37, readFileSync as readFileSync58 } from "node:fs";
-import { join as join67 } from "node:path";
+import { existsSync as existsSync69, readdirSync as readdirSync38, readFileSync as readFileSync59 } from "node:fs";
+import { join as join68 } from "node:path";
 
 // src/suggestions/environment.ts
 import { arch as osArch, homedir as homedir11, hostname as osHostname, platform as osPlatform, release as osRelease, userInfo } from "node:os";
-import { basename as basename19 } from "node:path";
+import { basename as basename20 } from "node:path";
 
 // src/timecamp/page.ts
 var TITLE3 = "Probanda TimeCamp connector";
@@ -126708,7 +126845,7 @@ function forbiddenValues(seams, env) {
     env.USERPROFILE,
     safe(() => homedir11())
   ];
-  for (const home of [env.HOME, env.USERPROFILE, safe(() => homedir11())]) if (home) values.push(basename19(home));
+  for (const home of [env.HOME, env.USERPROFILE, safe(() => homedir11())]) if (home) values.push(basename20(home));
   return [...new Set(values.filter((v4) => typeof v4 === "string" && v4.trim().length >= 3).map((v4) => v4.toLowerCase()))];
 }
 function safe(read3) {
@@ -126807,7 +126944,7 @@ function isObservation(record2) {
 var nowOf = (seams) => seams.now ? seams.now() : /* @__PURE__ */ new Date();
 function folders(dir) {
   try {
-    return readdirSync37(dir, { withFileTypes: true }).filter((e3) => e3.isDirectory() && e3.name !== "shared").map((e3) => e3.name);
+    return readdirSync38(dir, { withFileTypes: true }).filter((e3) => e3.isDirectory() && e3.name !== "shared").map((e3) => e3.name);
   } catch {
     return [];
   }
@@ -126842,9 +126979,9 @@ function parseObservationTexts(text12) {
 }
 function loadObservationTexts(env = process.env, installRoot) {
   const root = resolveShippedRoot(OBSERVATION_TEXTS_PATH, env, { subject: "the suggestion observation texts", plugin: "lawyer", installRoot }).root;
-  const path = join67(root, ...OBSERVATION_TEXTS_PATH.split("/"));
-  if (!existsSync68(path)) throw new DataServerError("The suggestion observation texts are missing. Update the lawyer plugin.", "observation_texts_missing");
-  return parseObservationTexts(readFileSync58(path, "utf-8"));
+  const path = join68(root, ...OBSERVATION_TEXTS_PATH.split("/"));
+  if (!existsSync69(path)) throw new DataServerError("The suggestion observation texts are missing. Update the lawyer plugin.", "observation_texts_missing");
+  return parseObservationTexts(readFileSync59(path, "utf-8"));
 }
 function isObject8(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
@@ -127098,10 +127235,10 @@ function findCard(store, cardId) {
   return record2;
 }
 function cardPath(cardId, env = process.env) {
-  return join68(storeDir(env), `Suggestion-${cardId}.html`);
+  return join69(storeDir(env), `Suggestion-${cardId}.html`);
 }
 function mockupPagePath(cardId, n3, env = process.env) {
-  return join68(storeDir(env), `Suggestion-${cardId}-mockup-${n3}.html`);
+  return join69(storeDir(env), `Suggestion-${cardId}-mockup-${n3}.html`);
 }
 function nowOf2(deps) {
   return deps.now ? deps.now() : /* @__PURE__ */ new Date();
@@ -127671,7 +127808,7 @@ async function rejectMockup(cardId, n3, reason2, deps) {
   });
   if (result.outcome === "rejected") {
     const path = mockupPagePath(cardId, n3, deps.env);
-    if (existsSync69(path)) unlinkSync18(path);
+    if (existsSync70(path)) unlinkSync18(path);
   }
   return result;
 }
@@ -128170,7 +128307,7 @@ async function suggestionLogWrite(args, env = process.env) {
 }
 
 // src/files/repo-docs.ts
-import { existsSync as existsSync70, mkdirSync as mkdirSync33, readFileSync as readFileSync59, statSync as statSync24, writeFileSync as writeFileSync20 } from "node:fs";
+import { existsSync as existsSync71, mkdirSync as mkdirSync34, readFileSync as readFileSync60, statSync as statSync25, writeFileSync as writeFileSync21 } from "node:fs";
 import { win32 as pathWin3228 } from "node:path";
 var rootCache2 = /* @__PURE__ */ new Map();
 function docsRoot(env = process.env) {
@@ -128186,17 +128323,17 @@ function docsRoot(env = process.env) {
   rootCache2.set(repoRoot, canon);
   return canon;
 }
-function repoDocsWrite(relative6, content, overwrite = false, env) {
+function repoDocsWrite(relative7, content, overwrite = false, env) {
   if (typeof content !== "string") {
     throw new DataServerError("content must be a string", "invalid_content");
   }
   const root = docsRoot(env);
-  assertRelativeSyntax(relative6, "path");
-  const resolved = resolveWithin(root, relative6, "path", false);
-  const exists = existsSync70(resolved);
-  if (exists && statSync24(resolved).isDirectory()) {
+  assertRelativeSyntax(relative7, "path");
+  const resolved = resolveWithin(root, relative7, "path", false);
+  const exists = existsSync71(resolved);
+  if (exists && statSync25(resolved).isDirectory()) {
     throw new DataServerError(
-      `path is a directory, not a file: ${relative6}`,
+      `path is a directory, not a file: ${relative7}`,
       "invalid_path"
     );
   }
@@ -128206,32 +128343,32 @@ function repoDocsWrite(relative6, content, overwrite = false, env) {
       "exists"
     );
   }
-  mkdirSync33(pathWin3228.dirname(resolved), { recursive: true });
-  writeFileSync20(resolved, content, "utf-8");
+  mkdirSync34(pathWin3228.dirname(resolved), { recursive: true });
+  writeFileSync21(resolved, content, "utf-8");
   return {
     path: toPosixRelative(root, resolved),
     bytes: Buffer.byteLength(content, "utf-8"),
     created: !exists
   };
 }
-function repoDocsRead(relative6, env) {
+function repoDocsRead(relative7, env) {
   const root = docsRoot(env);
-  assertRelativeSyntax(relative6, "path");
-  const resolved = resolveWithin(root, relative6, "path");
-  if (statSync24(resolved).isDirectory()) {
+  assertRelativeSyntax(relative7, "path");
+  const resolved = resolveWithin(root, relative7, "path");
+  if (statSync25(resolved).isDirectory()) {
     throw new DataServerError(
-      `path is a directory, not a file: ${relative6}`,
+      `path is a directory, not a file: ${relative7}`,
       "invalid_path"
     );
   }
   return {
     path: toPosixRelative(root, resolved),
-    content: readFileSync59(resolved, "utf-8")
+    content: readFileSync60(resolved, "utf-8")
   };
 }
 
 // src/pages/preview.ts
-import { basename as basename20, dirname as dirname44, join as join70, relative as relative5 } from "node:path";
+import { basename as basename21, dirname as dirname44, join as join71, relative as relative6 } from "node:path";
 
 // src/housekeeping/templates/approval.css.ts
 var approval_css_default = ':root{\n  --paper:#F4FAF7;--card:#FFFFFF;--ink:#025056;--muted:#436864;--line:#D7E8E0;--line-strong:#B9D3C8;\n  --accent:#8A5F1F;--accent-soft:#F7ECD6;\n  --panel:#C1E3CF;--frame:#4D8F85;--pill-bg:#BA802B;--pill-ink:#1A1A1A;--gradient:linear-gradient(90deg,#E5B521,#BA802B);\n  --ok:#025056;--ok-ink:#FFFFFF;--ok-soft:#E3F2EC;--bad:#B3261E;\n  --shadow:0 1px 2px rgba(2,80,86,.06),0 4px 14px rgba(2,80,86,.06);\n  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;\n  --sans-heading:"Trebuchet MS","Century Gothic",var(--sans);\n  --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;\n}\n@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){\n  --paper:#0E2224;--card:#133034;--ink:#D9F0E8;--muted:#8FB8B0;--line:#23494A;--line-strong:#35635F;\n  --accent:#E5B521;--accent-soft:#3A2F14;--panel:#163330;--frame:#4D8F85;\n  --ok:#7FC8B4;--ok-ink:#0E2224;--ok-soft:#1B3F3E;--bad:#F28B82;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);\n}}\n:root[data-theme="dark"]{\n  --paper:#0E2224;--card:#133034;--ink:#D9F0E8;--muted:#8FB8B0;--line:#23494A;--line-strong:#35635F;\n  --accent:#E5B521;--accent-soft:#3A2F14;--panel:#163330;--frame:#4D8F85;\n  --ok:#7FC8B4;--ok-ink:#0E2224;--ok-soft:#1B3F3E;--bad:#F28B82;--shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);\n}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.5}\nmain{padding:28px 28px 96px;max-width:1080px;margin:0 auto}\nheader{display:flex;flex-direction:column;gap:6px;margin-bottom:24px}\nheader h1{font-family:var(--sans-heading);font-weight:600;font-size:22px;margin:0;letter-spacing:-.01em}\nheader h1::after{content:"";display:block;height:4px;width:140px;margin-top:8px;border-radius:2px;background:var(--gradient)}\n.meta{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 16px}\n.meta span::before{content:attr(data-k) " ";color:var(--line-strong)}\n.note{font-size:12.5px;color:var(--muted);margin:0}\n.banner{padding:10px 14px;border-radius:10px;border:2px solid var(--ok);background:var(--ok-soft);font-weight:600;margin-top:6px}\n.board{display:flex;flex-direction:column;gap:22px}\n\n/* Group panel */\nsection.grp{background:var(--panel);border-radius:12px;padding:14px 16px 16px}\nsection.grp>h2{font-family:var(--sans-heading);font-size:17px;font-weight:700;letter-spacing:-.005em;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid var(--frame);display:flex;align-items:center;gap:10px}\nlabel.all{margin-left:auto;display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--muted);padding:4px 8px;border-radius:8px}\nlabel.all:hover{color:var(--ink);background:var(--card)}\nlabel.all input{position:absolute;opacity:0;pointer-events:none}\n.box{width:18px;height:18px;border-radius:5px;border:2px solid var(--frame);background:var(--card);display:grid;place-items:center;transition:background .12s,border-color .12s}\nlabel.all input:checked+.box{background:var(--ok);border-color:var(--ok)}\nlabel.all input:checked+.box::after{content:"";width:9px;height:5px;border:2px solid var(--ok-ink);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}\nlabel.all input:indeterminate+.box{background:var(--ok);border-color:var(--ok)}\nlabel.all input:indeterminate+.box::after{content:"";width:9px;height:2px;background:var(--ok-ink);border-radius:1px}\nlabel.all input:focus-visible+.box{outline:2px solid var(--accent);outline-offset:2px}\nlabel.all input:disabled+.box{opacity:.6}\n.count{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--pill-ink);background:var(--pill-bg);border-radius:999px;padding:1px 8px;line-height:1.5}\nsection[data-kind="misfiled"]>h2,section[data-kind="stuck"]>h2{color:var(--accent)}\n\n/* Row card */\nol.stack{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}\nli.card{background:var(--card);border:2px solid var(--frame);border-radius:10px;padding:10px 14px;display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;box-shadow:var(--shadow);transition:border-color .15s,background .15s}\nli.card:hover{border-color:var(--line-strong)}\nli.card[data-state="ok"]{border-color:var(--ok);background:var(--ok-soft)}\n.what{flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:2px}\n.src{font-size:13px;overflow-wrap:anywhere}\n.src a{color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--line-strong)}\n.src a:hover{color:var(--ink);border-bottom-color:var(--ink)}\n.dir{font-weight:700}\n.to{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}\n.verb{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--frame);white-space:nowrap}\n.verb::before{content:"\\2192"}\n.verb.solo::before{content:"\\2192\\00A0\\00A0"}\n.verb.solo{font-size:12px;font-weight:600;color:var(--ink)}\n.tgt{font-weight:400;font-size:14px;overflow-wrap:anywhere}\n.dest-f{font-weight:700}\n.why{font-size:12.5px;color:var(--muted)}\n.why::before{content:"\\2014\\00A0"}\n.aside{font-size:12.5px;color:var(--muted)}\n\n/* Decision toggles */\n.pick{display:flex;gap:6px;flex:0 0 auto}\nlabel.opt{position:relative;cursor:pointer;user-select:none}\nlabel.opt input{position:absolute;opacity:0;pointer-events:none}\nlabel.opt span{display:inline-block;padding:5px 12px;border-radius:999px;border:1.5px solid var(--line-strong);font-size:12.5px;font-weight:500;color:var(--muted);background:var(--card);transition:all .12s;white-space:nowrap}\nlabel.opt:hover span{border-color:var(--frame);color:var(--ink)}\nlabel.opt.ok input:checked+span{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}\nlabel.opt.ok input:checked+span::before{content:"\\2713\\00A0"}\nlabel.opt.leave input:checked+span{background:var(--line);border-color:var(--line-strong);color:var(--ink)}\nlabel.opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}\nlabel.opt input:disabled+span{cursor:default}\n\n/* Ingested, nothing to approve */\ndetails.ingested{margin-top:22px;background:var(--panel);border-radius:12px;padding:12px 16px}\ndetails.ingested summary{font-family:var(--sans-heading);font-size:15px;font-weight:700;cursor:pointer}\ndetails.ingested .src{padding:6px 0 0}\n\n/* Sticky footer tally */\n.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line-strong);box-shadow:0 -4px 16px rgba(2,80,86,.08)}\n.bar .in{max-width:1080px;margin:0 auto;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}\n.tally{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}\n.tally b{color:var(--ink);font-weight:600}\n.tally .t-ok b{color:var(--ok)}\n.msg{font-size:13px}\n.msg.done{color:var(--ok);font-weight:600}\n.msg.error{color:var(--bad)}\nbutton.submit{margin-left:auto;font:600 14px var(--sans-heading);padding:8px 22px;border-radius:8px;border:0;background:var(--ink);color:var(--paper);cursor:pointer;transition:transform .08s,opacity .12s}\nbutton.submit:hover{opacity:.92}\nbutton.submit:active{transform:translateY(1px)}\nbutton.submit:disabled{opacity:.4;cursor:default}\n\n@media (max-width:640px){main{padding:18px 16px 120px}.bar .in{padding:10px 16px}.what{flex-basis:100%}}\n@media (prefers-reduced-motion: reduce){*{transition:none!important}}';
@@ -129944,12 +130081,12 @@ var CAST_FIXTURE = {
 };
 
 // src/pages/preview-file.ts
-import { mkdirSync as mkdirSync34, writeFileSync as writeFileSync21 } from "node:fs";
+import { mkdirSync as mkdirSync35, writeFileSync as writeFileSync22 } from "node:fs";
 import { tmpdir as tmpdir5 } from "node:os";
-import { join as join69 } from "node:path";
+import { join as join70 } from "node:path";
 var FIXTURE_PREVIEW_FOLDER = "Probanda fixture previews";
 function fixturePreviewDir() {
-  return join69(tmpdir5(), FIXTURE_PREVIEW_FOLDER);
+  return join70(tmpdir5(), FIXTURE_PREVIEW_FOLDER);
 }
 var FIXTURE_PREVIEW_MARKER = "<!-- probanda-fixture-preview -->";
 function composeWithOverrides(set, overrides = {}) {
@@ -129962,13 +130099,13 @@ function composeWithOverrides(set, overrides = {}) {
   return composeTemplate(set.entry, { ...set.files, ...overrides });
 }
 function writePreview(dir, base, html2, fixture) {
-  mkdirSync34(dir, { recursive: true });
+  mkdirSync35(dir, { recursive: true });
   const text12 = fixture ? `${html2}${html2.endsWith("\n") ? "" : "\n"}${FIXTURE_PREVIEW_MARKER}
 ` : html2;
   for (let n3 = 1; ; n3++) {
-    const path = join69(dir, `${base} preview ${n3}.html`);
+    const path = join70(dir, `${base} preview ${n3}.html`);
     try {
-      writeFileSync21(path, text12, { flag: "wx" });
+      writeFileSync22(path, text12, { flag: "wx" });
       return path;
     } catch (err) {
       if (err.code !== "EEXIST") throw err;
@@ -130069,14 +130206,14 @@ async function pagesPreview(args, store) {
     ids.filing_id === void 0 ? {} : { only: ids.filing_id },
     threads ? { threads: withoutListener(threads) } : viewPage ? { views: { [page2]: viewPage } } : page2 === "Work Board" ? { milestone: composed } : { matterBoard: composed }
   );
-  const target2 = threads || page2 === "Litigation Strategy" ? join70(draftDir, threads ? LOOSE_THREADS_FILE2 : MATTER_BOARD_FILE) : page2 === "Work Board" ? built.paths.milestone_paths.find((t3) => ids.filing_id !== void 0 ? t3.filing_id === ids.filing_id : t3.filing_id === null && t3.proceeding_id === ids.proceeding_id)?.path : built.paths.view_page_paths.find((v4) => v4.name === page2 && v4.filing_id === ids.filing_id)?.path;
-  const pageFile = target2 === void 0 ? void 0 : relative5(draftDir, target2);
+  const target2 = threads || page2 === "Litigation Strategy" ? join71(draftDir, threads ? LOOSE_THREADS_FILE2 : MATTER_BOARD_FILE) : page2 === "Work Board" ? built.paths.milestone_paths.find((t3) => ids.filing_id !== void 0 ? t3.filing_id === ids.filing_id : t3.filing_id === null && t3.proceeding_id === ids.proceeding_id)?.path : built.paths.view_page_paths.find((v4) => v4.name === page2 && v4.filing_id === ids.filing_id)?.path;
+  const pageFile = target2 === void 0 ? void 0 : relative6(draftDir, target2);
   const html2 = built.pages.find((p3) => p3.name === pageFile)?.html;
   if (target2 === void 0 || html2 === void 0) {
     const which = ids.filing_id !== void 0 ? `Work Board ${ids.filing_id}` : "that proceeding's board";
     throw new ValidationError(`this matter has no ${page2} page for ${which}: it is retired, merged into a board with no such page, or not in this matter`);
   }
-  return { path: writePreview(dirname44(target2), stem2(basename20(target2)), html2, false) };
+  return { path: writePreview(dirname44(target2), stem2(basename21(target2)), html2, false) };
 }
 function withoutListener(page2) {
   return {
@@ -130090,18 +130227,18 @@ function withoutListener(page2) {
 }
 
 // src/files/research-filing.ts
-import { createHash as createHash16 } from "node:crypto";
+import { createHash as createHash17 } from "node:crypto";
 import {
   appendFileSync as appendFileSync5,
   constants,
   copyFileSync as copyFileSync5,
-  existsSync as existsSync71,
-  mkdirSync as mkdirSync35,
-  readdirSync as readdirSync39,
-  readFileSync as readFileSync63,
+  existsSync as existsSync72,
+  mkdirSync as mkdirSync36,
+  readdirSync as readdirSync40,
+  readFileSync as readFileSync64,
   realpathSync as realpathSync18,
-  statSync as statSync26,
-  writeFileSync as writeFileSync22
+  statSync as statSync27,
+  writeFileSync as writeFileSync23
 } from "node:fs";
 import { win32 as pathWin3231 } from "node:path";
 
@@ -130163,25 +130300,25 @@ function checkCoverageLine(text12) {
 }
 
 // src/files/downloads.ts
-import { statSync as statSync25 } from "node:fs";
+import { statSync as statSync26 } from "node:fs";
 import { homedir as homedir12 } from "node:os";
 import { win32 as pathWin3229 } from "node:path";
 var IN_PROGRESS_EXTENSIONS = /* @__PURE__ */ new Set([".crdownload", ".tmp", ".partial"]);
 function downloadsDir(env = process.env) {
   const probe2 = env.COCLERK_DOWNLOADS_DIR || pathWin3229.join(homedir12(), "Downloads");
   const dir = canonicalRoot(probe2, `Downloads folder not found at ${probe2}`, "downloads_missing");
-  if (!statSync25(dir).isDirectory()) {
+  if (!statSync26(dir).isDirectory()) {
     throw new DataServerError(`Downloads path is not a folder: ${probe2}`, "downloads_missing");
   }
   return dir;
 }
 
 // src/files/text-extract.ts
-import { readFileSync as readFileSync62 } from "node:fs";
+import { readFileSync as readFileSync63 } from "node:fs";
 import { win32 as pathWin3230 } from "node:path";
 
 // src/files/extract/doc.ts
-import { readFileSync as readFileSync60 } from "node:fs";
+import { readFileSync as readFileSync61 } from "node:fs";
 var CFB_SIGNATURE = Buffer.from([208, 207, 17, 224, 161, 177, 26, 225]);
 var END_OF_CHAIN2 = 4294967294;
 var FREE_SECT = 4294967295;
@@ -130322,7 +130459,7 @@ function plain(raw) {
   return out;
 }
 function docText(path) {
-  const streams = cfbStreams(readFileSync60(path));
+  const streams = cfbStreams(readFileSync61(path));
   const wd = streams.get("WordDocument");
   if (!wd || wd.length < 154) throw new Error("not a Word document (no WordDocument stream)");
   if (wd.readUInt16LE(0) !== WORD_IDENT) throw new Error("not a Word document (bad FIB identifier)");
@@ -130370,7 +130507,7 @@ ${notes.join("\n\n")}
 }
 
 // src/files/extract/pdf.ts
-import { readFileSync as readFileSync61 } from "node:fs";
+import { readFileSync as readFileSync62 } from "node:fs";
 var pdfjs;
 var quietDepth = 0;
 var savedLog = console.log;
@@ -130403,7 +130540,7 @@ function loadPdfJs() {
 var PdfExtractorUnavailable = class extends Error {
 };
 async function pdfPages(path) {
-  const data = new Uint8Array(readFileSync61(path));
+  const data = new Uint8Array(readFileSync62(path));
   if (data.length === 0) throw new Error("file is empty (0 bytes)");
   return quietStdout(async () => {
     let lib2;
@@ -130456,7 +130593,7 @@ async function extractText(path) {
   let result;
   try {
     if (COPIED_EXTENSIONS.has(ext)) {
-      result = { status: "ok", kind: "text", method: "copy", text: readFileSync62(path, "utf-8"), pages: null };
+      result = { status: "ok", kind: "text", method: "copy", text: readFileSync63(path, "utf-8"), pages: null };
     } else if (ext === ".pdf") {
       const kinds = await classifyPdfPages(path);
       const scanned = kinds.indexOf("scanned");
@@ -130490,12 +130627,12 @@ async function extractText(path) {
 }
 
 // src/files/version-name.ts
-import { readdirSync as readdirSync38 } from "node:fs";
+import { readdirSync as readdirSync39 } from "node:fs";
 function nextVersionName(dir, stem3, ext) {
   const escape4 = (text12) => text12.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const version2 = new RegExp(`^${escape4(stem3)}(?: v(\\d+))?${escape4(ext)}$`, "i");
   let highest = 0;
-  for (const name of readdirSync38(dir)) {
+  for (const name of readdirSync39(dir)) {
     const match = version2.exec(name);
     if (match) highest = Math.max(highest, match[1] === void 0 ? 1 : Number(match[1]));
   }
@@ -130515,9 +130652,9 @@ function listDownloads(sinceMtime, filename, env = process.env, now = /* @__PURE
     throw new DataServerError(`since_mtime is not an ISO timestamp: ${sinceMtime}`, "invalid_argument");
   }
   const entries = [];
-  for (const name of readdirSync39(dir)) {
+  for (const name of readdirSync40(dir)) {
     if (filename !== void 0 && name !== filename) continue;
-    const stat = statSync26(pathWin3231.join(dir, name));
+    const stat = statSync27(pathWin3231.join(dir, name));
     if (!stat.isFile()) continue;
     if (since !== void 0 && stat.mtimeMs < since) continue;
     entries.push({
@@ -130532,7 +130669,7 @@ function listDownloads(sinceMtime, filename, env = process.env, now = /* @__PURE
 }
 function listLawFolder(destinationDir) {
   const dir = resolveLawDir(destinationDir);
-  const entries = readdirSync39(dir).map((name) => ({ name, stat: statSync26(pathWin3231.join(dir, name)) })).filter(({ stat }) => stat.isFile()).map(({ name, stat }) => ({ filename: name, bytes: stat.size }));
+  const entries = readdirSync40(dir).map((name) => ({ name, stat: statSync27(pathWin3231.join(dir, name)) })).filter(({ stat }) => stat.isFile()).map(({ name, stat }) => ({ filename: name, bytes: stat.size }));
   return { entries };
 }
 function fileDownload(destinationDir, sourceFilename, destinationFilename, env = process.env) {
@@ -130541,17 +130678,17 @@ function fileDownload(destinationDir, sourceFilename, destinationFilename, env =
   const destName = destinationFilename ?? sourceFilename;
   assertBareFilename(destName, "destination_filename");
   const source = pathWin3231.join(downloadsDir(env), sourceFilename);
-  if (!existsSync71(source) || !statSync26(source).isFile()) {
+  if (!existsSync72(source) || !statSync27(source).isFile()) {
     throw new DataServerError(`no such file in Downloads: ${sourceFilename}`, "not_found");
   }
   if (IN_PROGRESS_EXTENSIONS.has(pathWin3231.extname(sourceFilename).toLowerCase())) {
     throw new DataServerError(`download still in progress: ${sourceFilename}`, "in_progress");
   }
   const dest = pathWin3231.join(dir, destName);
-  if (existsSync71(dest)) {
+  if (existsSync72(dest)) {
     throw new DataServerError(`destination filename collision: ${dest}`, "dest_exists");
   }
-  const bytes = statSync26(source).size;
+  const bytes = statSync27(source).size;
   copyFileSync5(source, dest, constants.COPYFILE_EXCL);
   return { path: dest, bytes };
 }
@@ -130562,7 +130699,7 @@ function appendManifest(destinationDir, record2) {
   }
   const path = pathWin3231.join(dir, MANIFEST);
   appendFileSync5(path, JSON.stringify(record2) + "\n", "utf-8");
-  const records = readFileSync63(path, "utf-8").split("\n").filter((line) => line.trim() !== "").length;
+  const records = readFileSync64(path, "utf-8").split("\n").filter((line) => line.trim() !== "").length;
   return { path, records };
 }
 function saveAnswer(destinationDir, filename, text12, fromScratch, fromRender) {
@@ -130592,11 +130729,11 @@ function saveAnswer(destinationDir, filename, text12, fromScratch, fromRender) {
   }
   const { dir, created } = resolveOrCreateLawDir(destinationDir);
   const saved = writeOwnFile(dir, filename, body2.toString("utf-8"));
-  const sha2565 = createHash16("sha256").update(saved.bytes).digest("hex");
-  return { path: saved.path, filename, bytes: saved.bytes.length, created_dir: created, sha256: sha2565, ...mockupOnly.length > 0 ? { mockup_only_lines: mockupOnly } : {} };
+  const sha2566 = createHash17("sha256").update(saved.bytes).digest("hex");
+  return { path: saved.path, filename, bytes: saved.bytes.length, created_dir: created, sha256: sha2566, ...mockupOnly.length > 0 ? { mockup_only_lines: mockupOnly } : {} };
 }
 var SAVE_MARKER = /\n\n<!-- probanda-save sha256:([0-9a-f]{64}) -->\n$/;
-var sha256Of = (text12) => createHash16("sha256").update(text12, "utf-8").digest("hex");
+var sha256Of = (text12) => createHash17("sha256").update(text12, "utf-8").digest("hex");
 function writeOwnFile(dir, filename, text12) {
   const content = `${text12}
 
@@ -130605,12 +130742,12 @@ function writeOwnFile(dir, filename, text12) {
   const bytes = Buffer.from(content, "utf-8");
   const path = pathWin3231.join(dir, filename);
   try {
-    writeFileSync22(path, bytes, { flag: "wx" });
+    writeFileSync23(path, bytes, { flag: "wx" });
     return { path, bytes };
   } catch (err) {
     if (err.code !== "EEXIST") throw err;
   }
-  const existing = readFileSync63(path, "utf-8");
+  const existing = readFileSync64(path, "utf-8");
   const marker = SAVE_MARKER.exec(existing);
   if (marker === null || sha256Of(existing.slice(0, marker.index)) !== marker[1]) {
     throw new DataServerError(`${path} was not saved by Probanda, or was edited after its save, so it is not overwritten; nothing was saved`, "foreign_file");
@@ -130631,17 +130768,17 @@ function scratchBytes(destinationDir, fromScratch) {
   if (pathWin3231.dirname(source).toLowerCase() !== realScratchDir.toLowerCase()) {
     throw new DataServerError(`from_scratch is not in this matter's scratchpad ${realScratchDir}: ${source}`, "not_scratch");
   }
-  if (!statSync26(source).isFile()) {
+  if (!statSync27(source).isFile()) {
     throw new DataServerError(`from_scratch is not a file: ${source}`, "not_found");
   }
-  const body2 = readFileSync63(source);
+  const body2 = readFileSync64(source);
   if (body2.length === 0) {
     throw new DataServerError(`from_scratch is empty: ${source}`, "invalid_argument");
   }
   return body2;
 }
 function destinationDraftDir(destinationDir) {
-  let law = existsSync71(destinationDir) ? resolveLawDir(destinationDir) : resolveLawDir(pathWin3231.dirname(destinationDir));
+  let law = existsSync72(destinationDir) ? resolveLawDir(destinationDir) : resolveLawDir(pathWin3231.dirname(destinationDir));
   while (pathWin3231.basename(law).toLowerCase() !== LAW_SEGMENT) law = pathWin3231.dirname(law);
   const root = validateMatterRoot(pathWin3231.dirname(law));
   const draft = findDraftDir(root);
@@ -130680,10 +130817,10 @@ function renderBytes(destinationDir, fromRender) {
   const draft = canonicalRoot(destinationDraftDir(destinationDir), "the 0. DRAFT folder does not resolve", "draft_dir_missing");
   assertUnprotected(draft);
   const source = canonicalRoot(fromRender, `from_render not found: ${fromRender}`, "not_found");
-  if (!source.toLowerCase().startsWith(draft.toLowerCase() + "\\") || !statSync26(source).isFile()) {
+  if (!source.toLowerCase().startsWith(draft.toLowerCase() + "\\") || !statSync27(source).isFile()) {
     throw new DataServerError(`from_render is not a mockup in this matter's ${draft}: ${source}`, "not_render");
   }
-  const mockup = readFileSync63(source, "utf-8");
+  const mockup = readFileSync64(source, "utf-8");
   const { copy, mockupOnly } = CASE_BRIEF_HEADER.test(mockup) ? { copy: caseBriefCopy(mockup, source), mockupOnly: [] } : memoCopy(mockup);
   if (copy.trim() === "") throw new DataServerError(`from_render is empty: ${source}`, "invalid_argument");
   return { body: Buffer.from(copy, "utf-8"), mockupOnly };
@@ -130717,7 +130854,7 @@ function researchScratchDir(root) {
   for (const name of SCRATCH_SUBFOLDERS) {
     dir = pathWin3231.join(dir, name);
     try {
-      mkdirSync35(dir);
+      mkdirSync36(dir);
       created = true;
     } catch (err) {
       if (err.code !== "EEXIST") throw err;
@@ -130746,7 +130883,7 @@ var HEAD_LINES = 5;
 var EXTRACT_CACHE = /* @__PURE__ */ new Map();
 var EXTRACT_CACHE_LIMIT = 64;
 async function cachedExtract(path) {
-  const stat = statSync26(path);
+  const stat = statSync27(path);
   const key = `${stat.size}:${stat.mtimeMs}`;
   const hit = EXTRACT_CACHE.get(path);
   if (hit !== void 0 && hit.key === key) return hit.read;
@@ -130802,9 +130939,9 @@ function nonNegativeInt(value2, label2, fallback, min) {
 }
 function manifestMarker(law, file) {
   const path = pathWin3231.join(law, MANIFEST);
-  if (!existsSync71(path)) return null;
+  if (!existsSync72(path)) return null;
   let marker = null;
-  for (const line of readFileSync63(path, "utf-8").split("\n")) {
+  for (const line of readFileSync64(path, "utf-8").split("\n")) {
     if (line.trim() === "") continue;
     let record2;
     try {
@@ -130871,7 +131008,7 @@ async function lawFolderText(matterRoot, destinationDir, options = {}) {
   if (options.pattern === void 0 && (options.context !== void 0 || options.max_matches !== void 0)) {
     throw new DataServerError("context and max_matches need a pattern", "invalid_argument");
   }
-  const listed = readdirSync39(law).filter((name) => statSync26(pathWin3231.join(law, name)).isFile()).sort();
+  const listed = readdirSync40(law).filter((name) => statSync27(pathWin3231.join(law, name)).isFile()).sort();
   const files = options.file === void 0 ? listed : [pickLawFile(listed, options.file)];
   if (options.pattern !== void 0) {
     const context = nonNegativeInt(options.context, "context", DEFAULT_CONTEXT, 0);
@@ -130912,7 +131049,7 @@ async function lawFolderText(matterRoot, destinationDir, options = {}) {
   let outDir = researchScratchDir(root).dir;
   for (const name of [LAW_TEXT_SUBFOLDER, ...below]) {
     outDir = pathWin3231.join(outDir, name);
-    mkdirSync35(outDir, { recursive: true });
+    mkdirSync36(outDir, { recursive: true });
     assertUnprotected(canonicalRoot(outDir, `law-text folder does not resolve: ${outDir}`, "not_found"));
   }
   const rows5 = [];
@@ -130924,7 +131061,7 @@ async function lawFolderText(matterRoot, destinationDir, options = {}) {
     }
     const textPath = pathWin3231.join(outDir, `${file}.txt`);
     const body2 = Buffer.from(read3.text, "utf-8");
-    writeFileSync22(textPath, body2);
+    writeFileSync23(textPath, body2);
     const manifest = read3.kind === "pdf" ? { page_count: read3.pages, scanned_pages: [] } : {};
     rows5.push({ file, text_path: textPath, bytes: body2.length, method: read3.method, ...manifest, status: "ok" });
   }
@@ -131038,7 +131175,7 @@ function writeNewVersion(dir, filename, body2) {
     const name = nextVersionName(dir, stem3, ext);
     const path = pathWin3231.join(dir, name);
     try {
-      writeFileSync22(path, body2, { flag: "wx" });
+      writeFileSync23(path, body2, { flag: "wx" });
     } catch (err) {
       if (err.code === "EEXIST") continue;
       throw err;
@@ -131054,7 +131191,7 @@ function resolveOrCreateLawDir(destinationDir) {
   try {
     return { dir: resolveLawDir(destinationDir), created: false };
   } catch (err) {
-    if (err.code !== "not_found" || existsSync71(destinationDir)) throw err;
+    if (err.code !== "not_found" || existsSync72(destinationDir)) throw err;
   }
   const parent = resolveLawDir(pathWin3231.dirname(destinationDir));
   if (zoneProblem("write", pathWin3231.join(parent, pathWin3231.basename(destinationDir)))) {
@@ -131062,7 +131199,7 @@ function resolveOrCreateLawDir(destinationDir) {
   }
   let created = true;
   try {
-    mkdirSync35(pathWin3231.join(parent, pathWin3231.basename(destinationDir)));
+    mkdirSync36(pathWin3231.join(parent, pathWin3231.basename(destinationDir)));
   } catch (err) {
     if (err.code !== "EEXIST") throw err;
     created = false;
@@ -131074,7 +131211,7 @@ function resolveLawDir(destinationDir) {
     throw new DataServerError(`destination_dir must be an absolute host path: ${destinationDir}`, "invalid_path");
   }
   const dir = canonicalRoot(destinationDir, `destination folder not found: ${destinationDir}`, "not_found");
-  if (!statSync26(dir).isDirectory()) {
+  if (!statSync27(dir).isDirectory()) {
     throw new DataServerError(`destination is not a folder: ${destinationDir}`, "not_found");
   }
   const segments = dir.split(/[\\/]+/).map((s3) => s3.toLowerCase());
@@ -131097,8 +131234,8 @@ function assertBareFilename(name, label2) {
 
 // src/research/preflight.ts
 import { tmpdir as tmpdir6 } from "node:os";
-import { join as join71 } from "node:path";
-var PROBE_STEM = join71(tmpdir6(), "coclerk-research-preflight-probe-absent");
+import { join as join72 } from "node:path";
+var PROBE_STEM = join72(tmpdir6(), "coclerk-research-preflight-probe-absent");
 var CAPS = {
   "extractor.pdf": "every PDF in 6. LAW comes back UNREAD, so the audit cannot read it",
   "extractor.docx": "every .docx in 6. LAW comes back UNREAD, so the audit cannot read it",
@@ -131144,8 +131281,8 @@ function researchPreflight(seams = {}) {
 }
 
 // src/files/legislation-search.ts
-import { createHash as createHash17 } from "node:crypto";
-import { readFileSync as readFileSync64, statSync as statSync27 } from "node:fs";
+import { createHash as createHash18 } from "node:crypto";
+import { readFileSync as readFileSync65, statSync as statSync28 } from "node:fs";
 import { win32 as pathWin3232 } from "node:path";
 var TEXT_EXTENSIONS = /* @__PURE__ */ new Set([".md", ".txt"]);
 var HTML_EXTENSIONS2 = /* @__PURE__ */ new Set([".htm", ".html"]);
@@ -131180,7 +131317,7 @@ function legislationSearch(matterRoot, path, terms2, regex, pages, seams = {}, p
   }
   const ext = pathWin3232.extname(file).toLowerCase();
   const range = checkPages(pages, ext);
-  const bytes = readFileSync64(file);
+  const bytes = readFileSync65(file);
   const { lines: lines2, source, marker } = textLines(file, ext, bytes, range, seams);
   const currency = marker ?? lines2.find((l3) => /\bcurrent to\b/i.test(l3.text))?.text ?? null;
   const chunks = fixedChunks(sectionChunks(lines2));
@@ -131235,7 +131372,7 @@ function legislationSearch(matterRoot, path, terms2, regex, pages, seams = {}, p
   const sectioned = chunks.some((c3) => c3.section !== null);
   return {
     path: file,
-    sha256: createHash17("sha256").update(bytes).digest("hex"),
+    sha256: createHash18("sha256").update(bytes).digest("hex"),
     source,
     pages: range,
     terms: termList,
@@ -131255,7 +131392,7 @@ function resolveMatterFile(matterRoot, path) {
     throw new DataServerError(`path must be an absolute host path: ${path}`, "invalid_path");
   }
   const file = canonicalRoot(path, `file not found: ${path}`, "not_found");
-  if (!statSync27(file).isFile()) throw new DataServerError(`path is not a file: ${path}`, "not_found");
+  if (!statSync28(file).isFile()) throw new DataServerError(`path is not a file: ${path}`, "not_found");
   if (!file.toLowerCase().startsWith(root.toLowerCase() + "\\")) {
     throw new DataServerError(`path is not in this matter: ${file}`, "not_in_matter");
   }
@@ -131484,7 +131621,7 @@ function sectionBlocks(chunks) {
 }
 
 // src/files/matter-folder.ts
-import { readdirSync as readdirSync40, readFileSync as readFileSync65, realpathSync as realpathSync19, statSync as statSync28 } from "node:fs";
+import { readdirSync as readdirSync41, readFileSync as readFileSync66, realpathSync as realpathSync19, statSync as statSync29 } from "node:fs";
 import { win32 as pathWin3233 } from "node:path";
 var TEXT_LIMIT = 4e4;
 var IMAGE_PAGE_LIMIT = 5;
@@ -131524,7 +131661,7 @@ function inspect(within, full) {
     assertContained(within, real, "path", full);
     const realProblem = zoneProblem("read", real);
     if (realProblem) return { reason: realProblem };
-    return { real, stat: statSync28(real) };
+    return { real, stat: statSync29(real) };
   } catch (err) {
     return { reason: err.message };
   }
@@ -131535,7 +131672,7 @@ function entry3(root, full, stat) {
   return stat.isDirectory() ? { path, type: "folder", modified: modified2 } : { path, type: "file", bytes: stat.size, modified: modified2 };
 }
 function sortedNames(dir) {
-  return readdirSync40(dir).sort((a3, b3) => a3.localeCompare(b3));
+  return readdirSync41(dir).sort((a3, b3) => a3.localeCompare(b3));
 }
 function listFolder(root, dir, within) {
   const entries = [];
@@ -131655,7 +131792,7 @@ async function readFile2(root, full, args) {
   if (HTML_EXTENSIONS3.has(ext)) throw new DataServerError(`an HTML file is never read: ${path}`, "html_page");
   const offset = args.offset ?? 0;
   if (MESSAGE_EXTENSIONS.has(ext)) {
-    const { body: body2, body_truncated: _cut, highlights: _runs, highlight_source: _source, ...headers2 } = parseMessage(readFileSync65(full), ext, Infinity);
+    const { body: body2, body_truncated: _cut, highlights: _runs, highlight_source: _source, ...headers2 } = parseMessage(readFileSync66(full), ext, Infinity);
     return { path, type: "message", ...headers2, ...textWindow(body2, offset) };
   }
   const read3 = await extractText(full);
@@ -131663,7 +131800,7 @@ async function readFile2(root, full, args) {
   return { path, type: read3.kind, ...textWindow(read3.text, offset) };
 }
 async function serve2(root, full, args, within) {
-  if (statSync28(full).isDirectory()) {
+  if (statSync29(full).isDirectory()) {
     if (args.pages !== void 0 || args.offset !== void 0) {
       throw new DataServerError("pages and offset apply only to a file", "invalid_argument");
     }
@@ -131685,15 +131822,15 @@ async function researchFolder(args) {
 }
 
 // src/files/extract/page-compare.ts
-import { createHash as createHash18 } from "node:crypto";
-import { mkdirSync as mkdirSync36, writeFileSync as writeFileSync23 } from "node:fs";
-import { isAbsolute as isAbsolute12, join as join72 } from "node:path";
+import { createHash as createHash19 } from "node:crypto";
+import { mkdirSync as mkdirSync37, writeFileSync as writeFileSync24 } from "node:fs";
+import { isAbsolute as isAbsolute13, join as join73 } from "node:path";
 var FPDF_ANNOT = 1;
 var GROUP_MAX = 5;
 var VISUAL = /* @__PURE__ */ new Set(["only_in_a", "only_in_b", "size", "rotation", "render"]);
-var sha2564 = (data) => createHash18("sha256").update(data).digest("hex");
+var sha2565 = (data) => createHash19("sha256").update(data).digest("hex");
 async function pdfPagesCompare(args, wasm = DEFAULT_WASM) {
-  if (typeof args.destination_dir !== "string" || !isAbsolute12(args.destination_dir)) {
+  if (typeof args.destination_dir !== "string" || !isAbsolute13(args.destination_dir)) {
     throw new ValidationError(`destination_dir must be absolute: ${args.destination_dir}`);
   }
   return withPdf(
@@ -131716,15 +131853,15 @@ async function pdfPagesCompare(args, wasm = DEFAULT_WASM) {
         const flagged2 = [];
         let workDir = null;
         const write2 = (side, n3, facts) => {
-          workDir ??= join72(args.destination_dir, `compare-${sha2564(dataA).slice(0, 16)}-${sha2564(dataB).slice(0, 16)}`);
-          const dir = join72(workDir, side);
-          mkdirSync36(dir, { recursive: true });
+          workDir ??= join73(args.destination_dir, `compare-${sha2565(dataA).slice(0, 16)}-${sha2565(dataB).slice(0, 16)}`);
+          const dir = join73(workDir, side);
+          mkdirSync37(dir, { recursive: true });
           const tiles = tileRows(facts.width, 0, facts.height);
           return tiles.map(([top, rows5], i3) => {
             const name = tiles.length === 1 ? pageName(n3) : `${pageName(n3)}-tile-${i3 + 1}`;
-            const file = join72(dir, `${name}.png`);
+            const file = join73(dir, `${name}.png`);
             const rgb = facts.rgb.subarray(top * facts.width * 3, (top + rows5) * facts.width * 3);
-            writeFileSync23(file, encodePng(rgb, facts.width, rows5));
+            writeFileSync24(file, encodePng(rgb, facts.width, rows5));
             return file;
           });
         };
@@ -131814,9 +131951,9 @@ function pageFacts(lib2, page2, n3, form) {
       width,
       height,
       rgb,
-      render: sha2564(rgb),
-      text: sha2564(pageText2(lib2, page2)),
-      images: sha2564(imageHashes(lib2, page2).join(","))
+      render: sha2565(rgb),
+      text: sha2565(pageText2(lib2, page2)),
+      images: sha2565(imageHashes(lib2, page2).join(","))
     };
   } finally {
     lib2.FORM_OnBeforeClosePage(page2, form);
@@ -131853,7 +131990,7 @@ function imageHashes(lib2, page2) {
         try {
           lib2.FPDFImageObj_GetImageDataRaw(obj, ptr, length);
           const heap = lib2.pdfium.HEAPU8;
-          hashes.push(sha2564(Buffer.from(heap.subarray(ptr, ptr + length))));
+          hashes.push(sha2565(Buffer.from(heap.subarray(ptr, ptr + length))));
         } finally {
           lib2.pdfium.wasmExports.free(ptr);
         }
@@ -131946,8 +132083,8 @@ async function saveAnswerTool(args, env = process.env) {
 }
 
 // src/key-request/tools.ts
-import { createHash as createHash19, randomBytes as randomBytes10 } from "node:crypto";
-import { join as join73 } from "node:path";
+import { createHash as createHash20, randomBytes as randomBytes10 } from "node:crypto";
+import { join as join74 } from "node:path";
 
 // src/key-request/save-key.ts
 async function configureCloudKey(env = process.env) {
@@ -132000,7 +132137,7 @@ var pending4;
 var port4 = credentialListener({ bundle: "lawyer", prefix: "key-request", handle: handle4 });
 var sent;
 function requestPath(env = process.env) {
-  return join73(defaultStateDir(env), "key-request.json.dpapi");
+  return join74(defaultStateDir(env), "key-request.json.dpapi");
 }
 var keyRequestTools = ["key_request__submit", "key_request__status", "cloud_key__configure_credential"].map((name) => defineTool(name, () => callKeyRequestTool(name)));
 function callKeyRequestTool(name, env = process.env) {
@@ -132124,7 +132261,7 @@ async function handle4(req, res, link3) {
   const token = randomBytes10(24).toString("hex");
   let reply;
   try {
-    const body2 = requestBody(new URLSearchParams(await readBody(req, MAX_FORM)), createHash19("sha256").update(token).digest("hex"));
+    const body2 = requestBody(new URLSearchParams(await readBody(req, MAX_FORM)), createHash20("sha256").update(token).digest("hex"));
     reply = await post2(current.projectUrl, "functions/v1/key-request-submit", body2, "save the request");
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -132474,9 +132611,9 @@ function once(fn2) {
 }
 
 // src/page-api/server.ts
-import { existsSync as existsSync72 } from "node:fs";
+import { existsSync as existsSync73 } from "node:fs";
 import { readFile as readFile3 } from "node:fs/promises";
-import { basename as basename21, isAbsolute as isAbsolute13 } from "node:path";
+import { basename as basename22, isAbsolute as isAbsolute14 } from "node:path";
 
 // node_modules/mdurl/index.mjs
 var mdurl_exports = {};
@@ -137618,7 +137755,7 @@ async function seedDeferral(req, res, env, m3) {
   if (typeof token !== "string" || !pageApiTokenValid(token, dbPath, proceedingId, env)) {
     return json3(req, res, 403, { error: "This page's token does not match its database. Ask a Claude session to render the page again." });
   }
-  if (!isAbsolute13(dbPath) || !existsSync72(dbPath)) {
+  if (!isAbsolute14(dbPath) || !existsSync73(dbPath)) {
     return json3(req, res, 400, { error: `There is no drafting database at ${dbPath}.` });
   }
   const result = await setSeedDeferral({ db_path: dbPath, proceeding_id: proceedingId, seed_id: Number(m3[1]), action: m3[2] }, env);
@@ -137695,8 +137832,8 @@ async function openFileLink(req, res, env, path, token, open) {
   if (path === null || token === null || !pageApiFileTokenValid(token, path, env)) {
     return filePage(res, 403, "This link does not match a file. Ask a Claude session to show the page again.");
   }
-  const name = basename21(path);
-  if (!isAbsolute13(path) || !existsSync72(path)) return filePage(res, 404, `${name} is not in the law folder now.`);
+  const name = basename22(path);
+  if (!isAbsolute14(path) || !existsSync73(path)) return filePage(res, 404, `${name} is not in the law folder now.`);
   try {
     if (name.toLowerCase().endsWith(".md")) {
       const body2 = markdown.render(await readFile3(path, "utf-8"));

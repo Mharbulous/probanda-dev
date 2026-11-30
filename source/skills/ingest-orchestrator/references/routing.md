@@ -6,7 +6,7 @@ Read once per run, at Step 2. Until the triage script of stage D4 exists, this s
 
 Take the files one at a time, in the order given, through these checks. "Set aside" means: nothing is routed or written for the file in this run, and the final report names it with the reason and, where it says so, that `/ingest` on that file alone takes it through today's path.
 
-1. **Kind.** The extension, case-insensitive. `.pdf`, `.docx`, `.eml` and `.msg` go on. A `.doc` whose first bytes are `{\rtf` is an authority: set aside for `/ingest`, or unattended render it (check 5) and take "Authorities, unattended". Anything else: set aside as a kind ingest cannot read.
+1. **Kind.** The extension, case-insensitive. `.pdf`, `.docx`, `.eml` and `.msg` go on. A `.doc` whose first bytes are `{\rtf` is an authority: set aside for `/ingest`, or unattended render it (check 5) and take "Authorities, unattended". A `.xlsx` or `.csv` may be a practice document, which never enters a matter's case data: set aside for `/ingest`, which tells practice documents apart. Anything else: set aside as a kind ingest cannot read.
 2. **Hash.** The SHA-256 of the file's raw bytes, read in 1 MB chunks, lowercase hex (`../../matter-data/operations/ingest.md` Step 2). Never a hash of a rendering.
 3. **Held already?** Unattended, that operation's Step 1 has done this. One `matter_data__query` per file, `../../matter-data/operations/ingest.md` Step 3's two-store hash query, with the hash bound twice. Partition and read the rows as that step says:
    - no top-level match, or a top-level match whose status is `failed`, or a main-store match with a NULL status and no child rows: go on (a held row is reused by the write);

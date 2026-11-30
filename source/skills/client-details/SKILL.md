@@ -15,7 +15,7 @@ Tools are lawyer's data server tools `practice_data__<name>`, under whichever pr
 - Nothing is written before step 5, and step 5 writes only what the practitioner approved. No contact is created without a yes, and a yes covers exactly what was shown.
 - Client identification details (birth date, ID and its verification, occupation, source of funds) are stored nowhere: never in a contact, a note or a to-do. The scan refuses to map those columns. Say they are left in the spreadsheet, and never repeat a value from them.
 - Trust balances, amounts owing and rates are not imported from this file. Trust and invoice figures come from their own imports, and a rate needs the retainer agreement.
-- Read the file where it is. This skill never moves, renames, copies or edits it, and never opens anything in `_practice` (`../practice-data/operations/configuration.md`, The case data root's own folders). The export is normally kept in `0. CASE DATA\_imports\`, dated.
+- Read the file where it is. This skill never moves, renames, copies or edits it, and never opens anything in `_practice` (`../practice-data/operations/configuration.md`, The case data root's own folders). The export is normally kept in `0. CASE DATA\_imports\`, dated; `/lawyer:ingest` offers to file it there, through file-manager, on the practitioner's yes.
 
 ## 1. Settle the column mapping, once
 
@@ -53,7 +53,7 @@ Each group is checked by Probanda's Cloud before it is saved. A group under `ref
 
 Call `practice_data__contact_checks` with no matter. Report the open matters still without a client: they should be only test or internal files. Offer to show the Cast of Characters for two or three of the matters just loaded (`practice-data`'s cast-of-characters operation), presented as file cards.
 
-Report once: contacts created, contacts given more details, client roles added, groups left out or refused, and the columns left in the spreadsheet. The spreadsheet stays where it is as the source each new contact's note names. Running a later export of the same report updates the recorded contacts instead of duplicating them.
+Once every group is written, left out or refused, call `practice_data__imports_record` with the file's path and `kind` `client_details`, so a later scan of `_imports` reports it as loaded. Report once: contacts created, contacts given more details, client roles added, groups left out or refused, and the columns left in the spreadsheet. The spreadsheet stays where it is as the source each new contact's note names. Running a later export of the same report updates the recorded contacts instead of duplicating them.
 
 ## 7. The phone, only when asked
 

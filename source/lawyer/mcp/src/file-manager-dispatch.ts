@@ -10,6 +10,7 @@ import { defineTool, dispatchFrom, type ToolReply } from "./tool-list.js";
 import { fileOpsTrash } from "./file_ops/trash.js";
 import { fileOpsMove } from "./file_ops/move.js";
 import { fileOpsMoveFromDownloads } from "./file_ops/move-from-downloads.js";
+import { fileOpsMoveToImports } from "./file_ops/move-to-imports.js";
 import { fileOpsCommentPdf } from "./file_ops/comment-pdf.js";
 import type { RunRow } from "./file_ops/approved-row.js";
 import { type CandidatesArgs, candidates } from "./housekeeping/candidates.js";
@@ -56,6 +57,9 @@ const tools = [
         run_id: args.run_id,
         row_id: args.row_id,
       })
+  ),
+  defineTool<{ source: string; file_name?: string }>("file_ops__move_to_imports", (args) =>
+    fileOpsMoveToImports(args.source, args.file_name)
   ),
   defineTool<{ matter_root: string; path: string; expect_sha256: string; comments: Array<{ page: number; text: string }> }>(
     "file_ops__comment_pdf",
