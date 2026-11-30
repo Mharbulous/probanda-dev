@@ -57,12 +57,15 @@ class Agent(unittest.TestCase):
         self.assertRegex(ret, r"(?m)^status: ")
         self.assertRegex(ret, r"(?m)^end: ")
 
-    def test_reads_the_day_as_lines_whole_or_stops(self):
+    def test_reads_its_chunk_as_lines_whole_or_stops(self):
         _, text = frontmatter(AGENT)
         self.assertIn('`format: "lines"`', text)
-        self.assertIn("Step 4's whole-day rule", text)
+        self.assertIn("`chunk`", text)
         self.assertIn("`SHOT <member id> <capture id>`", text)
-        self.assertIn("too_large", text.split("## Return", 1)[1])
+        self.assertIn("up to 3 times", text)
+        ret = text.split("## Return", 1)[1]
+        self.assertIn("too_large", ret)
+        self.assertIn("plan_changed", ret)
         self.assertNotIn("evidence.lines", text, "the lines reply puts the lines after one line of JSON")
 
     def test_is_shipped_by_billing(self):
@@ -84,8 +87,20 @@ class ParallelMode(unittest.TestCase):
         self.assertRegex(self.section, r"held.*skipped now")
         self.assertIn("judge each date once", self.section)
 
-    def test_a_day_over_the_limit_is_reported_and_not_dispatched(self):
-        self.assertRegex(self.section, r"saved `chars` is over 400,000.*do not dispatch it")
+    def test_a_day_over_the_limit_is_dispatched_by_chunk(self):
+        for needle in ("chunk_plan", "--chunks", "forced", "chunks_missing"):
+            self.assertIn(needle, self.section)
+        self.assertNotRegex(self.section, r"saved `chars` is over 400,000.*do not dispatch it")
+
+    def test_step4_hands_a_large_day_to_parallel_mode(self):
+        step4 = self.text[self.text.index("**Read the whole day, or stop.**"):self.text.index("### Step 5")]
+        self.assertIn("Parallel mode", step4)
+        self.assertNotIn("halt", step4)
+
+    def test_data_skill_documents_the_chunk_refusals(self):
+        data = (SOURCE / "skills" / "time-pipeline-data" / "SKILL.md").read_text(encoding="utf-8")
+        for needle in ("chunk_required", "no_such_chunk", "plan_changed", "chunks_missing", "chunks_staged"):
+            self.assertIn(needle, data)
 
     def test_dispatch_starts_sessions_with_agent_fallback(self):
         step4 = self.section[self.section.index("4. **Dispatch.**"):self.section.index("5. **Renew**")]
