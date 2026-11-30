@@ -1,4 +1,4 @@
-Read when: Step 6 is about to apply, offer, suspend or restore a standing presumption, or the practitioner asks which presumptions are active.
+Read when: Step 6 is about to apply, offer, suspend or restore a standing presumption, a review page click carries `remember`, or the practitioner asks which presumptions are active.
 
 # Standing presumptions
 
@@ -26,3 +26,5 @@ elsewhere overrides a standing presumption without a ceremony.
 same person's name via Teams vs. email, tracked as two separate
 presumptions) are forbidden. Either the identifier discriminates on its
 own or it isn't presumption-eligible.
+
+**Phone numbers**: a phone number becomes an identifier only by the practitioner's own act, never by inference from a contact name, a pattern or a count. The act is a Remember click on the review page, which `time_review__wait_click` returns as `remember` (`number`, `matter`), or a rule the practitioner states. The identifier is the 10-digit national number: no country code, spaces or punctuation. A call matches when the last ten digits of its number equal it. The matter may be the word `personal`. Save the rule at once as an approved presumption with no approval correlation, through `/timecamping-data`: identifier the ten digits, `matter_ref` the matter. A number that already has a row keeps that row, with the new matter, approved again and any suspension or void cleared. Drift never suspends it, since it rests on the practitioner's word and not on a correlation.

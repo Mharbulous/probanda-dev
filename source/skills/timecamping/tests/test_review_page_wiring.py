@@ -66,6 +66,24 @@ class ReviewPage(unittest.TestCase):
         page = section(TIMECAMPING, "The review page")
         self.assertRegex(page, r"judged and no block on it is flagged")
 
+    def test_a_remember_click_is_saved_as_a_presumption(self):
+        page = section(TIMECAMPING, "The review page")
+        self.assertIn("`remember`", page)
+        self.assertIn("reference/presumptions.md", page)
+        self.assertIn("`remember`", DATA)
+        self.assertIn("`remember`", SCHEMA)
+
+    def test_presumptions_store_a_phone_number_as_ten_digits_from_the_practitioners_act(self):
+        rules = (SOURCE / "skills" / "timecamping" / "reference" / "presumptions.md").read_text(encoding="utf-8")
+        self.assertIn("10-digit national number", rules)
+        self.assertIn("only by the practitioner's own act", rules)
+        self.assertIn("`personal`", rules)
+
+    def test_parallel_mode_no_longer_says_presumptions_are_not_built(self):
+        step = next(line for line in TIMECAMPING.splitlines() if line.startswith("8. **Presumptions.**"))
+        self.assertNotIn("not built yet", step)
+        self.assertIn("Phone numbers", step)
+
     def test_the_record_tool_is_listed_and_defined(self):
         self.assertIn("time_review__record_timecamp", DATA)
         self.assertIn('name: "time_review__record_timecamp"', SCHEMA)

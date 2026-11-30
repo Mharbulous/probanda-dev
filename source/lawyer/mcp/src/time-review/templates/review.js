@@ -222,6 +222,13 @@ if (typeof document !== "undefined") {
       if (event.key === "ArrowRight") slide(cards[current], 1);
     });
 
+    /** The click's body, with `remember: true` added when the card's Remember box is ticked. */
+    function withRemember(card, body) {
+      var box = find(card, "f-remember");
+      if (box && box.checked) body.remember = true;
+      return body;
+    }
+
     /** Connects one card's buttons, when its day arrives. */
     function wire(card, id) {
       var correct = find(card, "edit-correct");
@@ -239,7 +246,7 @@ if (typeof document !== "undefined") {
         });
       }
       find(card, "act-approve").addEventListener("click", function () {
-        post(card, { act: "approve", block: id }, function () {
+        post(card, withRemember(card, { act: "approve", block: id }), function () {
           reloadAt(id);
         });
       });
@@ -260,14 +267,14 @@ if (typeof document !== "undefined") {
       find(card, "correct-save").addEventListener("click", function () {
         post(
           card,
-          {
+          withRemember(card, {
             act: "correct",
             block: id,
             matter: find(card, "f-matter").value,
             description: find(card, "f-description").value,
             start: find(card, "f-start").value,
             end: find(card, "f-end").value,
-          },
+          }),
           function () {
             reloadAt(id);
           }

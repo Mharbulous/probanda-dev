@@ -15,7 +15,7 @@ const { BROWSERS, CANDIDATES, withBrowser } = await import("./helpers/browser.mj
 const { reviewDateClaim } = await import("../build/time-pipeline/review-date.js");
 const { timeReviewRecordTimecamp, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
-const { closeReviewPages, serveReviewPage } = await import("../build/time-review/server.js");
+const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
 
 const DAY1 = "2030-04-01";
 const DAY2 = "2030-04-02";
@@ -256,6 +256,36 @@ for (const [name, executable] of BROWSERS) {
       assert.match(await page.text("review-text"), /^Written off by practitioner at .* Reason: Synthetic goodwill$/);
       assert.equal(await page.run(`return document.getElementById("day-clear").textContent;`), "This day is not clear");
 
+      assert.deepEqual(page.problems, [], "expected no console error, uncaught exception or failed load");
+    });
+  });
+}
+
+for (const [name, executable] of BROWSERS) {
+  test(`a ticked Remember box sends the call number with the Approve in ${name}`, { timeout: 120_000 }, async (t) => {
+    const scratch = realpathSync.native(mkdtempSync(join(tmpdir(), "coclerk-review-browser-")));
+    const root = join(scratch, "0. CASE DATA");
+    mkdirSync(root, { recursive: true });
+    const config = join(scratch, "probanda.json");
+    writeFileSync(config, JSON.stringify({ case_data_root: root, page_ports: { timekeeping: await freePort() } }));
+    const env = { ...process.env, COCLERK_CONFIG_PATH: config, COCLERK_TIME_REVIEW_WAIT_MS: "5000" };
+    t.after(async () => {
+      await closeReviewPages();
+      rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    });
+    const call = { number: "+16045550100", direction: "Incoming", name: null, known_as: [], provider: "telus", result: "answered", seconds: 60 };
+    const line = { source: "telus_calls", kind: "line", ids: ["c1"], count: 1, start: `${DAY1}T16:00:00Z`, end: `${DAY1}T16:01:00Z`, abuts: "-", summary: "Synthetic call", calls: [call] };
+    stageDay({ env }, DAY1, [line], [block("09:00", "09:30", A, { matter_basis: "identifier_leap_uncovered", evidence: [{ source: "telus_calls", ref: "c1" }] })]);
+    const served = await serveReviewPage(undefined, env);
+
+    await withBrowser(executable, async (cdp) => {
+      const page = pageDriver(cdp);
+      for (const domain of ["Runtime", "Log", "Network", "Page"]) await cdp.send(`${domain}.enable`);
+      await cdp.send("Page.navigate", { url: served.url });
+      await page.until(`const c = document.querySelector(".card:not([hidden])"); return !!c;`, "the call card");
+      await page.run(`document.querySelector(".card:not([hidden]) .f-remember").click();`);
+      await page.click("act-approve", id(DAY1, 1), { reload: true });
+      assert.deepEqual((await waitClick(env)).remember, { number: "6045550100", matter: A });
       assert.deepEqual(page.problems, [], "expected no console error, uncaught exception or failed load");
     });
   });
