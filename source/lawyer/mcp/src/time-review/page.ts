@@ -12,7 +12,7 @@
 import { timePipelineGetAsync, timePipelineListAsync } from "../time-pipeline/backend.js";
 import { judgedDates } from "../time-pipeline/review-date.js";
 import { noneFlagged } from "./act.js";
-import { BLOCK_PREFIX, type BlockRecord, type CallDetail, type DayEvidenceRecord, type DayEvidenceRow, NAMESPACE, dayEvidenceKey, listHas, rowFor } from "./records.js";
+import { BLOCK_PREFIX, type BlockRecord, type CallDetail, type DayEvidenceRecord, type DayEvidenceRow, NAMESPACE, dayEvidenceKey, listHas, parseBlock, rowFor } from "./records.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
 import CSS from "./templates/review.css.js";
 import HTML from "./templates/review.html.js";
@@ -45,7 +45,7 @@ const MAX_VALUE = 200;
 /** Every staged block in page order, and nothing else from the store. */
 export async function loadBlocks(seams: ReviewDateSeams = {}): Promise<BlockRecord[]> {
   const items = await timePipelineListAsync(NAMESPACE, BLOCK_PREFIX, seams.env ?? process.env);
-  return (items.map((item) => JSON.parse(item.value)) as BlockRecord[]).sort(byTime);
+  return items.map((item) => parseBlock(item.value)).sort(byTime);
 }
 
 /** The blocks and each date's clear mark, in two reads whatever the number of days. Reads no

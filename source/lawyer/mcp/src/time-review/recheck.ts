@@ -23,6 +23,7 @@ import {
   dayEvidenceKey,
   envOf,
   nowOf,
+  parseBlock,
 } from "./records.js";
 
 export const DAY_RECHECK_PREFIX = "day_recheck:";
@@ -95,7 +96,7 @@ export function timeReviewRecheckDay(dateIn: unknown, blocksIn: unknown, seams: 
     if (evidence.value === null) return { status: "evidence_missing", date };
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env).items;
     if (listed.length === 0) return { status: "no_blocks", date };
-    const stored = listed.map((item) => JSON.parse(item.value) as BlockRecord);
+    const stored = listed.map((item) => parseBlock(item.value));
     const record = timePipelineGet(NAMESPACE, REVIEW_DATE_PREFIX + date, env);
 
     const { differing, unmatched } = differences(stored, fresh);

@@ -11,6 +11,7 @@ const { reviewDateClaim, reviewDateJudge, reviewDateRejudge, reviewDateStatus } 
 const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { timeReviewExportBlocks } = await import("../build/time-review/export.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
+const { timePipelineGet, timePipelineWriteIf } = await import("../build/time-pipeline/backend.js");
 const { markIssued, mergeBlocks, splitBlock, undoRestructure } = await import("../build/time-review/restructure.js");
 
 const sources = GATE_SOURCES.map((source) => ({ source, status: "fetched" }));
@@ -127,4 +128,16 @@ test("A date judged in chat, with no blocks, can be judged once more to build th
   const refused = reviewDateRejudge(chat, "bill:four", f.seams);
   assert.deepEqual([refused.status, refused.blocks], ["has_blocks", 1]);
   assert.equal(timeReviewReadDay(chat, f.seams).blocks.length, 1);
+});
+
+test("A block saved with the client number in front is exported with the matter number alone", (t) => {
+  const f = device(t);
+  const date = "2030-03-04";
+  stage(f, date, [block("09:00", "09:30", "Synthetic call")]);
+  const key = `block:${date}:001`;
+  const current = timePipelineGet("item", key, f.seams.env);
+  timePipelineWriteIf("item", key, JSON.stringify({ ...JSON.parse(current.value), matter: "9999.L0001" }), { expect_sha256: current.sha256 }, f.seams.env);
+  const out = join(f.scratch, "blocks.json");
+  timeReviewExportBlocks(date, date, out, f.seams);
+  assert.equal(JSON.parse(readFileSync(out, "utf-8")).days[0].blocks[0].matter, "L0001");
 });

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
-const { timePipelineGet, timePipelineList } = await import("../build/time-pipeline/backend.js");
+const { timePipelineGet, timePipelineList, timePipelineWriteIf } = await import("../build/time-pipeline/backend.js");
 const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { timeReviewRecheckDay } = await import("../build/time-review/recheck.js");
 const { applyAct } = await import("../build/time-review/act.js");
@@ -135,3 +135,16 @@ test("a fresh block that passes its own state is refused: code sets flags and st
 function timeRecheck(f, blocks) {
   return timeReviewRecheckDay(DAY, blocks, f.seams);
 }
+
+test("a stored block with the client number in front agrees with a fresh block without it", (t) => {
+  const f = fixture(t);
+  assert.equal(timeReviewSaveEvidence(DAY, sources, [1].map(entry), f.seams).status, "saved");
+  const claim = reviewDateClaim(DAY, "test:recheck", f.seams);
+  assert.equal(timeReviewStageDay(DAY, claim.token, [blockFor(1, { matter: "L0001" })], f.seams).status, "staged");
+  assert.equal(reviewDateJudge(DAY, claim.token, f.seams).status, "judged");
+  const key = `block:${DAY}:001`;
+  const current = timePipelineGet("item", key, f.env);
+  timePipelineWriteIf("item", key, JSON.stringify({ ...JSON.parse(current.value), matter: "9999.L0001" }), { expect_sha256: current.sha256 }, f.env);
+  const result = timeRecheck(f, [blockFor(1, { matter: "L0001" })]);
+  assert.equal(result.status, "agreed");
+});
