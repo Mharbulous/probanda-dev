@@ -307,8 +307,13 @@ test("a matter lookup that finds nothing is never fatal", async (t) => {
 test("a matter lookup that throws is never fatal", async (t) => {
   const m = matterFixture(t);
   await seedOneFiling(m.dbPath);
-  // A directory where the database file should be: SQLite cannot open it, so the lookup throws.
-  const unopenable = mkdtempSync(join(tmpdir(), "coclerk-open-session-not-a-db-"));
+  // A file SQLite cannot read, so the lookup throws. An empty directory no longer does: the kv
+  // backend now reads a path with no extension as an empty per-device store folder, which gives
+  // "found no matter" instead of a failure.
+  const scratch = mkdtempSync(join(tmpdir(), "coclerk-open-session-not-a-db-"));
+  t.after(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  const unopenable = join(scratch, "practice.db");
+  writeFileSync(unopenable, "This is plain text, not a SQLite database.\n".repeat(20));
   const context = await practiceContext(t, { withMatter: false, dbPath: unopenable });
 
   const result = await callTool(context, "drafting_forms__open_session", { matter_root: m.matterRoot });
