@@ -14,10 +14,12 @@ import type { KvCheck, KvWrite } from "../kv/backend.js";
 import { REVIEW_DATE_PREFIX, timePipelineApplyIf, timePipelineGet, timePipelineList } from "../time-pipeline/backend.js";
 import { type ReviewDateSeams, reviewDateJudgment } from "../time-pipeline/review-date.js";
 import { dayIsClear } from "./act.js";
-import { checkBlock, type NewBlock } from "./tools.js";
+import { type Chunk, chunkLinesFor, startsInChunk } from "./chunks.js";
+import { checkBlock, checkBlocksInChunk, checkChunkNo, type NewBlock, planOfRecord } from "./tools.js";
 import {
   BLOCK_PREFIX,
   type BlockRecord,
+  type DayEvidenceRecord,
   NAMESPACE,
   blockKey,
   dayEvidenceKey,
@@ -46,14 +48,18 @@ export interface DayRecheckRecord {
   differences: Difference[];
   /** Indexes into `blocks` of fresh blocks that match no live stored block. */
   unmatched: number[];
+  /** The chunk of a large day this re-check judged; absent for a whole day. */
+  chunk?: number;
 }
 
 export type RecheckResult =
   | { status: "not_judged"; date: string }
   | { status: "no_blocks"; date: string }
   | { status: "evidence_missing"; date: string }
-  | { status: "agreed"; date: string; recheck: string; unmatched: number[]; clear: boolean }
-  | { status: "differs"; date: string; recheck: string; differing: Difference[]; flagged: string[]; unmatched: number[]; clear: boolean };
+  | { status: "chunk_required"; date: string; chunks: number }
+  | { status: "no_such_chunk"; date: string; chunks: number }
+  | { status: "agreed"; date: string; recheck: string; unmatched: number[]; clear: boolean; chunk?: number }
+  | { status: "differs"; date: string; recheck: string; differing: Difference[]; flagged: string[]; unmatched: number[]; clear: boolean; chunk?: number };
 
 const recheckKey = (id: string): string => DAY_RECHECK_PREFIX + id;
 const live = (b: BlockRecord): boolean => b.state !== "merged" && b.state !== "split";
@@ -79,8 +85,10 @@ export function differences(stored: BlockRecord[], fresh: NewBlock[]): { differi
 /** Save a fresh reviewer's blocks for a judged day as a `day_recheck` record and flag the stored
  * blocks that differ. One transaction: the stored blocks, the review-date record and the day's
  * evidence must still be the ones this call read, or it reads and decides again. */
-export function timeReviewRecheckDay(dateIn: unknown, blocksIn: unknown, seams: ReviewDateSeams = {}): RecheckResult {
+export function timeReviewRecheckDay(dateIn: unknown, blocksIn: unknown, seams: ReviewDateSeams = {}, chunkIn?: unknown): RecheckResult {
   const tool = "time_review__recheck_day";
+  const chunkNo = checkChunkNo(tool, chunkIn);
+  const tag = chunkNo === undefined ? {} : { chunk: chunkNo };
   if (typeof dateIn !== "string" || !DATE.test(dateIn) || Number.isNaN(Date.parse(`${dateIn}T00:00:00Z`))) {
     throw new ValidationError(`${tool}: ${JSON.stringify(dateIn)} is not a date as YYYY-MM-DD`);
   }
@@ -94,17 +102,24 @@ export function timeReviewRecheckDay(dateIn: unknown, blocksIn: unknown, seams: 
     if (!reviewDateJudgment(date, seams)) return { status: "not_judged", date };
     const evidence = timePipelineGet(NAMESPACE, dayEvidenceKey(date), env);
     if (evidence.value === null) return { status: "evidence_missing", date };
+    const plan = planOfRecord(JSON.parse(evidence.value) as DayEvidenceRecord, env);
+    const count = plan.chunks.length;
+    if (count > 1 && chunkNo === undefined) return { status: "chunk_required", date, chunks: count };
+    if (chunkNo !== undefined && chunkNo > count) return { status: "no_such_chunk", date, chunks: count };
+    const chunk = count > 1 && chunkNo !== undefined ? (chunkLinesFor(plan, chunkNo) as Chunk) : null;
+    if (chunk !== null) checkBlocksInChunk(tool, fresh, chunk, chunkNo as number);
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env).items;
     if (listed.length === 0) return { status: "no_blocks", date };
     const stored = listed.map((item) => parseBlock(item.value));
     const record = timePipelineGet(NAMESPACE, REVIEW_DATE_PREFIX + date, env);
 
-    const { differing, unmatched } = differences(stored, fresh);
+    const compared = chunk === null ? stored : stored.filter((b) => startsInChunk(b.start, chunk) === true);
+    const { differing, unmatched } = differences(compared, fresh);
     const priorRechecks = timePipelineList(NAMESPACE, `${DAY_RECHECK_PREFIX}${date}:`, env).items;
     const next = Math.max(0, ...priorRechecks.map((item) => Number(item.key.slice(-3)) || 0)) + 1;
     const id = `${date}:${String(next).padStart(3, "0")}`;
     const now = nowOf(seams).toISOString();
-    const saved: DayRecheckRecord = { kind: "day_recheck", id, date, rechecked_at: now, blocks: fresh, differences: differing, unmatched };
+    const saved: DayRecheckRecord = { kind: "day_recheck", id, date, rechecked_at: now, blocks: fresh, differences: differing, unmatched, ...tag };
 
     const writes: KvWrite[] = [{ op: "set", namespace: NAMESPACE, key: recheckKey(id), value: JSON.stringify(saved) }];
     const flagged: string[] = [];
@@ -135,8 +150,8 @@ export function timeReviewRecheckDay(dateIn: unknown, blocksIn: unknown, seams: 
     if ("stale" in timePipelineApplyIf(checks, writes, env)) continue;
 
     const clear = dayIsClear(date, [...after.values()], seams);
-    if (differing.length === 0) return { status: "agreed", date, recheck: id, unmatched, clear };
-    return { status: "differs", date, recheck: id, differing, flagged, unmatched, clear };
+    if (differing.length === 0) return { status: "agreed", date, recheck: id, unmatched, clear, ...tag };
+    return { status: "differs", date, recheck: id, differing, flagged, unmatched, clear, ...tag };
   }
   throw new DataServerError(`${tool}: ${date} changed ${ATTEMPTS} times while this call was comparing; nothing was written. Try again`, "contended");
 }

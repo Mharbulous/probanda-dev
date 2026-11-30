@@ -69,11 +69,11 @@ const tools = [
   defineTool<{ date: string; sources?: unknown[]; rows?: unknown[] }>("time_review__save_evidence", (args) =>
     timeReviewSaveEvidence(args.date, args.sources, args.rows)
   ),
-  defineTool<{ date: string; token: string; blocks: unknown[] }>("time_review__stage_day", (args) =>
-    timeReviewStageDay(args.date, args.token, args.blocks)
+  defineTool<{ date: string; token: string; blocks: unknown[]; chunk?: number }>("time_review__stage_day", (args) =>
+    timeReviewStageDay(args.date, args.token, args.blocks, {}, args.chunk)
   ),
-  defineTool<{ date?: string; format?: string; screens_dir?: string; block?: string }>("time_review__read_day", (args) =>
-    timeReviewReadDay(args.date, {}, args.format, args.screens_dir, args.block)
+  defineTool<{ date?: string; format?: string; screens_dir?: string; block?: string; chunk?: number }>("time_review__read_day", (args) =>
+    timeReviewReadDay(args.date, {}, args.format, args.screens_dir, args.block, args.chunk)
   ),
   defineTool<{ screens_dir?: string; write_back?: boolean }>("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, undefined, args.write_back)),
   defineTool<Record<string, never>>("time_review__wait_click", () => waitClick()),
@@ -83,7 +83,7 @@ const tools = [
   defineTool<{ date: string; entries?: unknown[]; entries_file?: string }>("time_review__compare_day", (args) =>
     timeReviewCompareDay(args.date, args.entries, {}, args.entries_file)
   ),
-  defineTool<{ date: string; blocks: unknown[] }>("time_review__recheck_day", (args) => timeReviewRecheckDay(args.date, args.blocks)),
+  defineTool<{ date: string; blocks: unknown[]; chunk?: number }>("time_review__recheck_day", (args) => timeReviewRecheckDay(args.date, args.blocks, {}, args.chunk)),
   defineTool<{ block: string; matter: string; description: string }>("time_review__redraft", (args) => {
     const saved = redraftBlock(args.block, args.matter, args.description);
     return { block: saved.id, state: saved.state, flags: saved.flags, redraft: saved.redraft };

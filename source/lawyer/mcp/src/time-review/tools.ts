@@ -2,6 +2,7 @@
 // evidence, stage a reviewer's blocks for the day, read the day back. Code decides every block's
 // flags and state (flags.ts); the reviewer states only the bases.
 
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { win32 as pathWin32 } from "node:path";
 import { DataServerError, ValidationError } from "../errors.js";
@@ -13,6 +14,8 @@ import {
   reviewDateStageGate,
 } from "../time-pipeline/review-date.js";
 import { dayIsClear, recordTimecamp } from "./act.js";
+import { type Chunk, type ChunkPlan, blockFitsChunk, chunkLinesFor, chunkPlan } from "./chunks.js";
+import { nextIndex } from "./restructure.js";
 import { linesFromRows, readDayFromStore } from "./day-read.js";
 import { acceptEntry, normalizeEntry } from "./fingerprint.js";
 import { READING_PREFIX, shownCaptureIds } from "./page.js";
@@ -70,7 +73,18 @@ function nonEmpty(label: string, field: string, value: unknown): string {
 }
 
 export type SaveEvidenceResult =
-  | { status: "saved"; date: string; sha256: string; complete: boolean; short: GateSource[]; rows: number; lines?: number; chars?: number }
+  | {
+      status: "saved";
+      date: string;
+      sha256: string;
+      complete: boolean;
+      short: GateSource[];
+      rows: number;
+      lines?: number;
+      chars?: number;
+      chunk_plan?: ChunkPlan["plan"];
+      chunks?: { index: number; lines: number; chars: number; from: string | null; to: string | null }[];
+    }
   | { status: "judged"; date: string; judged_at: string; judged_by: string | null }
   | { status: "gate_violation"; date: string; missing: string[] };
 
@@ -112,13 +126,43 @@ export function timeReviewSaveEvidence(
   const saved = { status: "saved" as const, date, sha256, complete: short.length === 0, short, rows: rows.length };
   if (!legend) return saved;
   const header = /\| lines (\d+) \| chars (\d+)$/.exec(dayLines(record, legend, seams)[0]) as RegExpExecArray;
-  return { ...saved, lines: Number(header[1]), chars: Number(header[2]) };
+  const plan = chunkPlan(record, legend, readingsSet(envOf(seams)));
+  return {
+    ...saved,
+    lines: Number(header[1]),
+    chars: Number(header[2]),
+    chunk_plan: plan.plan,
+    chunks: plan.chunks.map((c) => ({ index: c.index, lines: c.line_count, chars: c.chars, from: c.owns_from, to: c.owns_to })),
+  };
+}
+
+/** The capture ids whose reading is saved: each gets a SHOT line in the day's lines. */
+function readingsSet(env: NodeJS.ProcessEnv): Set<string> {
+  return new Set(timePipelineList(NAMESPACE, READING_PREFIX, env).items.map((item) => item.key.slice(READING_PREFIX.length)));
 }
 
 /** The day as lines (day-read.ts linesFromRows), with a SHOT line for each capture whose reading is saved. */
 function dayLines(record: DayEvidenceRecord, legend: string[], seams: ReviewDateSeams): string[] {
-  const read = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
-  return linesFromRows(record.date, legend, record.rows, read);
+  return linesFromRows(record.date, legend, record.rows, readingsSet(envOf(seams)));
+}
+
+/** A day's chunk plan from its saved record. A record with no legend is one whole chunk, as
+ * loadChunkPlan gives it. */
+export function planOfRecord(record: DayEvidenceRecord, env: NodeJS.ProcessEnv): ChunkPlan {
+  if (record.legend) return chunkPlan(record, record.legend, readingsSet(env));
+  const chunk: Chunk = { index: 1, owns_from: null, owns_to: null, lines: [], line_count: 0, chars: 0, continuous: true, forced: false };
+  return { plan: "whole", plan_sha: createHash("sha256").update("[]").digest("hex"), cut_gap_seconds: null, gaps: [], chunks: [chunk] };
+}
+
+/** Refuse a block that does not sit inside chunk `k`'s interval. */
+export function checkBlocksInChunk(tool: string, blocks: { start: string; end: string }[], chunk: Chunk, k: number): void {
+  blocks.forEach((b, i) => {
+    const fits = blockFitsChunk(b.start, b.end, chunk);
+    if (fits === true) return;
+    const label = `${tool}: blocks[${i}] (${b.start} to ${b.end})`;
+    if (fits === "unreadable") throw new ValidationError(`${label} cannot be placed in chunk ${k}`);
+    throw new ValidationError(`${label} is outside chunk ${k}, which owns ${chunk.owns_from ?? ""}..${chunk.owns_to ?? ""}`);
+  });
 }
 
 function checkInline(tool: string, sourcesIn: unknown, rowsIn: unknown): { sources: SourceStatus[]; rows: DayEvidenceRow[] } {
@@ -145,7 +189,10 @@ function checkInline(tool: string, sourcesIn: unknown, rowsIn: unknown): { sourc
 }
 
 export type StageDayResult =
-  | { status: "staged"; date: string; blocks: { id: string; state: string; flags: string[] }[] }
+  | { status: "staged"; date: string; chunk?: number; blocks: { id: string; state: string; flags: string[] }[] }
+  | { status: "chunk_required"; date: string; chunks: number }
+  | { status: "no_such_chunk"; date: string; chunks: number }
+  | { status: "plan_changed"; date: string }
   | { status: "judged"; date: string; judged_at: string; judged_by: string | null }
   | { status: "held"; date: string; holder: string; expires_at: string }
   | { status: "claim_lost"; date: string }
@@ -199,10 +246,12 @@ export function timeReviewStageDay(
   dateIn: unknown,
   token: unknown,
   blocksIn: unknown,
-  seams: ReviewDateSeams = {}
+  seams: ReviewDateSeams = {},
+  chunkIn?: unknown
 ): StageDayResult {
   const tool = "time_review__stage_day";
   const date = checkDate(tool, dateIn);
+  const chunkNo = checkChunkNo(tool, chunkIn);
   if (typeof token !== "string" || token === "") throw new ValidationError(`${tool}: token must be the claim token review_date__claim gave`);
   if (!Array.isArray(blocksIn)) throw new ValidationError(`${tool}: blocks must be a list`);
   if (blocksIn.length > MAX_BLOCKS) throw new ValidationError(`${tool}: at most ${MAX_BLOCKS} blocks a day`);
@@ -220,8 +269,21 @@ export function timeReviewStageDay(
     }
     const read = timePipelineGet(ITEM, dayEvidenceKey(date), env);
     if (read.value === null) return { status: "evidence_missing", date };
-    const short = sourcesShort(JSON.parse(read.value) as DayEvidenceRecord);
+    const evidenceRecord = JSON.parse(read.value) as DayEvidenceRecord;
+    const short = sourcesShort(evidenceRecord);
     if (short.length > 0) return { status: "evidence_short", date, short };
+
+    const plan = planOfRecord(evidenceRecord, env);
+    const count = plan.chunks.length;
+    if (count > 1 && chunkNo === undefined) return { status: "chunk_required", date, chunks: count };
+    if (chunkNo !== undefined && chunkNo > count) return { status: "no_such_chunk", date, chunks: count };
+    if (count > 1 && chunkNo !== undefined) {
+      const chunk = chunkLinesFor(plan, chunkNo) as Chunk;
+      checkBlocksInChunk(tool, checked, chunk, chunkNo);
+      const done = stageChunk(date, token, checked, chunkNo, plan, gate.record_sha256, read.sha256 as string, seams);
+      if (done === "stale") continue;
+      return done;
+    }
 
     const staged_at = nowOf(seams).toISOString();
     const written = checked.map((fields, i): BlockRecord => ({
@@ -250,7 +312,76 @@ export function timeReviewStageDay(
   throw new DataServerError(`${tool}: ${date} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
 }
 
+/** `chunk` as an integer of at least 1, or undefined when not given. */
+export function checkChunkNo(tool: string, chunk: unknown): number | undefined {
+  if (chunk === undefined) return undefined;
+  if (typeof chunk !== "number" || !Number.isInteger(chunk) || chunk < 1) throw new ValidationError(`${tool}: chunk must be an integer of at least 1`);
+  return chunk;
+}
+
+/** One attempt to stage chunk `k` of a chunked day: one transaction over the new blocks, the
+ * deletions and the review-date record's `chunks_staged` (shape: docs plan 4.6). "stale" when the
+ * records changed since they were read, so the caller reads and decides again. */
+function stageChunk(
+  date: string,
+  token: string,
+  checked: NewBlock[],
+  k: number,
+  plan: ChunkPlan,
+  gateSha: string | null,
+  evidenceSha: string,
+  seams: ReviewDateSeams
+): StageDayResult | "stale" {
+  const env = envOf(seams);
+  const rdKey = REVIEW_DATE_PREFIX + date;
+  const rd = timePipelineGet(NAMESPACE, rdKey, env);
+  if (rd.sha256 !== gateSha) return "stale";
+  const current = rd.value === null ? {} : (JSON.parse(rd.value) as Record<string, unknown>);
+  const prior = current.chunks_staged as ChunksStaged | undefined;
+  const fresh = !prior || typeof prior !== "object" || prior.token !== token;
+  if (!fresh && prior.plan_sha !== plan.plan_sha) return { status: "plan_changed", date };
+
+  const existing = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env).items;
+  const doomed = fresh ? new Set(existing.map((item) => item.key)) : new Set((prior.chunks?.[String(k)]?.blocks ?? []).map(blockKey));
+  const first = fresh ? 0 : nextIndex(existing.map((item) => parseBlock(item.value)));
+  const staged_at = nowOf(seams).toISOString();
+  const written = checked.map((fields, i): BlockRecord => ({ kind: "block", id: blockId(date, first + i), date, ...fields, links: [], staged_at }));
+  const chunks_staged: ChunksStaged = {
+    token,
+    plan_sha: plan.plan_sha,
+    chunks: { ...(fresh ? {} : prior.chunks), [String(k)]: { blocks: written.map((b) => b.id), staged_at } },
+  };
+  const checks: KvCheck[] = [
+    { namespace: NAMESPACE, key: rdKey, ...(rd.sha256 === null ? { expect_absent: true } : { expect_sha256: rd.sha256 }) },
+    { namespace: NAMESPACE, key: dayEvidenceKey(date), expect_sha256: evidenceSha },
+    ...existing.map((item): KvCheck => ({ namespace: NAMESPACE, key: item.key, expect_sha256: item.sha256 })),
+  ];
+  const keep = new Set(written.map((b) => blockKey(b.id)));
+  const writes: KvWrite[] = [
+    { op: "set", namespace: NAMESPACE, key: rdKey, value: JSON.stringify({ ...current, chunks_staged }) },
+    ...written.map((block): KvWrite => ({ op: "set", namespace: NAMESPACE, key: blockKey(block.id), value: JSON.stringify(block) })),
+    ...existing.filter((item) => doomed.has(item.key) && !keep.has(item.key)).map((item): KvWrite => ({ op: "delete", namespace: NAMESPACE, key: item.key })),
+  ];
+  if ("stale" in timePipelineApplyIf(checks, writes, env)) return "stale";
+  return { status: "staged", date, chunk: k, blocks: written.map((b) => ({ id: b.id, state: b.state, flags: b.flags })) };
+}
+
+/** The review-date record's `chunks_staged` (docs plan 4.6). */
+interface ChunksStaged {
+  token: string;
+  plan_sha: string;
+  chunks: Record<string, { blocks: string[]; staged_at: string }>;
+}
+
 type Missing = { missing_screenshots?: string[] };
+
+export interface ChunkHead {
+  index: number;
+  count: number;
+  owns_from: string | null;
+  owns_to: string | null;
+  plan_sha: string;
+}
 
 export type ReadDayResult =
   | ({
@@ -259,8 +390,9 @@ export type ReadDayResult =
       evidence: DayEvidenceRecord | { sources: SourceStatus[]; lines: string[] } | null;
       blocks: BlockRecord[];
       readings: Record<string, unknown>;
+      chunk?: ChunkHead;
     } & Missing)
-  | ({ date: string; clear: boolean; blocks: { id: string; state: string }[]; readings: string[] } & Missing)
+  | ({ date: string; clear: boolean; blocks: { id: string; state: string }[]; readings: string[]; chunk?: ChunkHead } & Missing)
   | ({
       date: string;
       clear: boolean;
@@ -284,9 +416,15 @@ export function timeReviewReadDay(
   seams: ReviewDateSeams = {},
   formatIn: unknown = "rows",
   screensDirIn?: unknown,
-  blockArg?: unknown
+  blockArg?: unknown,
+  chunkIn?: unknown
 ): ReadDayResult {
   const tool = "time_review__read_day";
+  const chunkNo = checkChunkNo(tool, chunkIn);
+  if (chunkNo !== undefined && formatIn !== "lines" && formatIn !== "summary") {
+    throw new ValidationError(`${tool}: chunk needs format "lines" or "summary"`);
+  }
+  if (chunkNo !== undefined && blockArg !== undefined) throw new ValidationError(`${tool}: chunk cannot be used with block`);
   if (blockArg !== undefined && (typeof blockArg !== "string" || !BLOCK_ID.test(blockArg))) {
     throw new ValidationError(`${tool}: block must be a block id as YYYY-MM-DD:nnn`);
   }
@@ -324,8 +462,18 @@ export function timeReviewReadDay(
     const rows = block.evidence.map((ref) => ({ ...ref, row: rowFor(evidence, ref.source, ref.ref) }));
     return { date, clear, block, rows, readings, ...missing };
   }
-  if (formatIn === "summary") return { date, clear, blocks: blocks.map((b) => ({ id: b.id, state: b.state })), readings: Object.keys(readings), ...missing };
-  if (formatIn === "rows" || evidence === null) return { date, clear, evidence, blocks, readings, ...missing };
+  if (formatIn === "summary") {
+    const summary = { date, clear, blocks: blocks.map((b) => ({ id: b.id, state: b.state })), readings: Object.keys(readings) };
+    if (chunkNo === undefined) return { ...summary, ...missing };
+    if (evidence === null) throw noSuchChunk(tool, date, chunkNo, 0);
+    const legend = evidence.legend ?? legendFromStore(date, env);
+    const plan = legend ? chunkPlan(evidence, legend, readingsSet(env)) : planOfRecord(evidence, env);
+    return { ...summary, chunk: chunkHead(tool, date, plan, chunkNo).head, ...missing };
+  }
+  if (formatIn === "rows" || evidence === null) {
+    if (chunkNo !== undefined) throw noSuchChunk(tool, date, chunkNo, 0);
+    return { date, clear, evidence, blocks, readings, ...missing };
+  }
   // A record saved before records kept a legend takes it from a fresh read of the day: splice.sql
   // prints the same two legend lines for every date, so a judged day, which cannot be saved again,
   // can still be re-checked.
@@ -333,7 +481,21 @@ export function timeReviewReadDay(
   if (!legend) {
     throw new ValidationError(`${tool}: the evidence saved for ${date} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
   }
+  if (chunkNo !== undefined) {
+    const { head, chunk } = chunkHead(tool, date, chunkPlan(evidence, legend, readingsSet(env)), chunkNo);
+    return { date, clear, evidence: { sources: evidence.sources, lines: chunk.lines }, blocks, readings, chunk: head, ...missing };
+  }
   return { date, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, legend, seams) }, blocks, readings, ...missing };
+}
+
+function noSuchChunk(tool: string, date: string, k: number, count: number): DataServerError {
+  return new DataServerError(`${tool}: ${date} has ${count} chunk${count === 1 ? "" : "s"}, so there is no chunk ${k}`, "no_such_chunk");
+}
+
+function chunkHead(tool: string, date: string, plan: ChunkPlan, k: number): { head: ChunkHead; chunk: Chunk } {
+  const chunk = chunkLinesFor(plan, k);
+  if (!chunk) throw noSuchChunk(tool, date, k, plan.chunks.length);
+  return { head: { index: chunk.index, count: plan.chunks.length, owns_from: chunk.owns_from, owns_to: chunk.owns_to, plan_sha: plan.plan_sha }, chunk };
 }
 
 /** The legend of the day as the store reads it now, or undefined when its gate does not pass. */
