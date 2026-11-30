@@ -4,7 +4,8 @@
 // the one sanctioned read of a day with the assembly gate inside it, and day_save.sql, the fetch
 // outcomes and SyncoPaid's capture ids. Both are read from the shipped skill at call time, so this
 // module holds no table or column name. The read is read-only and holds no lock, like
-// timecamping_data__query.
+// timecamping_data__query. linesFromRows rebuilds those lines from the saved rows, for a reader
+// that needs the compact form splice.sql printed.
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,7 +47,7 @@ print(json.dumps(main()))
 `.trim();
 
 export type DayRead =
-  | { gate: "passed"; sources: SourceStatus[]; rows: DayEvidenceRow[] }
+  | { gate: "passed"; sources: SourceStatus[]; rows: DayEvidenceRow[]; legend: string[] }
   | { gate: "violation"; missing: string[] };
 
 function referenceSql(name: string, env: NodeJS.ProcessEnv): string {
@@ -56,6 +57,11 @@ function referenceSql(name: string, env: NodeJS.ProcessEnv): string {
   if (!existsSync(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
   return readFileSync(path, "utf-8");
 }
+
+const SHOT_SOURCE = "syncopaid_captures";
+
+/** The SOURCES and FORMAT lines: splice.sql's own legend, kept as text. */
+const isLegend = (line: string): boolean => line.startsWith("SOURCES ") || line.startsWith("FORMAT ");
 
 /** A line's `end` as printed (HH:MM:SS when on start's UTC date) made a full UTC timestamp. */
 function fullEnd(start: string, end: string): string {
@@ -88,7 +94,7 @@ export function rowsFromLines(
 
   const rows: DayEvidenceRow[] = [];
   for (const line of lines.slice(1)) {
-    if (line.startsWith("SOURCES ") || line.startsWith("FORMAT ")) continue;
+    if (isLegend(line)) continue;
     const fields = line.split("\t");
     if (fields[0] === "FACT") {
       rows.push({ source: sourceOf(fields[1]), kind: "fact", detail: fields[2], summary: fields.slice(3).join("\t") });
@@ -109,7 +115,7 @@ export function rowsFromLines(
     };
     // A missing call detail is not an error, unlike an entry: the line still says what it can.
     if (source === "telus_calls") row.calls = ids.map((id) => calls.get(id) ?? null);
-    if (source === "syncopaid_captures") row.capture_ids = ids.map((id) => captures.get(id) ?? null);
+    if (source === SHOT_SOURCE) row.capture_ids = ids.map((id) => captures.get(id) ?? null);
     if (source === ENTRY_SOURCE) {
       row.entries = ids.map((id) => {
         const entry = entries.get(id);
@@ -146,7 +152,38 @@ export function readDayFromStore(date: string, env: NodeJS.ProcessEnv): DayRead 
     if (kind === "entry" && value !== null) entries.set(key, normalizeEntry(`TimeCamp entry row ${key}`, JSON.parse(value)));
   }
   const sources = GATE_SOURCES.map((source) => ({ source, status: outcomes.get(source) ?? "missing" }));
-  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries, calls) };
+  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries, calls), legend: reply.lines.slice(1).filter(isLegend) };
+}
+
+/** The day as splice.sql printed it, rebuilt from saved rows and the legend saved with them: the DAY
+ * header, the legend, each row's FACT or evidence line in order, then a `SHOT <member id> <capture
+ * id>` line for each screen capture whose capture id is in `read`. The header counts every line
+ * after it, in characters as SQLite's LENGTH counts them. */
+export function linesFromRows(date: string, legend: string[], rows: DayEvidenceRow[], read: Set<string>): string[] {
+  const sources = legend.find((line) => line.startsWith("SOURCES ")) ?? "";
+  const aliases = new Map(sources.slice("SOURCES ".length).split(" ").map((pair) => pair.split("=").reverse() as [string, string]));
+  const alias = (source: string): string => aliases.get(source) ?? source;
+  const body = [...legend];
+  const shots: string[] = [];
+  for (const row of rows) {
+    if (row.kind === "fact") {
+      body.push(["FACT", alias(row.source), row.detail, row.summary].join("\t"));
+      continue;
+    }
+    const ids = row.ids as string[];
+    const start = String(row.start);
+    const end = String(row.end);
+    const printedEnd = end.slice(0, 10) === start.slice(0, 10) ? end.slice(11, 19) : end;
+    body.push([alias(row.source), `[${ids.join(",")}]`, row.count, start, printedEnd, row.abuts, row.summary].join("\t"));
+    if (row.source !== SHOT_SOURCE) continue;
+    ids.forEach((id, i) => {
+      const capture = (row.capture_ids as (string | null)[] | undefined)?.[i];
+      if (typeof capture === "string" && read.has(capture)) shots.push(`SHOT ${id} ${capture}`);
+    });
+  }
+  body.push(...shots);
+  const chars = body.reduce((n, line) => n + [...line].length, 0);
+  return [`DAY ${date} | lines ${body.length} | chars ${chars}`, ...body];
 }
 
 type ExtraRow = [string, string, string | null];

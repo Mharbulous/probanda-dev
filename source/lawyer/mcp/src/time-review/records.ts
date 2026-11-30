@@ -56,6 +56,9 @@ export interface DayEvidenceRecord {
   saved_at: string;
   sources: SourceStatus[];
   rows: DayEvidenceRow[];
+  /** The SOURCES and FORMAT lines of the day read, as text, so a read with format "lines" carries
+   * splice.sql's own legend. Absent on a record passed inline or saved before it existed. */
+  legend?: string[];
 }
 
 export interface EvidenceRef {

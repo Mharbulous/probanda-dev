@@ -11,9 +11,9 @@ import {
   reviewDateStageGate,
 } from "../time-pipeline/review-date.js";
 import { dayIsClear, recordTimecamp } from "./act.js";
-import { readDayFromStore } from "./day-read.js";
+import { linesFromRows, readDayFromStore } from "./day-read.js";
 import { acceptEntry, normalizeEntry } from "./fingerprint.js";
-import { shownCaptureIds } from "./page.js";
+import { READING_PREFIX, shownCaptureIds } from "./page.js";
 import { checkBillBasis, checkMatterBasis, decideFlags, MATTER_BASIS } from "./flags.js";
 import {
   BLOCK_PREFIX,
@@ -64,7 +64,7 @@ function nonEmpty(label: string, field: string, value: unknown): string {
 }
 
 export type SaveEvidenceResult =
-  | { status: "saved"; date: string; sha256: string; complete: boolean; short: GateSource[]; rows: number }
+  | { status: "saved"; date: string; sha256: string; complete: boolean; short: GateSource[]; rows: number; lines?: number; chars?: number }
   | { status: "judged"; date: string; judged_at: string; judged_by: string | null }
   | { status: "gate_violation"; date: string; missing: string[] };
 
@@ -72,7 +72,8 @@ export type SaveEvidenceResult =
  * the day from the store itself (day-read.ts), and a day whose gate does not pass is refused,
  * writing nothing. Otherwise `sources` says what the gather step got from each source and `rows`
  * are the evidence rows, each naming its `source`. A day that is judged keeps the evidence its
- * blocks were judged on. */
+ * blocks were judged on. A day read from the store keeps the read's legend, and the result gives
+ * its size as lines: the `lines` and `chars` of its DAY header. */
 export function timeReviewSaveEvidence(
   dateIn: unknown,
   sourcesIn: unknown,
@@ -86,22 +87,32 @@ export function timeReviewSaveEvidence(
   }
   let sources: SourceStatus[];
   let rows: DayEvidenceRow[];
+  let legend: string[] | undefined;
   if (sourcesIn === undefined) {
     const judgedFirst = reviewDateJudgment(date, seams);
     if (judgedFirst) return { status: "judged", date, ...judgedFirst };
     const read = readDayFromStore(date, envOf(seams));
     if (read.gate === "violation") return { status: "gate_violation", date, missing: read.missing };
-    ({ sources, rows } = read);
+    ({ sources, rows, legend } = read);
   } else {
     ({ sources, rows } = checkInline(tool, sourcesIn, rowsIn));
   }
 
   const judged = reviewDateJudgment(date, seams);
   if (judged) return { status: "judged", date, ...judged };
-  const record: DayEvidenceRecord = { kind: "day_evidence", date, saved_at: nowOf(seams).toISOString(), sources, rows };
+  const record: DayEvidenceRecord = { kind: "day_evidence", date, saved_at: nowOf(seams).toISOString(), sources, rows, ...(legend && { legend }) };
   const sha256 = putRecord(tool, dayEvidenceKey(date), record, seams);
   const short = sourcesShort(record);
-  return { status: "saved", date, sha256, complete: short.length === 0, short, rows: rows.length };
+  const saved = { status: "saved" as const, date, sha256, complete: short.length === 0, short, rows: rows.length };
+  if (!legend) return saved;
+  const header = /\| lines (\d+) \| chars (\d+)$/.exec(dayLines(record, legend, seams)[0]) as RegExpExecArray;
+  return { ...saved, lines: Number(header[1]), chars: Number(header[2]) };
+}
+
+/** The day as lines (day-read.ts linesFromRows), with a SHOT line for each capture whose reading is saved. */
+function dayLines(record: DayEvidenceRecord, legend: string[], seams: ReviewDateSeams): string[] {
+  const read = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
+  return linesFromRows(record.date, legend, record.rows, read);
 }
 
 function checkInline(tool: string, sourcesIn: unknown, rowsIn: unknown): { sources: SourceStatus[]; rows: DayEvidenceRow[] } {
@@ -235,19 +246,23 @@ export function timeReviewStageDay(
 
 /** The day's saved evidence (or null), its staged blocks in order, whether the day is clear
  * (judged, with no flagged block) and the saved reading of each screenshot the page shows for the
- * day's blocks (shownCaptureIds), by capture id (null where none is saved). Writes nothing and
- * opens no image. */
+ * day's blocks (shownCaptureIds), by capture id (null where none is saved). With `format` "lines"
+ * the evidence is its sources and the day as lines (dayLines); a record with no legend is refused.
+ * Writes nothing and opens no image. */
 export function timeReviewReadDay(
   dateIn: unknown,
-  seams: ReviewDateSeams = {}
+  seams: ReviewDateSeams = {},
+  formatIn: unknown = "rows"
 ): {
   date: string;
   clear: boolean;
-  evidence: DayEvidenceRecord | null;
+  evidence: DayEvidenceRecord | { sources: SourceStatus[]; lines: string[] } | null;
   blocks: BlockRecord[];
   readings: Record<string, unknown>;
 } {
-  const date = checkDate("time_review__read_day", dateIn);
+  const tool = "time_review__read_day";
+  const date = checkDate(tool, dateIn);
+  if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env);
   const blocks = items.map((item) => JSON.parse(item.value) as BlockRecord);
@@ -260,7 +275,12 @@ export function timeReviewReadDay(
       readings[id] = value === null ? null : JSON.parse(value);
     }
   }
-  return { date, clear: dayIsClear(date, blocks, seams), evidence, blocks, readings };
+  const clear = dayIsClear(date, blocks, seams);
+  if (formatIn === "rows" || evidence === null) return { date, clear, evidence, blocks, readings };
+  if (!evidence.legend) {
+    throw new ValidationError(`${tool}: the evidence saved for ${date} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
+  }
+  return { date, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, evidence.legend, seams) }, blocks, readings };
 }
 
 /** Save how the session's write of a block's matter or description to TimeCamp went, read back. */

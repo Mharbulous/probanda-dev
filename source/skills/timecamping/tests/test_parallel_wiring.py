@@ -57,6 +57,13 @@ class Agent(unittest.TestCase):
         self.assertRegex(ret, r"(?m)^status: ")
         self.assertRegex(ret, r"(?m)^end: ")
 
+    def test_reads_the_day_as_lines_whole_or_stops(self):
+        _, text = frontmatter(AGENT)
+        self.assertIn('`format: "lines"`', text)
+        self.assertIn("Step 4's whole-day rule", text)
+        self.assertIn("`SHOT <member id> <capture id>`", text)
+        self.assertIn("too_large", text.split("## Return", 1)[1])
+
     def test_is_shipped_by_billing(self):
         assignment = json.loads((SOURCE / "assignment.json").read_text(encoding="utf-8"))
         self.assertIn("day-reviewer", assignment["plugins"]["billing"]["agents"])
@@ -75,6 +82,9 @@ class ParallelMode(unittest.TestCase):
     def test_a_date_another_bill_holds_is_skipped_and_picked_up_when_judged(self):
         self.assertRegex(self.section, r"held.*skipped now")
         self.assertIn("judge each date once", self.section)
+
+    def test_a_day_over_the_limit_is_reported_and_not_dispatched(self):
+        self.assertRegex(self.section, r"saved `chars` is over 400,000.*do not dispatch it")
 
     def test_no_question_reaches_the_practitioner(self):
         self.assertIn("puts no question to the practitioner", self.section)

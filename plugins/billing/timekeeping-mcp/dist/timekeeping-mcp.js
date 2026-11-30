@@ -1,4 +1,4 @@
-// build-stamp: 458954c7c0b4
+// build-stamp: 8f8eca7c553b
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15698,7 +15698,7 @@ function timeReviewToolDefinitions() {
   return [
     {
       name: "time_review__save_evidence",
-      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id, and a telus_calls line `calls`, each member call\'s { number, direction, name, known_as, provider, result, seconds } in order (number null when withheld; known_as every name a carrier\'s log gives the same number on any date) -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. Returns { status: "saved", sha256, complete, short, rows } -- short lists the sources with no outcome, rows counts the rows saved -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
+      description: 'Save one day\'s evidence as a day_evidence record (replacing any earlier save for the date). Pass only `date` to save a whole day: the server reads the day\'s consolidated evidence and each source\'s fetch status itself, and refuses with { status: "gate_violation", missing } (writing nothing) when a gate source has no fetched, empty or skipped status for the date. Each saved row is { source, kind: "line", ids, count, start, end, abuts, summary } -- one line of the consolidated day, its member row ids, their count, its UTC span, the abuts marker and the summary; a syncopaid_captures line also has `capture_ids`, the screen capture id of each member in order, and a timecamp_time_entries line `entries`, each member\'s TimeCamp entry { id, start, end, task, note } in order, `id` being TimeCamp\'s own entry id, and a telus_calls line `calls`, each member call\'s { number, direction, name, known_as, provider, result, seconds } in order (number null when withheld; known_as every name a carrier\'s log gives the same number on any date) -- or { source, kind: "fact", detail, summary }, a standing fact that is not an event of the day. Or pass `sources` and `rows` inline, both or neither: `sources` says what the gather step got from each of the assembly gate\'s seven sources, { source, status }, status being the fetch status filed for it (fetched, empty and skipped count as an outcome; anything else leaves the source short), and `rows` are the day\'s evidence rows, each naming its `source`, which must be listed in `sources`. A day saved from the date alone also keeps the read\'s SOURCES and FORMAT lines as `legend`. Returns { status: "saved", sha256, complete, short, rows, lines, chars } -- short lists the sources with no outcome, rows counts the rows saved, and lines and chars are the DAY header\'s counts of the day as time_review__read_day serves it with format "lines" (absent for rows passed inline) -- or { status: "judged", judged_at, judged_by } when the date is already judged, which writes nothing.' + ROUTE2,
       inputSchema: {
         type: "object",
         properties: {
@@ -15758,10 +15758,10 @@ function timeReviewToolDefinitions() {
     },
     {
       name: "time_review__read_day",
-      description: "Read one day: { date, clear, evidence, blocks }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null; `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Writes nothing and opens no image." + ROUTE2,
+      description: 'Read one day: { date, clear, evidence, blocks, readings }. `clear` is true when the date is judged and no block on it is flagged. `evidence` is the saved day_evidence record, or null. With `format: "lines"` (default "rows") `evidence` is { sources, lines } instead: the day as the consolidated-day read printed it, a `DAY <date> | lines N | chars M` header counting every line after it, the SOURCES and FORMAT lines, the FACT lines, the evidence lines, then a `SHOT <member id> <capture id>` line for each screen capture member whose reading is saved; a record saved without its legend is refused (save the day\'s evidence again); `blocks` are the staged block records in order, each with its flags and state; `readings` holds the saved reading of each screenshot the blocks cite, by capture id (null where none is saved). A block made by a split and waiting for its redraft has `redraft.status` pending. Writes nothing and opens no image.' + ROUTE2,
       inputSchema: {
         type: "object",
-        properties: { date: { type: "string" } },
+        properties: { date: { type: "string" }, format: { type: "string", enum: ["rows", "lines"] } },
         required: ["date"],
         additionalProperties: false
       },
@@ -17959,6 +17959,8 @@ function referenceSql(name, env) {
   if (!existsSync7(path)) throw new DataServerError(`${name} not found at ${path}: this install of the billing plugin is incomplete`, "skills_root_missing");
   return readFileSync5(path, "utf-8");
 }
+var SHOT_SOURCE = "syncopaid_captures";
+var isLegend = (line) => line.startsWith("SOURCES ") || line.startsWith("FORMAT ");
 function fullEnd(start2, end) {
   return /^\d{2}:\d{2}:\d{2}$/.test(end) ? start2.slice(0, 11) + end + start2.slice(19) : end;
 }
@@ -17978,7 +17980,7 @@ function rowsFromLines(lines, captures, entries = /* @__PURE__ */ new Map(), cal
   };
   const rows = [];
   for (const line of lines.slice(1)) {
-    if (line.startsWith("SOURCES ") || line.startsWith("FORMAT ")) continue;
+    if (isLegend(line)) continue;
     const fields = line.split("	");
     if (fields[0] === "FACT") {
       rows.push({ source: sourceOf(fields[1]), kind: "fact", detail: fields[2], summary: fields.slice(3).join("	") });
@@ -17998,7 +18000,7 @@ function rowsFromLines(lines, captures, entries = /* @__PURE__ */ new Map(), cal
       summary: fields.slice(6).join("	")
     };
     if (source === "telus_calls") row.calls = ids.map((id) => calls.get(id) ?? null);
-    if (source === "syncopaid_captures") row.capture_ids = ids.map((id) => captures.get(id) ?? null);
+    if (source === SHOT_SOURCE) row.capture_ids = ids.map((id) => captures.get(id) ?? null);
     if (source === ENTRY_SOURCE) {
       row.entries = ids.map((id) => {
         const entry = entries.get(id);
@@ -18030,7 +18032,33 @@ function readDayFromStore(date3, env) {
     if (kind === "entry" && value !== null) entries.set(key, normalizeEntry(`TimeCamp entry row ${key}`, JSON.parse(value)));
   }
   const sources = GATE_SOURCES.map((source) => ({ source, status: outcomes.get(source) ?? "missing" }));
-  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries, calls) };
+  return { gate: "passed", sources, rows: rowsFromLines(reply.lines, captures, entries, calls), legend: reply.lines.slice(1).filter(isLegend) };
+}
+function linesFromRows(date3, legend, rows, read2) {
+  const sources = legend.find((line) => line.startsWith("SOURCES ")) ?? "";
+  const aliases = new Map(sources.slice("SOURCES ".length).split(" ").map((pair) => pair.split("=").reverse()));
+  const alias = (source) => aliases.get(source) ?? source;
+  const body = [...legend];
+  const shots = [];
+  for (const row of rows) {
+    if (row.kind === "fact") {
+      body.push(["FACT", alias(row.source), row.detail, row.summary].join("	"));
+      continue;
+    }
+    const ids = row.ids;
+    const start2 = String(row.start);
+    const end = String(row.end);
+    const printedEnd = end.slice(0, 10) === start2.slice(0, 10) ? end.slice(11, 19) : end;
+    body.push([alias(row.source), `[${ids.join(",")}]`, row.count, start2, printedEnd, row.abuts, row.summary].join("	"));
+    if (row.source !== SHOT_SOURCE) continue;
+    ids.forEach((id, i) => {
+      const capture = row.capture_ids?.[i];
+      if (typeof capture === "string" && read2.has(capture)) shots.push(`SHOT ${id} ${capture}`);
+    });
+  }
+  body.push(...shots);
+  const chars = body.reduce((n, line) => n + [...line].length, 0);
+  return [`DAY ${date3} | lines ${body.length} | chars ${chars}`, ...body];
 }
 function callsFrom(extra) {
   const calls = /* @__PURE__ */ new Map();
@@ -18074,7 +18102,7 @@ var review_html_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta char
 var review_js_default = '// The time review page\'s script (build plan slices 7 to 9). It steps through the blocks of the\n// page\'s index, asks the listener for a day\'s cards the first time it shows that day, filters them,\n// swaps screenshots (asking for each file only when its slide shows), and posts the Approve, Correct,\n// Write off, Split, Merge and Undo clicks to the page\'s own listener, which saves them to the blocks.\n// It draws nothing from a model. nextId is pure, so a test can load this file and call it.\n\n/** The id of the item the step reaches from `currentId`, or null. `items` is in time order, each\n * { id, date, matter, flagged }. Only items that pass the filter count: a matter ("" is all) and,\n * when `flaggedOnly`, the flagged ones. `currentId` need not pass the filter. `step` is 1 or -1. */\nfunction nextId(items, currentId, matter, flaggedOnly, step) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].id === currentId) at = i;\n  }\n  var pass = function (item) {\n    return (matter === "" || item.matter === matter) && (!flaggedOnly || item.flagged);\n  };\n  if (step > 0) {\n    for (var j = at + 1; j < items.length; j += 1) if (pass(items[j])) return items[j].id;\n  } else {\n    for (var k = (at < 0 ? items.length : at) - 1; k >= 0; k -= 1) if (pass(items[k])) return items[k].id;\n  }\n  return null;\n}\n\n/** The id of the next item after `currentId` on the same day that is still live (not kept behind a\n * split or merge), or null. The server checks the two are next to each other and of one matter. */\nfunction nextLive(items, currentId) {\n  var at = -1;\n  for (var i = 0; i < items.length; i += 1) if (items[i].id === currentId) at = i;\n  if (at < 0) return null;\n  for (var j = at + 1; j < items.length; j += 1) {\n    if (items[j].date !== items[at].date) return null;\n    if (items[j].live) return items[j].id;\n  }\n  return null;\n}\n\n/** The first item on `date` that passes the matter filter, or null. */\nfunction firstOnDate(items, date, matter) {\n  for (var i = 0; i < items.length; i += 1) {\n    if (items[i].date === date && (matter === "" || items[i].matter === matter)) return items[i].id;\n  }\n  return null;\n}\n\nif (typeof document !== "undefined") {\n  (function () {\n    var items = JSON.parse(document.getElementById("review-index").textContent);\n    var byId = {};\n    items.forEach(function (item) {\n      byId[item.id] = item;\n    });\n    var cards = {};\n    var days = {};\n    var main = document.getElementById("cards");\n    var picker = document.getElementById("date-picker");\n    var filter = document.getElementById("matter-filter");\n    var note = document.getElementById("nav-note");\n    var clearBadge = document.getElementById("day-clear");\n    var clear = JSON.parse(document.getElementById("review-clear").textContent);\n    var base = location.pathname.replace(/\\/?$/, "/");\n    var current = null;\n    var asked = 0;\n\n    function find(card, cls) {\n      return card.querySelector("." + cls);\n    }\n\n    function showClear() {\n      var date = current === null ? picker.value : byId[current].date;\n      var isClear = clear[date] === true;\n      clearBadge.textContent = isClear ? "This day is clear" : "This day is not clear";\n      clearBadge.className = isClear ? "day-clear is-clear" : "day-clear";\n    }\n\n    /** Resolves once the cards of `date` are on the page, asking the listener the first time only. */\n    function loadDay(date) {\n      if (!days[date]) {\n        days[date] = fetch(base + "day/" + encodeURIComponent(date))\n          .then(function (res) {\n            if (!res.ok) throw new Error("day " + res.status);\n            return res.json();\n          })\n          .then(function (day) {\n            day.cards.forEach(function (c) {\n              var holder = document.createElement("template");\n              holder.innerHTML = c.html;\n              var card = holder.content.firstElementChild;\n              main.appendChild(card);\n              cards[c.id] = card;\n              wire(card, c.id);\n            });\n          })\n          .catch(function (err) {\n            delete days[date];\n            throw err;\n          });\n      }\n      return days[date];\n    }\n\n    function show(id) {\n      if (id === null) {\n        note.textContent = "No further block matches.";\n        return;\n      }\n      asked += 1;\n      var mine = asked;\n      var date = byId[id].date;\n      if (picker.value !== date) picker.value = date;\n      note.textContent = cards[id] ? "" : "Loading the day\u2026";\n      loadDay(date).then(\n        function () {\n          // A later step wins: a slow day does not jump the page back.\n          if (mine !== asked) return;\n          if (!cards[id]) {\n            note.textContent = "This block is no longer on the page. Reload the page.";\n            return;\n          }\n          note.textContent = "";\n          if (current !== null && cards[current]) cards[current].hidden = true;\n          current = id;\n          cards[id].hidden = false;\n          slide(cards[id], 0);\n          showClear();\n          window.scrollTo(0, 0);\n        },\n        function () {\n          if (mine === asked) note.textContent = "The day could not be loaded. Is the session still open?";\n        }\n      );\n    }\n\n    /** Posts one click. On success the page is reloaded at the same block, so it shows what was saved. */\n    function post(card, body, then) {\n      var message = find(card, "act-note");\n      message.textContent = "";\n      fetch(base + "click", { method: "POST", body: JSON.stringify(body) })\n        .then(function (res) {\n          return res.json().then(function (json) {\n            return { ok: res.ok, json: json };\n          });\n        })\n        .then(function (result) {\n          if (!result.ok) {\n            message.textContent = result.json.error || "The click was not saved.";\n            return;\n          }\n          then(result.json);\n        })\n        .catch(function () {\n          message.textContent = "The click could not be sent. Is the session still open?";\n        });\n    }\n\n    function reloadAt(id) {\n      location.hash = id;\n      location.reload();\n    }\n\n    /** Refreshes what the session writes after a click (the TimeCamp line) and each day\'s clear mark. */\n    function refresh() {\n      if (document.hidden) return;\n      fetch(base + "state")\n        .then(function (res) {\n          return res.ok ? res.json() : null;\n        })\n        .then(function (state) {\n          if (!state) return;\n          Object.keys(state.blocks).forEach(function (id) {\n            var card = cards[id];\n            if (!card) return;\n            var line = find(card, "tc-text");\n            line.textContent = state.blocks[id].timecamp_text;\n            line.className = "tc-text " + state.blocks[id].timecamp_class;\n          });\n          clear = state.clear;\n          showClear();\n        })\n        .catch(function () {});\n    }\n\n    /** Shows the slide `delta` from the one shown, and only then asks for its screenshot. */\n    function slide(card, delta) {\n      var shots = card.querySelectorAll(".shot");\n      if (shots.length === 0) return;\n      var at = 0;\n      for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) at = i;\n      var to = Math.max(0, Math.min(shots.length - 1, at + delta));\n      for (var j = 0; j < shots.length; j += 1) shots[j].hidden = j !== to;\n      var img = shots[to].querySelector("img[data-src]");\n      if (img && !img.getAttribute("src")) img.src = img.getAttribute("data-src");\n      var counter = card.querySelector(".shot-count");\n      if (counter) counter.textContent = to + 1 + " of " + shots.length;\n    }\n\n    function matter() {\n      return filter.value;\n    }\n\n    document.getElementById("prev").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, -1));\n    });\n    document.getElementById("next").addEventListener("click", function () {\n      show(nextId(items, current, matter(), false, 1));\n    });\n    document.getElementById("next-flagged").addEventListener("click", function () {\n      show(nextId(items, current, matter(), true, 1));\n    });\n    picker.addEventListener("change", function () {\n      show(firstOnDate(items, picker.value, matter()));\n    });\n    filter.addEventListener("change", function () {\n      var onFilter = current !== null && (matter() === "" || byId[current].matter === matter());\n      if (!onFilter) show(firstOnDate(items, picker.value, matter()) || nextId(items, null, matter(), false, 1));\n    });\n    document.addEventListener("keydown", function (event) {\n      var tag = event.target.tagName;\n      if (current === null || tag === "SELECT" || tag === "INPUT" || tag === "TEXTAREA") return;\n      if (event.key === "ArrowLeft") slide(cards[current], -1);\n      if (event.key === "ArrowRight") slide(cards[current], 1);\n    });\n\n    /** Connects one card\'s buttons, when its day arrives. */\n    function wire(card, id) {\n      var correct = find(card, "edit-correct");\n      var writeoff = find(card, "edit-writeoff");\n      var prevShot = find(card, "shot-prev");\n      var nextShot = find(card, "shot-next");\n      if (prevShot) {\n        prevShot.addEventListener("click", function () {\n          slide(card, -1);\n        });\n      }\n      if (nextShot) {\n        nextShot.addEventListener("click", function () {\n          slide(card, 1);\n        });\n      }\n      find(card, "act-approve").addEventListener("click", function () {\n        post(card, { act: "approve", block: id }, function () {\n          reloadAt(id);\n        });\n      });\n      find(card, "act-correct-open").addEventListener("click", function () {\n        writeoff.hidden = true;\n        correct.hidden = !correct.hidden;\n      });\n      find(card, "act-writeoff-open").addEventListener("click", function () {\n        correct.hidden = true;\n        writeoff.hidden = !writeoff.hidden;\n      });\n      find(card, "correct-cancel").addEventListener("click", function () {\n        correct.hidden = true;\n      });\n      find(card, "writeoff-cancel").addEventListener("click", function () {\n        writeoff.hidden = true;\n      });\n      find(card, "correct-save").addEventListener("click", function () {\n        post(\n          card,\n          {\n            act: "correct",\n            block: id,\n            matter: find(card, "f-matter").value,\n            description: find(card, "f-description").value,\n            start: find(card, "f-start").value,\n            end: find(card, "f-end").value,\n          },\n          function () {\n            reloadAt(id);\n          }\n        );\n      });\n      find(card, "writeoff-save").addEventListener("click", function () {\n        post(card, { act: "write_off", block: id, reason: find(card, "f-reason").value }, function () {\n          reloadAt(id);\n        });\n      });\n      // Split, merge and undo change the blocks themselves; the page then opens the block they made or restored.\n      var splitButton = find(card, "act-split");\n      if (splitButton) {\n        splitButton.addEventListener("click", function () {\n          var shots = card.querySelectorAll(".shot");\n          var capture = null;\n          for (var i = 0; i < shots.length; i += 1) if (!shots[i].hidden) capture = shots[i].getAttribute("data-capture");\n          if (capture === null) return;\n          post(card, { act: "split", block: id, capture: capture }, function (json) {\n            reloadAt(json.block || id);\n          });\n        });\n      }\n      find(card, "act-merge").addEventListener("click", function () {\n        var next = nextLive(items, id);\n        if (next === null) {\n          find(card, "act-note").textContent = "There is no block after this one to merge with.";\n          return;\n        }\n        post(card, { act: "merge", blocks: [id, next] }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n      find(card, "act-undo").addEventListener("click", function () {\n        post(card, { act: "undo", block: id }, function (json) {\n          reloadAt(json.block || id);\n        });\n      });\n    }\n\n    var wanted = decodeURIComponent(location.hash.replace(/^#/, ""));\n    if (items.length > 0) show(byId[wanted] ? wanted : items[0].id);\n    setInterval(refresh, 3000);\n  })();\n}';
 
 // src/time-review/page.ts
-var SHOT_SOURCE = "syncopaid_captures";
+var SHOT_SOURCE2 = "syncopaid_captures";
 var READING_PREFIX = "capture_reading:";
 var MAX_FIELDS = 8;
 var MAX_VALUE = 200;
@@ -18137,7 +18165,7 @@ function startValue(text3) {
 }
 var escapeHtml = (text3) => text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 function captureId(day2, ref) {
-  const row = rowFor(day2, SHOT_SOURCE, ref);
+  const row = rowFor(day2, SHOT_SOURCE2, ref);
   if (row && typeof row.capture_id === "string" && row.capture_id !== "") return row.capture_id;
   if (row && Array.isArray(row.capture_ids) && !listHas(row.capture_ids, ref)) {
     const at = Array.isArray(row.ids) ? row.ids.findIndex((id2) => String(id2) === ref) : -1;
@@ -18147,7 +18175,7 @@ function captureId(day2, ref) {
   return ref;
 }
 function shownCaptureIds(block, day2) {
-  return block.evidence.filter((ref) => ref.source === SHOT_SOURCE).map((ref) => captureId(day2, ref.ref));
+  return block.evidence.filter((ref) => ref.source === SHOT_SOURCE2).map((ref) => captureId(day2, ref.ref));
 }
 function shortText(value) {
   const text3 = typeof value === "string" ? value : JSON.stringify(value);
@@ -18235,7 +18263,7 @@ function cardHtml(block, parts) {
   });
   const rows = [];
   for (const ref of block.evidence) {
-    if (ref.source === SHOT_SOURCE) continue;
+    if (ref.source === SHOT_SOURCE2) continue;
     const row = rowFor(day2, ref.source, ref.ref);
     rows.push(
       `<h3 class="src">${escapeHtml(label(ref.source))}: ${escapeHtml(ref.ref)}</h3>` + (!row ? `<p class="none">This row is not in the day's saved evidence.</p>` : ref.source === CALL_SOURCE && row.kind === "line" ? callRowHtml(row, parts.liveCalls) : `<table class="rows">${fieldRows(row)}</table>`)
@@ -18319,21 +18347,29 @@ function timeReviewSaveEvidence(dateIn, sourcesIn, rowsIn, seams = {}) {
   }
   let sources;
   let rows;
+  let legend;
   if (sourcesIn === void 0) {
     const judgedFirst = reviewDateJudgment(date3, seams);
     if (judgedFirst) return { status: "judged", date: date3, ...judgedFirst };
     const read2 = readDayFromStore(date3, envOf(seams));
     if (read2.gate === "violation") return { status: "gate_violation", date: date3, missing: read2.missing };
-    ({ sources, rows } = read2);
+    ({ sources, rows, legend } = read2);
   } else {
     ({ sources, rows } = checkInline(tool, sourcesIn, rowsIn));
   }
   const judged = reviewDateJudgment(date3, seams);
   if (judged) return { status: "judged", date: date3, ...judged };
-  const record2 = { kind: "day_evidence", date: date3, saved_at: nowOf(seams).toISOString(), sources, rows };
+  const record2 = { kind: "day_evidence", date: date3, saved_at: nowOf(seams).toISOString(), sources, rows, ...legend && { legend } };
   const sha256 = putRecord(tool, dayEvidenceKey(date3), record2, seams);
   const short = sourcesShort(record2);
-  return { status: "saved", date: date3, sha256, complete: short.length === 0, short, rows: rows.length };
+  const saved = { status: "saved", date: date3, sha256, complete: short.length === 0, short, rows: rows.length };
+  if (!legend) return saved;
+  const header = /\| lines (\d+) \| chars (\d+)$/.exec(dayLines(record2, legend, seams)[0]);
+  return { ...saved, lines: Number(header[1]), chars: Number(header[2]) };
+}
+function dayLines(record2, legend, seams) {
+  const read2 = new Set(timePipelineList(NAMESPACE, READING_PREFIX, envOf(seams)).items.map((item) => item.key.slice(READING_PREFIX.length)));
+  return linesFromRows(record2.date, legend, record2.rows, read2);
 }
 function checkInline(tool, sourcesIn, rowsIn) {
   if (!Array.isArray(sourcesIn)) throw new ValidationError(`${tool}: sources must be a list of {source, status}`);
@@ -18435,8 +18471,10 @@ function timeReviewStageDay(dateIn, token, blocksIn, seams = {}) {
   }
   throw new DataServerError(`${tool}: ${date3} changed ${STAGE_ATTEMPTS} times while this call was staging; nothing was written. Try again`, "contended");
 }
-function timeReviewReadDay(dateIn, seams = {}) {
-  const date3 = checkDate3("time_review__read_day", dateIn);
+function timeReviewReadDay(dateIn, seams = {}, formatIn = "rows") {
+  const tool = "time_review__read_day";
+  const date3 = checkDate3(tool, dateIn);
+  if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date3}:`, env);
   const blocks = items.map((item) => JSON.parse(item.value));
@@ -18449,7 +18487,12 @@ function timeReviewReadDay(dateIn, seams = {}) {
       readings[id] = value === null ? null : JSON.parse(value);
     }
   }
-  return { date: date3, clear: dayIsClear(date3, blocks, seams), evidence, blocks, readings };
+  const clear = dayIsClear(date3, blocks, seams);
+  if (formatIn === "rows" || evidence === null) return { date: date3, clear, evidence, blocks, readings };
+  if (!evidence.legend) {
+    throw new ValidationError(`${tool}: the evidence saved for ${date3} has no legend, so it cannot be read as lines; save the day's evidence again with time_review__save_evidence`);
+  }
+  return { date: date3, clear, evidence: { sources: evidence.sources, lines: dayLines(evidence, evidence.legend, seams) }, blocks, readings };
 }
 function timeReviewRecordTimecamp(blockIn, statusIn, messageIn, seams = {}, entryIn) {
   const tool = "time_review__record_timecamp";
@@ -18842,7 +18885,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "458954c7c0b4";
+var BUILD_STAMP = false ? null : "8f8eca7c553b";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync7, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19481,7 +19524,7 @@ var tools = [
     "time_review__stage_day",
     (args) => timeReviewStageDay(args.date, args.token, args.blocks)
   ),
-  defineTool("time_review__read_day", (args) => timeReviewReadDay(args.date)),
+  defineTool("time_review__read_day", (args) => timeReviewReadDay(args.date, {}, args.format)),
   defineTool("time_review__serve_page", (args) => serveReviewPage(args.screens_dir, void 0, args.write_back)),
   defineTool("time_review__wait_click", () => waitClick()),
   defineTool(

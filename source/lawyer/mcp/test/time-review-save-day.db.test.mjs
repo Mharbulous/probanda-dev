@@ -2,20 +2,21 @@
 // docs/Plans/2026-11-11_bill-multi-device.md): a real day is about 1,900 consolidated lines, too many
 // to pass inline. Every fixture is synthetic: no real matter, client or date of work.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-const { timecampingDataBulkUpsert } = await import("../build/timecamping/backend.js");
+const { timecampingDataBulkUpsert, timecampingDataExecute, timecampingDataQuery } = await import("../build/timecamping/backend.js");
 const { timecampingDataMigrate } = await import("../build/timecamping/migrate.js");
 const { timeReviewSaveEvidence, timeReviewReadDay, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { timeReviewCompareDay } = await import("../build/time-review/fingerprint.js");
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
-const { timePipelineGet } = await import("../build/time-pipeline/backend.js");
+const { timePipelineGet, timePipelineSet } = await import("../build/time-pipeline/backend.js");
 const { captureId } = await import("../build/time-review/page.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { buildTimekeepingToolDefinitions } = await import("../build/schema-gen.js");
+const { volumeDaySql } = await import("./helpers/volume-day.mjs");
 
 const DAY = "2030-03-04";
 const FETCHED = "2030-03-05T01:00:00Z";
@@ -205,4 +206,74 @@ test("a line saved before entries were kept is a clear error naming the date, ne
   assert.equal(timeReviewSaveEvidence(DAY, GATE_SOURCES.map((source) => ({ source, status: "fetched" })), [old], f.seams).status, "saved");
   const claim = reviewDateClaim(DAY, "test:old-line", f.seams);
   assert.throws(() => reviewDateJudge(DAY, claim.token, f.seams), (e) => e.message.includes(DAY) && /save the day's evidence again/.test(e.message));
+});
+
+// format: "lines" -- the day as splice.sql prints it, rebuilt from the saved rows, so a day reviewer
+// reads the compact form /timecamping Step 4's 400,000-character rule was written for.
+
+const SPLICE = readFileSync(new URL("../../../skills/timecamping-data/references/splice.sql", import.meta.url), "utf-8");
+
+/** The DAY header's counts, checked against the lines after it: SQLite LENGTH counts code points. */
+function checkHeader(lines) {
+  const header = /^DAY \S+ \| lines (\d+) \| chars (\d+)$/.exec(lines[0]);
+  assert.ok(header, lines[0]);
+  const body = lines.slice(1);
+  assert.equal(Number(header[1]), body.length, "header line count");
+  assert.equal(Number(header[2]), body.reduce((n, l) => n + [...l].length, 0), "header char count");
+  return { lines: body.length, chars: Number(header[2]) };
+}
+
+test("the volume day read as lines is every line splice.sql printed, in order, byte for byte", async (t) => {
+  const f = await fixture(t);
+  const day = "2026-09-10";
+  await timecampingDataExecute(volumeDaySql(day), f.env);
+  const printed = timecampingDataQuery(SPLICE, [day], f.env).rows.map((r) => r.line);
+
+  const saved = timeReviewSaveEvidence(day, undefined, undefined, f.seams);
+  assert.equal(saved.status, "saved");
+  const { evidence } = timeReviewReadDay(day, f.seams, "lines");
+  assert.deepEqual(Object.keys(evidence).sort(), ["lines", "sources"]);
+  assert.deepEqual(evidence.sources, timeReviewReadDay(day, f.seams).evidence.sources);
+  assert.deepEqual(evidence.lines.slice(1).filter((l) => !l.startsWith("SHOT ")), printed.slice(1));
+  assert.ok(printed.some((l) => /\t\d{4}-\d{2}-\d{2}T\S+\t\d{4}-\d{2}-\d{2}T/.test(l)), "an end on another UTC date stays a full timestamp");
+  assert.ok(printed.some((l) => l.startsWith("FACT\t")), "the day has a FACT line");
+  // No capture has a reading, so no SHOT line: the header is splice.sql's own.
+  assert.equal(evidence.lines[0], printed[0]);
+  const counts = checkHeader(evidence.lines);
+  assert.deepEqual([saved.lines, saved.chars], [counts.lines, counts.chars]);
+});
+
+test("a SHOT line names each capture with a saved reading, and no other", async (t) => {
+  const f = await fixture(t);
+  await load(f, [...captures(3), ...GATE_SOURCES.map((s) => fetchLog(s, s === "syncopaid_captures" ? "fetched" : "empty"))]);
+  timePipelineSet("item", "capture_reading:cap-1", JSON.stringify({ kind: "capture_reading", capture_id: "cap-1" }), { expect_absent: true }, f.env);
+  assert.equal(timeReviewSaveEvidence(DAY, undefined, undefined, f.seams).status, "saved");
+  const rows = timeReviewReadDay(DAY, f.seams).evidence.rows;
+  const member = rows.find((r) => r.capture_ids?.[0] === "cap-1").ids[0];
+
+  const { lines } = timeReviewReadDay(DAY, f.seams, "lines").evidence;
+  assert.deepEqual(lines.filter((l) => l.startsWith("SHOT ")), [`SHOT ${member} cap-1`]);
+  assert.equal(lines.at(-1), `SHOT ${member} cap-1`, "SHOT lines come last");
+  checkHeader(lines);
+  assert.equal(captureId(timeReviewReadDay(DAY, f.seams).evidence, member), "cap-1");
+});
+
+test("format lines refuses a record saved without its legend", async (t) => {
+  const f = await fixture(t);
+  const row = { source: "syncopaid_captures", kind: "line", ids: ["1"], count: 1, start: `${DAY}T15:00:00Z`, end: `${DAY}T15:00:00Z`, abuts: "--", summary: "WINWORD: x" };
+  const saved = timeReviewSaveEvidence(DAY, GATE_SOURCES.map((source) => ({ source, status: "fetched" })), [row], f.seams);
+  assert.equal(saved.status, "saved");
+  assert.equal("lines" in saved, false, "no legend, no size");
+  assert.throws(() => timeReviewReadDay(DAY, f.seams, "lines"), /save the day's evidence again/);
+});
+
+test("the default format is the saved record, unchanged", async (t) => {
+  const f = await fixture(t);
+  await load(f, [...captures(2), ...GATE_SOURCES.map((s) => fetchLog(s, "fetched"))]);
+  timeReviewSaveEvidence(DAY, undefined, undefined, f.seams);
+  const record = JSON.parse(timePipelineGet("item", `day_evidence:${DAY}`, f.env).value);
+  assert.deepEqual(timeReviewReadDay(DAY, f.seams).evidence, record);
+  assert.deepEqual(timeReviewReadDay(DAY, f.seams, "rows").evidence, record);
+  assert.equal(record.legend.length, 2);
+  assert.throws(() => timeReviewReadDay(DAY, f.seams, "json"), /format/);
 });

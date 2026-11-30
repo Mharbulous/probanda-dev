@@ -38,7 +38,7 @@ export interface ReviewShell {
 export type Readings = Record<string, CaptureReading>;
 
 const SHOT_SOURCE = "syncopaid_captures";
-const READING_PREFIX = "capture_reading:";
+export const READING_PREFIX = "capture_reading:";
 const MAX_FIELDS = 8;
 const MAX_VALUE = 200;
 
