@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const { reviewDateClaim } = await import("../build/time-pipeline/review-date.js");
-const { timePipelineSet } = await import("../build/time-pipeline/backend.js");
+const { timePipelineSet, timePipelineWriteIf } = await import("../build/time-pipeline/backend.js");
 const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { loadShell, shownCaptureIds } = await import("../build/time-review/page.js");
@@ -428,4 +428,15 @@ test("the script asks for a screenshot only when its slide shows", () => {
 
 test("a hidden tab does not poll", () => {
   assert.match(REVIEW_JS, /function refresh\(\) \{\s*if \(document\.hidden\) return;/);
+});
+
+test("a matter saved once with its client number and once without is one option in the Matter filter", async (t) => {
+  const f = await device(t);
+  stageDay(f, DAY1, rows1, [block({ matter: "L0001" })]);
+  const stored = (await loadShell({ env: f.env })).blocks[0];
+  const old = { ...stored, id: `${DAY2}:001`, date: DAY2, matter: "9999.L0001" };
+  timePipelineWriteIf("item", `block:${DAY2}:001`, JSON.stringify(old), { expect_absent: true }, f.env);
+  const page = await wholePage(f.seams);
+  const filter = /<select id="matter-filter"[^>]*>([\s\S]*?)<\/select>/.exec(page)[1];
+  assert.deepEqual([...filter.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), ["", "L0001"]);
 });

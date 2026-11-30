@@ -13,6 +13,7 @@ const { timeReviewSaveEvidence, timeReviewStageDay, timeReviewReadDay } = await 
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
 const { BILL_BASIS, MATTER_BASIS } = await import("../build/time-review/flags.js");
 const { callTimekeepingTool } = await import("../build/timekeeping-dispatch.js");
+const { timePipelineGet } = await import("../build/time-pipeline/backend.js");
 
 const DAY = "2030-01-02";
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -333,4 +334,16 @@ test("two bills sharing dates: each date is claimed and staged once, and no bloc
     const stored = timeReviewReadDay(date, f.seams).blocks;
     assert.deepEqual(stored.map((b) => b.id), [`${date}:001`, `${date}:002`]);
   });
+});
+
+test("a matter staged with its client number, a bare dot or spaces is stored as the matter number alone", (t) => {
+  const f = ready(t);
+  const matters = ["9999.L0001", ".L0001", " L0001 ", "9999. L0001", "L0001"];
+  const blocks = matters.map((matter, i) => block({ matter, start: `0${i + 1}:00`, end: `0${i + 1}:30` }));
+  timeReviewStageDay(DAY, f.token, blocks, f.seams);
+  for (const n of ["001", "002", "003", "004", "005"]) {
+    assert.equal(JSON.parse(timePipelineGet("item", `block:${DAY}:${n}`, f.env).value).matter, "L0001");
+  }
+  assert.deepEqual(timeReviewReadDay(DAY, f.seams).blocks.map((b) => b.matter), ["L0001", "L0001", "L0001", "L0001", "L0001"]);
+  assert.throws(() => timeReviewStageDay(DAY, f.token, [block({ matter: "9999." })], f.seams), /names no matter number/);
 });

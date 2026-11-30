@@ -23,8 +23,10 @@ import {
   NAMESPACE,
   blockId,
   blockKey,
+  blockMatter,
   envOf,
   nowOf,
+  parseBlock,
   readDayEvidence,
 } from "./records.js";
 
@@ -73,7 +75,7 @@ function commit<T>(tool: string, date: string, seams: ReviewDateSeams, plan: (bl
   const env = envOf(seams);
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const items = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env).items;
-    const blocks = items.map((item) => JSON.parse(item.value) as BlockRecord);
+    const blocks = items.map((item) => parseBlock(item.value));
     const { save, remove, result } = plan(blocks);
     const known = new Set(blocks.map((b) => b.id));
     const checks: KvCheck[] = [
@@ -261,7 +263,7 @@ export function redraftBlock(idIn: unknown, matterIn: unknown, descriptionIn: un
     if (value.length > max) throw new ValidationError(`${tool}: ${label} is longer than ${max} characters`);
     return value.trim();
   };
-  const matter = text("matter", matterIn, MAX_SHORT);
+  const matter = blockMatter(tool, text("matter", matterIn, MAX_SHORT));
   const description = text("description", descriptionIn, MAX_TEXT);
   const at = nowOf(seams).toISOString();
   return commit(tool, id.slice(0, 10), seams, (blocks) => {

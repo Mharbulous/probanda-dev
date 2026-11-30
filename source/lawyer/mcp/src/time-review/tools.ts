@@ -25,9 +25,11 @@ import {
   type SourceStatus,
   blockId,
   blockKey,
+  blockMatter,
   dayEvidenceKey,
   envOf,
   nowOf,
+  parseBlock,
   NAMESPACE as ITEM,
   putRecord,
   readDayEvidence,
@@ -175,7 +177,7 @@ export function checkBlock(tool: string, index: number, raw: unknown): NewBlock 
   return {
     start: nonEmpty(label, "start", raw.start),
     end: nonEmpty(label, "end", raw.end),
-    matter: nonEmpty(label, "matter", raw.matter),
+    matter: blockMatter(label, nonEmpty(label, "matter", raw.matter)),
     description: nonEmpty(label, "description", raw.description),
     matter_basis,
     bill_basis,
@@ -266,7 +268,7 @@ export function timeReviewReadDay(
   if (formatIn !== "rows" && formatIn !== "lines") throw new ValidationError(`${tool}: format must be "rows" or "lines"`);
   const env = envOf(seams);
   const { items } = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env);
-  const blocks = items.map((item) => JSON.parse(item.value) as BlockRecord);
+  const blocks = items.map((item) => parseBlock(item.value));
   const evidence = readDayEvidence(date, seams);
   const readings: Record<string, unknown> = {};
   for (const block of blocks) {

@@ -13,6 +13,7 @@ import test from "node:test";
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
 const { timeReviewReadDay, timeReviewRecordTimecamp, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
+const { timePipelineGet } = await import("../build/time-pipeline/backend.js");
 const { loadShell } = await import("../build/time-review/page.js");
 const { wholePage } = await import("./helpers/time-review-page.mjs");
 const { closeReviewPages, serveReviewPage, waitClick } = await import("../build/time-review/server.js");
@@ -236,4 +237,13 @@ test("the page carries the three buttons on every card and no form that could su
   assert.equal((page.match(/class="act-correct-open"/g) ?? []).length, 4);
   assert.equal((page.match(/class="act-writeoff-open"/g) ?? []).length, 4);
   assert.ok(!/<form/i.test(page));
+});
+
+test("Correct with the client number in front stores the matter number alone", async (t) => {
+  const f = await device(t);
+  stage(f);
+  const post = await poster(f);
+  const res = await post({ act: "correct", block: `${DAY}:002`, matter: "9999.L0001", description: "Synthetic work", start: "02:00", end: "02:30" });
+  assert.equal(res.status, 200);
+  assert.equal(JSON.parse(timePipelineGet("item", `block:${DAY}:002`, f.env).value).matter, "L0001");
 });
