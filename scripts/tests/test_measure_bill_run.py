@@ -119,6 +119,28 @@ class MeasureTest(unittest.TestCase):
         self.assertIn("messages typed by the practitioner: 3", lines)
         self.assertIn("minutes, first message to last: 95.0", lines)
 
+    def test_cost_causes_per_context(self):
+        wait = "mcp__plugin_billing_timekeeping__time_review__wait_click"
+        main = [
+            assistant("w1", "model-a", usage(1, 99, 0, 1), "2026-01-01T10:00:00Z", call("c1", wait)),
+            user("2026-01-01T10:00:01Z", [{"type": "tool_result", "tool_use_id": "c1",
+                                           "content": '{"status":"pending"}'}]),
+            assistant("w2", "model-a", usage(1, 0, 299, 1), "2026-01-01T10:00:02Z", call("c2", wait)),
+            user("2026-01-01T10:00:03Z", [{"type": "tool_result", "tool_use_id": "c2",
+                                           "content": [{"type": "text", "text": "clicked " + SECRET}]}]),
+            assistant("w3", "model-a", usage(1, 0, 499, 1), "2026-01-01T10:00:04Z", call("c3", "Read")),
+            user("2026-01-01T10:00:05Z", [{"type": "tool_result", "tool_use_id": "c3", "content": "x" * 500}]),
+        ]
+        code, out, _ = self.run_script(self.put("main.jsonl", main), self.put("agent-one.jsonl", SUB_ONE))
+        self.assertEqual(code, 0)
+        lines = out.splitlines()
+        self.assertIn("  context: 3 calls, mean 300, largest 500 tokens; wait_click pending 1", lines)
+        self.assertIn(f"  largest tool results (chars): Read 500, {wait} 28, {wait} 20", lines)
+        # The subagent's Read call has no result in its file.
+        self.assertIn("  context: 1 calls, mean 51, largest 51 tokens; wait_click pending 0", lines)
+        self.assertIn("  largest tool results (chars): none", lines)
+        self.assertNotIn(SECRET, out)
+
     def test_prints_no_path_name_or_text(self):
         _, out, _ = self.full_run()
         for leak in (self.root, "main-session", "agent-one", "agent-two", ".jsonl", SECRET, "2026"):

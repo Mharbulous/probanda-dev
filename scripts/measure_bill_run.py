@@ -8,10 +8,16 @@ Give the run's main transcript and, by shell glob, its subagents/*.jsonl files. 
 whose user or assistant rows say isSidechain is a subagent, any other is the main
 session, and exactly one main session is required.
 
-It prints numbers and model names only: tokens per session and per model, the subagent
-count, the questions asked of the practitioner, and the minutes from the first message
-to the last. It never prints a path, a file name or any text from a transcript, and it
-reads no .meta.json file. A maintainer script: no plugin ships it.
+It prints numbers, model names and tool names only: tokens per session and per model, the
+subagent count, the questions asked of the practitioner, and the minutes from the first
+message to the last. It never prints a path, a file name or any text from a transcript, and
+it reads no .meta.json file. A maintainer script: no plugin ships it.
+
+Cost causes, per session: its calls with their mean and largest context (fresh input plus
+cache writes plus cache reads), the time_review__wait_click results that say "pending", and
+its 15 largest tool results by character count, each named by the tool whose call it
+answers (linked by tool_use_id). Each call re-reads the whole context, so a large result
+early in a long session is paid for on every later call.
 
 Tokens: an assistant message is written once per content block, with the same usage
 each time, so each message id counts once. "In" is fresh input plus cache writes plus
@@ -74,13 +80,19 @@ def read_session(path):
         "typed": 0,
         "origin_recorded": any("origin" in r for r in rows),
         "times": [],
+        "contexts": [],
+        "wait_click_pending": 0,
+        "results": [],
     }
-    seen_messages, seen_calls = set(), set()
+    seen_messages, seen_calls, call_names, results = set(), set(), {}, {}
     for row in rows:
         if row.get("timestamp"):
             session["times"].append(datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")))
         if row["type"] == "user":
             session["typed"] += is_typed(row)
+            for block in blocks(row):
+                if block.get("type") == "tool_result":
+                    results.setdefault(block.get("tool_use_id"), result_text(block.get("content")))
             continue
         message = row.get("message") or {}
         usage, message_id = message.get("usage"), message.get("id")
@@ -90,15 +102,32 @@ def read_session(path):
             totals = session["models"].setdefault(message.get("model") or "unknown", new_tokens())
             for field in TOKEN_FIELDS:
                 totals[field] += usage.get(field) or 0
+            session["contexts"].append(sum(usage.get(f) or 0 for f in TOKEN_FIELDS[:3]))
         for block in blocks(row):
             if block.get("type") != "tool_use" or block.get("id") in seen_calls:
                 continue
             seen_calls.add(block.get("id"))
             name, args = block.get("name") or "", block.get("input") or {}
+            call_names[block.get("id")] = name
             session["ask_user_question"] += name == "AskUserQuestion"
             session["wrap_up_ask"] += name.endswith("wrap_up") and bool(str(args.get("ask") or "").strip())
             session["agent_calls"] += name == "Agent"
+    for call_id, content in results.items():
+        name = call_names.get(call_id, "unknown")
+        session["results"].append((len(content), name))
+        session["wait_click_pending"] += name.endswith("time_review__wait_click") and "pending" in content
+    session["results"].sort(key=lambda r: (-r[0], r[1]))
     return session
+
+
+def result_text(content):
+    """A tool result's text: a string, or its text blocks joined; any other block as its JSON."""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    return "".join(b.get("text") or "" if isinstance(b, dict) and b.get("type") == "text" else json.dumps(b)
+                    for b in content)
 
 
 def sum_tokens(parts):
@@ -135,6 +164,12 @@ def main(argv=None):
         print(f"{label}: {session['messages']} messages, {tokens_line(sum_tokens(session['models'].values()))}")
         for model, tokens in sorted(session["models"].items()):
             print(f"  {model}: {tokens_line(tokens)}")
+        contexts = session["contexts"]
+        mean = sum(contexts) // len(contexts) if contexts else 0
+        print(f"  context: {len(contexts)} calls, mean {mean}, largest {max(contexts, default=0)} tokens; "
+              f"wait_click pending {session['wait_click_pending']}")
+        top = ", ".join(f"{name} {size}" for size, name in session["results"][:15])
+        print(f"  largest tool results (chars): {top or 'none'}")
     all_models = {}
     for _, session in labelled:
         for model, tokens in session["models"].items():
