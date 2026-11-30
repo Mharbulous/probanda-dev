@@ -87,6 +87,14 @@ class ParallelMode(unittest.TestCase):
     def test_a_day_over_the_limit_is_reported_and_not_dispatched(self):
         self.assertRegex(self.section, r"saved `chars` is over 400,000.*do not dispatch it")
 
+    def test_dispatch_starts_sessions_with_agent_fallback(self):
+        step4 = self.section[self.section.index("4. **Dispatch.**"):self.section.index("5. **Renew**")]
+        for needle in ("start_session", "claude-opus-5-5", "medium effort", "agents/day-reviewer.md",
+                       "`billing:day-reviewer` agent in the background",
+                       "the date", "the token", "reference/inference.md", "reference/presumptions.md",
+                       "the readings file", "standing presumptions approved"):
+            self.assertIn(needle, step4)
+
     def test_no_question_reaches_the_practitioner(self):
         self.assertIn("puts no question to the practitioner", self.section)
 

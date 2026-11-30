@@ -327,7 +327,7 @@ flowchart TD
     DB[("Saved evidence for the day")]
     PICK["Pick screenshots per stretch:<br/>first, middle, last & title changes;<br/>reuse any saved capture reading"]
     SR[["screenshot-reader agent · Haiku 5.5<br/>reads uncached captures, up to 5 at once.<br/>Each reading is saved"]]
-    DR[["day-reviewer agent · Opus 5.5<br/>turns one day into blocks of time.<br/>Asks nobody anything; opens an image<br/>only if a reading leaves a doubt"]]
+    DR[["day-reviewer · Opus 5.5, a session you can open<br/>(a background agent where no session can start)<br/>turns one day into blocks of time.<br/>Asks nobody anything; opens an image<br/>only if a reading leaves a doubt"]]
     RCHK(["👤 Optional: ask for a re-check<br/>of a judged date or bill"])
     CMP["Compare mode: fresh day-reviewer<br/>judges from evidence alone and flags<br/>differences; nothing stored is overwritten"]
     BL[("Staged blocks: matter, description,<br/>times, evidence, and code-set flags<br/>for every stated doubt")]
