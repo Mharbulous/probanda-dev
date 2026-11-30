@@ -61,6 +61,14 @@ class CaptureReadingWiring(unittest.TestCase):
         for field in ("ON SCREEN:", "IDENTIFIERS:", "UNCHANGED:", "UNREADABLE:"):
             self.assertIn(field, reader)
 
+    def test_the_classifier_keeps_its_model_tools_and_report(self):
+        classifier = (SKILLS.parent / "billing" / "agents" / "activity-classifier.md").read_text(encoding="utf-8")
+        head = classifier.split("---")[1]
+        self.assertIn("model: claude-sonnet-5-5", head)
+        self.assertRegex(head, r"tools:\n  - Read\n$", "the classifier must hold Read only")
+        for field in ("CAPTURE <capture id>", "CLASS: client | coding | billing | other", "BASIS:", "SURE: yes | no"):
+            self.assertIn(field, classifier)
+
 
 if __name__ == "__main__":
     unittest.main()

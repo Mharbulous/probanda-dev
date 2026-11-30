@@ -210,7 +210,8 @@
       ],
       "agents": [
         "screenshot-reader",
-        "day-reviewer"
+        "day-reviewer",
+        "activity-classifier"
       ],
       "hooks": {
         "ceremony-gate": "source/billing/hooks/ceremony-gate.py",

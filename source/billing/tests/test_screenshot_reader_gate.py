@@ -13,6 +13,7 @@ from hook_runner import run_hook  # noqa: E402
 HOOK = Path(__file__).resolve().parent.parent / "hooks" / "screenshot-reader-gate.py"
 PLUGIN_JSON = Path(__file__).resolve().parents[1] / "plugin.json"
 READER = "billing:screenshot-reader"
+CLASSIFIER = "billing:activity-classifier"
 
 
 def decision(payload: dict) -> str | None:
@@ -32,14 +33,16 @@ def dispatch(**tool_input) -> str | None:
     return decision({"tool_name": "Agent", "tool_input": {"prompt": "p", **tool_input}})
 
 
-def test_reader_may_read_a_decrypted_screenshot(tmp_path):
-    assert read(tmp_path / "syncopaid-screens" / "abc.png") is None
+@pytest.mark.parametrize("agent", [READER, CLASSIFIER])
+def test_reader_may_read_a_decrypted_screenshot(tmp_path, agent):
+    assert read(tmp_path / "syncopaid-screens" / "abc.png", agent) is None
 
 
+@pytest.mark.parametrize("agent", [READER, CLASSIFIER])
 @pytest.mark.parametrize("relative", ["other/abc.png", "syncopaid-screens/abc.txt",
                                       "syncopaid-screens/../secret.png", "syncopaid-screens/sub/abc.png"])
-def test_reader_is_refused_anything_else(tmp_path, relative):
-    assert read(tmp_path / relative) == "deny"
+def test_reader_is_refused_anything_else(tmp_path, relative, agent):
+    assert read(tmp_path / relative, agent) == "deny"
 
 
 @pytest.mark.parametrize("agent_type", [None, "lawyer:compare-pages", "general-purpose"])
@@ -48,7 +51,7 @@ def test_other_callers_read_freely(tmp_path, agent_type):
 
 
 @pytest.mark.parametrize("extra", [{"model": "sonnet"}, {"effort": "low"}])
-@pytest.mark.parametrize("subagent_type", [READER, "screenshot-reader"])
+@pytest.mark.parametrize("subagent_type", [READER, "screenshot-reader", CLASSIFIER, "activity-classifier"])
 def test_dispatch_with_model_or_effort_is_refused(subagent_type, extra):
     assert dispatch(subagent_type=subagent_type, **extra) == "deny"
 
