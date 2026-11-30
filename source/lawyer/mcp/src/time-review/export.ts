@@ -10,7 +10,7 @@ import { ValidationError } from "../errors.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
 import { timePipelineList, valueSha256 } from "../time-pipeline/backend.js";
 import { dayIsClear } from "./act.js";
-import { BLOCK_PREFIX, type BlockRecord, NAMESPACE, envOf } from "./records.js";
+import { BLOCK_PREFIX, type BlockRecord, NAMESPACE, envOf, parseBlock } from "./records.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** More than a year of days in one export is a mistake in the range, not a bill. */
@@ -47,7 +47,7 @@ export function timeReviewExportBlocks(
   if (span > MAX_DAYS) throw new ValidationError(`${tool}: at most ${MAX_DAYS} days in one export`);
 
   // One read of every block, grouped by date: a read per calendar day would cost a query each.
-  const all = timePipelineList(NAMESPACE, BLOCK_PREFIX, envOf(seams)).items.map((item) => JSON.parse(item.value) as BlockRecord);
+  const all = timePipelineList(NAMESPACE, BLOCK_PREFIX, envOf(seams)).items.map((item) => parseBlock(item.value));
   const byDate = new Map<string, BlockRecord[]>();
   for (const block of all) {
     if (block.date < from || block.date > to) continue;

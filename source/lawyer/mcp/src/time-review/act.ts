@@ -12,8 +12,10 @@ import {
   type TimecampResult,
   NAMESPACE,
   blockKey,
+  blockMatter,
   envOf,
   nowOf,
+  parseBlock,
 } from "./records.js";
 
 /** The practitioner clicking on the page is the only actor an act records. */
@@ -46,7 +48,7 @@ function change(id: string, seams: ReviewDateSeams, edit: (block: BlockRecord) =
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     const read = timePipelineGet(NAMESPACE, blockKey(id), env);
     if (read.value === null) throw new ValidationError(`${id} is not a block`);
-    const current = JSON.parse(read.value) as BlockRecord;
+    const current = parseBlock(read.value);
     if (current.state === "merged" || current.state === "split") {
       throw new ValidationError(`${id} was ${current.state} into a new block; act on the new block, or undo first`);
     }
@@ -78,7 +80,7 @@ export function applyAct(act: Act, id: string, fields: ActFields, seams: ReviewD
   if (act === "approve") {
     return change(id, seams, (b) => pending({ ...b, state: "approved", review: review({}) }));
   }
-  const matter = text("The matter", fields.matter, MAX_SHORT);
+  const matter = blockMatter("The matter", text("The matter", fields.matter, MAX_SHORT));
   const description = text("The description", fields.description, MAX_TEXT);
   const start = text("The start", fields.start, MAX_SHORT);
   const end = text("The end", fields.end, MAX_SHORT);

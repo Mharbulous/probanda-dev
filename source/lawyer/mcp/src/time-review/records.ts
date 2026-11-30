@@ -5,12 +5,13 @@
 //   block:<YYYY-MM-DD>:<nnn>    one reviewed block, with the flags and state that code decided
 // Never a field per source or per link role: sources and links are lists of values.
 
-import { DataServerError } from "../errors.js";
+import { DataServerError, ValidationError } from "../errors.js";
 import {
   REVIEW_DATE_NAMESPACE,
   timePipelineGet,
   timePipelineWriteIf,
 } from "../time-pipeline/backend.js";
+import { normalizeMattNum } from "../tools/practice/shared.js";
 import type { ReviewDateSeams } from "../time-pipeline/review-date.js";
 import type { Entry } from "./fingerprint.js";
 import type { BillBasis, BlockState, MatterBasis } from "./flags.js";
@@ -112,6 +113,19 @@ export interface BlockRecord {
 export const dayEvidenceKey = (date: string): string => DAY_EVIDENCE_PREFIX + date;
 export const blockId = (date: string, index: number): string => `${date}:${String(index + 1).padStart(3, "0")}`;
 export const blockKey = (id: string): string => BLOCK_PREFIX + id;
+
+/** A stored block, its matter as the matter number alone whatever form an older save left. */
+export const parseBlock = (value: string): BlockRecord => {
+  const block = JSON.parse(value) as BlockRecord;
+  return { ...block, matter: normalizeMattNum(block.matter) };
+};
+
+/** A matter being saved to a block: trimmed, with any `{client}.` in front dropped. */
+export function blockMatter(label: string, value: string): string {
+  const matter = normalizeMattNum(value.trim()).trim();
+  if (matter === "") throw new ValidationError(`${label}: matter names no matter number`);
+  return matter;
+}
 
 export function envOf(seams: ReviewDateSeams): NodeJS.ProcessEnv {
   return seams.env ?? process.env;

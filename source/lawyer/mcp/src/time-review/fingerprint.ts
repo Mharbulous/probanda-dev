@@ -31,6 +31,7 @@ import {
   envOf,
   listHas,
   nowOf,
+  parseBlock,
   readDayEvidence,
   rowFor,
 } from "./records.js";
@@ -163,7 +164,7 @@ export function timeReviewCompareDay(dateIn: unknown, entriesIn: unknown, seams:
     if (changed.length + added.length + removed.length === 0) return { status: "unchanged", date };
 
     const listed = timePipelineList(NAMESPACE, `${BLOCK_PREFIX}${date}:`, env).items;
-    const blocks = listed.map((item) => ({ block: JSON.parse(item.value) as BlockRecord, sha256: item.sha256 }));
+    const blocks = listed.map((item) => ({ block: parseBlock(item.value), sha256: item.sha256 }));
     const now = nowOf(seams).toISOString();
     const writes: KvWrite[] = [];
     const flagged = new Set<string>();

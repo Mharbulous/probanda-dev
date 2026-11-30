@@ -13,6 +13,7 @@ import test from "node:test";
 const { reviewDateClaim, reviewDateJudge } = await import("../build/time-pipeline/review-date.js");
 const { timeReviewReadDay, timeReviewSaveEvidence, timeReviewStageDay } = await import("../build/time-review/tools.js");
 const { GATE_SOURCES } = await import("../build/time-review/sources.js");
+const { timePipelineGet, timePipelineWriteIf } = await import("../build/time-pipeline/backend.js");
 const { loadShell } = await import("../build/time-review/page.js");
 const { wholePage } = await import("./helpers/time-review-page.mjs");
 const { markIssued, mergeBlocks, redraftBlock, splitBlock, undoRestructure } = await import("../build/time-review/restructure.js");
@@ -294,4 +295,29 @@ test("The page shows the halves in time order with Split, Merge and Unsplit or U
   assert.match(html, /Unmerge/);
   assert.match(html, /split from/);
   assert.match(html, /"live":false/);
+});
+
+/** Rewrites a stored block's matter straight in the store, as an older copy may have saved it. */
+function storeMatter(f, blockId, matter) {
+  const key = `block:${blockId}`;
+  const current = timePipelineGet("item", key, f.env);
+  timePipelineWriteIf("item", key, JSON.stringify({ ...JSON.parse(current.value), matter }), { expect_sha256: current.sha256 }, f.env);
+}
+
+test("A redraft with the client number in front stores the matter number alone", async (t) => {
+  const f = await device(t);
+  stage(f);
+  await post(f, { act: "split", block: id(1), capture: "cap2" });
+  redraftBlock(id(5), "9999.L0001", "Drafted the letter", f.seams);
+  assert.equal(JSON.parse(timePipelineGet("item", `block:${id(5)}`, f.env).value).matter, "L0001");
+});
+
+test("A block saved with the client number merges with one saved without it", async (t) => {
+  const f = await device(t);
+  stage(f);
+  storeMatter(f, id(2), "9999.L0001");
+  storeMatter(f, id(3), "L0001");
+  const res = await post(f, { act: "merge", blocks: [id(2), id(3)] });
+  assert.equal(res.status, 200);
+  assert.equal(get(f, id(5)).matter, "L0001");
 });

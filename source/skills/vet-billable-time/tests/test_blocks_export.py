@@ -206,6 +206,11 @@ class Case(unittest.TestCase):
             blocks_export.main(["lookup", "--line-map", path, "--date", "2030-01-10"])
         self.assertEqual(json.loads(out.getvalue())["blocks"], [])
 
+    def test_a_client_number_in_front_of_either_matter_is_ignored(self):
+        self.assertTrue(blocks_export.on_matter({"matter": f"{MATTER} Synthetic Matter"}, f"9999.{MATTER}"))
+        self.assertTrue(blocks_export.on_matter({"matter": f"9999.{MATTER} Synthetic Matter"}, MATTER))
+        self.assertFalse(blocks_export.on_matter({"matter": "9999.L0002 Another Matter"}, MATTER))
+
 
 if __name__ == "__main__":
     unittest.main()

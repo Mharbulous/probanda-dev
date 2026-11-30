@@ -209,24 +209,43 @@ for (const [name, executable] of BROWSERS) {
       assert.match(await page.run(`return document.querySelector(".card:not([hidden])").textContent;`), new RegExp(`split from ${id(DAY1, 1)}`));
       await page.click("act-undo", id(DAY1, 1), { reload: true });
 
-      // Approve, then the state poll brings the TimeCamp line the session records, with no reload.
+      // Approve with matter A chosen, then the state poll brings the TimeCamp line the session records, with no reload.
+      const kept = () => page.run(`return [document.getElementById("matter-filter").value, document.getElementById("date-picker").value];`);
       await page.choose("date-picker", DAY1);
+      await page.choose("matter-filter", A);
       await page.click("#next", id(DAY1, 2));
       await page.click("act-approve", id(DAY1, 2), { reload: true });
+      assert.deepEqual(await kept(), [A, DAY1], "the reload keeps the matter filter and the date");
       assert.match(await page.text("review-text"), /^Approved by practitioner at /);
       assert.equal(await page.text("tc-text"), "Waiting for the session to write this to TimeCamp.");
       await page.run(`window.__stayed = true;`);
       timeReviewRecordTimecamp(id(DAY1, 2), "saved", undefined, seams);
       await page.until(`return document.querySelector(".card:not([hidden]) .tc-text").textContent === "Saved to TimeCamp.";`, "the refreshed TimeCamp line", 10_000);
       assert.equal(await page.run(`return window.__stayed === true;`), true);
+      // The kept filter still governs Next flagged: it skips DAY1:003 (flagged, B) for DAY2:001 (flagged, A).
+      await page.click("#next-flagged", id(DAY2, 1));
 
-      // Correct.
-      await page.click("#next", id(DAY1, 3));
+      // Correct with matter B chosen.
+      await page.choose("matter-filter", B);
+      await page.choose("date-picker", DAY1);
+      await page.until(`return document.querySelector(".card:not([hidden])").dataset.id === ${JSON.stringify(id(DAY1, 3))};`, "the B block on the first day");
       await page.run(`document.querySelector(".card:not([hidden]) .act-correct-open").click();`);
       await page.fill("f-description", "Corrected synthetic work");
       await page.click("correct-save", id(DAY1, 3), { reload: true });
+      assert.deepEqual(await kept(), [B, DAY1], "the reload keeps the matter filter and the date");
       assert.match(await page.text("review-text"), /^Corrected by practitioner at /);
       assert.equal(await page.text("desc"), "Corrected synthetic work");
+
+      // A fragment naming a matter that is no option falls back to all matters; a plain deep link opens its block.
+      const reloadTo = async (hash, shownId) => {
+        await page.run(`window.__before = true; location.hash = ${JSON.stringify(hash)}; location.reload();`);
+        await page.until(`const c = document.querySelector(".card:not([hidden])"); return window.__before === undefined && !!c && c.dataset.id === ${JSON.stringify(shownId)};`, `${shownId} after loading #${hash}`);
+      };
+      await reloadTo(`${id(DAY1, 2)}?m=${encodeURIComponent("No Such Matter")}`, id(DAY1, 2));
+      assert.equal(await page.run(`return document.getElementById("matter-filter").selectedIndex;`), 0);
+      await reloadTo(id(DAY1, 3), id(DAY1, 3));
+      assert.deepEqual(await kept(), ["", DAY1]);
+      await page.choose("matter-filter", "");
 
       // Write off, on the other day; that leaves DAY2 with no flagged block but not judged.
       await page.choose("date-picker", DAY2);
