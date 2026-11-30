@@ -74,6 +74,12 @@ export function timecampToolDefinitions(): ToolDefinition[] {
           task_ids: { type: "array", items: { type: "string" }, description: "Keep only entries on these tasks or their active descendants." },
           user_ids: { type: "array", items: { type: "string" }, description: "Keep only entries of these TimeCamp user ids." },
           billable: { type: "boolean", description: "true keeps billable entries only, false non-billable only." },
+          entry_ids: { type: "array", items: { type: "string" }, description: "Keep only entries with these ids." },
+          fields: {
+            type: "array",
+            items: { type: "string" },
+            description: "Return only these keys of each row, e.g. id, task_id, description. Totals still count whole rows.",
+          },
           out_file: OUT_FILE_INPUT,
         },
         required: ["from", "to"],
@@ -107,13 +113,16 @@ export function timecampToolDefinitions(): ToolDefinition[] {
       description:
         "Move one TimeCamp time entry to another task and set its note (read back as `description`). The entry's billable " +
         "flag follows the new task. Changes TimeCamp. Call it only after the practitioner has said to commit this entry's change. The answer is not the check: re-read the entry's date with entries " +
-        "and compare task_id and description. " + STOP_RULE,
+        "and compare task_id and description. With verify and date, the one call checks what status checks, sends the update, " +
+        "re-reads the entry and returns {id, start, end, task, note, matches}; matches true is the check. " + STOP_RULE,
       inputSchema: {
         type: "object",
         properties: {
           entry_id: { type: "string", description: "The entry's id." },
           task_id: { type: "string", description: "The TimeCamp task to move it to." },
           note: { type: "string", description: "The entry's whole new note, replacing the old one." },
+          verify: { type: "boolean", description: "true checks status first and re-reads the entry after the write. Needs date." },
+          date: { type: "string", pattern: DATE, description: "The entry's own date, YYYY-MM-DD, where verify re-reads it." },
         },
         required: ["entry_id", "task_id", "note"],
         additionalProperties: false,
@@ -272,12 +281,15 @@ async function entries(token: string, args: Args): Promise<unknown> {
     rows = rows.filter((r) => keep.has(String(r.task_id)));
   }
   rows = keepIds(rows, "user_id", args.user_ids);
+  rows = keepIds(rows, "id", args.entry_ids);
   if (typeof args.billable === "boolean") {
     const want = args.billable ? 1 : 0;
     rows = rows.filter((r) => Number(r.billable) === want);
   }
 
   const result = { from, to, count: rows.length, totals: totals(rows) };
+  const fields = args.fields as string[] | undefined;
+  if (fields?.length) rows = rows.map((r) => Object.fromEntries(fields.filter((f) => Object.hasOwn(r, f)).map((f) => [f, r[f]])));
   if (outFile === undefined) return { ...result, rows };
   await writeRowsFile("entries", outFile, rows);
   return { ...result, out_file: outFile };
@@ -373,7 +385,39 @@ async function activities(token: string, args: Args): Promise<unknown> {
 
 async function updateEntry(token: string, args: Args): Promise<unknown> {
   const sent = { id: String(args.entry_id), task_id: String(args.task_id), note: String(args.note) };
+  const date = args.date as string | undefined;
+  if (args.verify === true) {
+    if (date === undefined) {
+      throw new ValidationError("update_entry.verify needs update_entry.date, the entry's own date as YYYY-MM-DD; nothing was sent. Call again with date");
+    }
+    try {
+      await currentUser(token);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new TimeCampError(`the status check failed, so the update was not sent: ${message}`, (error as TimeCampError).code ?? "data_error");
+    }
+  }
   const echo = await apiRequest(token, "PUT", "entries/", undefined, new URLSearchParams(sent));
+  if (args.verify === true) {
+    const body = await apiRequest(token, "GET", "entries/", new URLSearchParams({ from: date!, to: date!, format: "json" }));
+    if (!Array.isArray(body)) throw new TimeCampError("the update was sent, but TimeCamp's entries answer for the re-read is not a list; re-read the date with entries");
+    const [row] = keepIds(body as Row[], "id", [sent.id]);
+    if (!row) {
+      throw new ValidationError(
+        `the update was sent, but entry ${sent.id} is not among ${date}'s entries; update_entry.date must be the entry's own date, YYYY-MM-DD. ` +
+          "Calling again with the right date is safe: it sends the same values"
+      );
+    }
+    const note = String(row.description ?? "");
+    return {
+      id: sent.id,
+      start: row.start_time,
+      end: row.end_time,
+      task: String(row.task_id),
+      note,
+      matches: String(row.task_id) === sent.task_id && note === sent.note,
+    };
+  }
   return {
     sent: { entry_id: sent.id, task_id: sent.task_id, note: sent.note },
     echo,
