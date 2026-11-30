@@ -83,5 +83,31 @@ class Markers(Case):
         self.assertEqual(caught.exception.code, 2)
 
 
+class Titles(Case):
+    def scan(self, rows, keywords=("Example v Sample", "L0001")):
+        return self.run_scan("titles", "--activities", self.write("a.json", rows), "--keywords", self.write("k.json", list(keywords)))
+
+    def test_one_line_per_date_application_and_title_with_totals_and_keywords(self):
+        found = self.scan([
+            row("Letter - example v sample", end="2030-01-10 09:05:00", span=300, app="Word"),
+            row("Inbox", end="2030-01-10 09:06:00", span=60, app="Mail"),
+            row("Letter - example v sample", end="2030-01-10 11:00:00", span=120, app="Word"),
+            row("Letter - example v sample", end="2030-01-11 08:00:00", span=30, app="Word"),
+        ])
+        self.assertEqual(found, [
+            {"date": "2030-01-10", "application": "Word", "window_title": "Letter - example v sample", "seconds": 420,
+             "first": "09:00:00", "last": "11:00:00", "keywords": ["Example v Sample"]},
+            {"date": "2030-01-10", "application": "Mail", "window_title": "Inbox", "seconds": 60,
+             "first": "09:05:00", "last": "09:06:00", "keywords": []},
+            {"date": "2030-01-11", "application": "Word", "window_title": "Letter - example v sample", "seconds": 30,
+             "first": "07:59:30", "last": "08:00:00", "keywords": ["Example v Sample"]},
+        ])
+
+    def test_an_empty_keyword_stops(self):
+        with self.assertRaises(SystemExit) as caught, contextlib.redirect_stderr(io.StringIO()):
+            self.scan([row("x")], keywords=[""])
+        self.assertEqual(caught.exception.code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
