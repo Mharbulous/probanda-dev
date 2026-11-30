@@ -46,9 +46,19 @@ class ReviewPage(unittest.TestCase):
     def test_the_wait_loop_writes_a_click_to_timecamp_and_reports_it(self):
         page = section(TIMECAMPING, "The review page")
         for text in ("Approve, Correct and Write off", "update_entry", "time_review__record_timecamp",
-                     "staff_left_alone", "re-fetch the date", "saved to its block by the page itself"):
+                     "staff_left_alone", "`verify: true`", "`matches` true", "saved to its block by the page itself"):
             self.assertIn(text, page)
         self.assertRegex(page, r"A staff entry's TimeCamp note is the staff member's: do not write it")
+
+    def test_the_wait_loop_reads_no_day_and_still_checks_the_entrys_user(self):
+        page = section(TIMECAMPING, "The review page")
+        for text in ("`entry_ids`", "`staff_inferred`", "read no day", "`user_id` other than the practitioner's"):
+            self.assertIn(text, page)
+        self.assertNotIn("re-fetch the date", page)
+
+    def test_resume_passes_the_entries_file_not_the_entries(self):
+        self.assertIn("`entries_file`", TIMECAMPING)
+        self.assertIn("never `entries` as well", TIMECAMPING)
 
     def test_a_split_is_redrafted_from_stored_readings_with_no_image(self):
         page = section(TIMECAMPING, "The review page")

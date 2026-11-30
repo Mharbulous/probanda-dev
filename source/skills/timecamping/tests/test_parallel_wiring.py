@@ -63,6 +63,7 @@ class Agent(unittest.TestCase):
         self.assertIn("Step 4's whole-day rule", text)
         self.assertIn("`SHOT <member id> <capture id>`", text)
         self.assertIn("too_large", text.split("## Return", 1)[1])
+        self.assertNotIn("evidence.lines", text, "the lines reply puts the lines after one line of JSON")
 
     def test_is_shipped_by_billing(self):
         assignment = json.loads((SOURCE / "assignment.json").read_text(encoding="utf-8"))
