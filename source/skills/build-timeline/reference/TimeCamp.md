@@ -35,11 +35,11 @@ programming API token". Call `status` again once they say it is done.
 
 ## Fetching Computer Activities
 
-Call the connector's `activities` with `dates: ["{YYYY-MM-DD}"]`.
+Call the connector's `activities` with `dates: ["{YYYY-MM-DD}"]` and `out_file` a new scratch file, one call per date. A day runs to about 2,000 rows, so they go to that file, never into the session: read only the count the call returns, and pass the file to `scripts/replace_by_source.py --timecamp` (SKILL.md Step 4), which builds the rows.
 
 ### Response Format
 
-Each row in the `rows` that `activities` returns contains:
+Each row in the `out_file` contains:
 - `activity_id` — unique identifier for this activity record (use as `native_id`)
 - `end_time` — "YYYY-MM-DD HH:MM:SS"
 - `time_span` — seconds (compute start_time as end_time minus time_span)
