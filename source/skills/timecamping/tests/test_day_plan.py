@@ -104,5 +104,71 @@ class RecordedRun(unittest.TestCase):
         self.assertTrue(set(started[:8]) == {r["date"] for r in records if r["strength"] == "Strong"})
 
 
+class Chunked(unittest.TestCase):
+    PLAN = {"order": ["2030-05-01", "2030-05-02", "2030-05-03"]}
+
+    def run_cli(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True)
+
+    def test_a_chunked_date_is_handed_out_as_its_chunks_in_order_and_together(self):
+        got = day_plan.next_days(self.PLAN, [], 10, chunks={"2030-05-02": 3})
+        self.assertEqual(got, ["2030-05-01", "2030-05-02#1", "2030-05-02#2", "2030-05-02#3", "2030-05-03"])
+
+    def test_a_date_of_one_chunk_stays_a_bare_date(self):
+        got = day_plan.next_days(self.PLAN, [], 10, chunks={"2030-05-01": 1, "2030-05-09": 4})
+        self.assertEqual(got, self.PLAN["order"])
+
+    def test_in_flight_and_done_take_chunk_units(self):
+        chunks = {"2030-05-02": 3}
+        got = day_plan.next_days(self.PLAN, ["2030-05-02#2"], 3, ["2030-05-01", "2030-05-02#1"], chunks)
+        self.assertEqual(got, ["2030-05-02#3", "2030-05-03"])
+
+    def test_a_bad_chunks_file_stops_with_exit_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "plan.json").write_text(json.dumps(self.PLAN), encoding="utf-8")
+            bad = {"missing.json": None, "list.json": "[1]", "zero.json": '{"2030-05-01": 0}',
+                   "text.json": '{"2030-05-01": "2"}', "float.json": '{"2030-05-01": 2.0}', "bool.json": '{"2030-05-01": true}',
+                   "junk.json": "{"}
+            for name, text in bad.items():
+                if text is not None:
+                    (tmp / name).write_text(text, encoding="utf-8")
+                done = self.run_cli("next", "--order", str(tmp / "plan.json"), "--chunks", str(tmp / name))
+                self.assertEqual(done.returncode, 2, name)
+                self.assertIn("day_plan:", done.stderr, name)
+
+    def test_the_cli_takes_chunks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "plan.json").write_text(json.dumps(self.PLAN), encoding="utf-8")
+            (tmp / "chunks.json").write_text('{"2030-05-01": 2}', encoding="utf-8")
+            done = self.run_cli("next", "--order", str(tmp / "plan.json"), "--chunks", str(tmp / "chunks.json"),
+                                "--in-flight", "2030-05-01#1", "--limit", "2")
+            self.assertEqual(json.loads(done.stdout), {"start": ["2030-05-01#2"]})
+
+    def test_recorded_run_with_a_chunked_date_keeps_ten_running(self):
+        records = [record(f"2030-06-{n + 1:02d}", "Strong") for n in range(12)]
+        plan = day_plan.order(records)
+        chunks = {"2030-06-03": 5}
+        total = 11 + 5
+        running, started, finished, peak = [], [], [], 0
+        while len(finished) < total:
+            for unit in day_plan.next_days(plan, running, 10, finished, chunks):
+                running.append(unit)
+                started.append(unit)
+            peak = max(peak, len(running))
+            self.assertLessEqual(len(running), 10)
+            if len(finished) + len(running) < total:
+                self.assertEqual(len(running), 10)
+            unit = running.pop(0)
+            reply = f"status: staged, 2, 0, none\nend: {unit}"
+            self.assertEqual(reply.splitlines()[-1], f"end: {unit}")
+            finished.append(unit)
+        self.assertEqual(peak, 10)
+        self.assertEqual(len(started), total)
+        self.assertEqual(len(set(started)), total)
+        self.assertEqual(started[2:7], [f"2030-06-03#{k}" for k in range(1, 6)])
+
+
 if __name__ == "__main__":
     unittest.main()
