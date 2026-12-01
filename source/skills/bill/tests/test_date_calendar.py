@@ -64,16 +64,23 @@ class Layout(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
-    def run_script(self, records, status):
+    def run_script(self, records, status=None):
         with tempfile.TemporaryDirectory() as tmp:
             export = Path(tmp) / "records.jsonl"
             export.write_text("\n".join(json.dumps({"op": "set", "key": f"candidate_date:M:{r['date']}",
                                                     "value": json.dumps(r)}) for r in records) + "\n",
                               encoding="utf-8")
-            reply = Path(tmp) / "status.json"
-            reply.write_text(json.dumps({"dates": status}), encoding="utf-8")
-            return subprocess.run([sys.executable, str(SCRIPT), "--records", str(export), "--status", str(reply)],
-                                  capture_output=True, text=True)
+            args = [sys.executable, str(SCRIPT), "--records", str(export)]
+            if status is not None:
+                reply = Path(tmp) / "status.json"
+                reply.write_text(json.dumps({"dates": status}), encoding="utf-8")
+                args += ["--status", str(reply)]
+            return subprocess.run(args, capture_output=True, text=True)
+
+    def test_without_status_it_lists_the_days_to_ask_about(self):
+        result = self.run_script([record("2026-11-10", "2026-11-11"), record("2026-11-01")])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), ["2026-11-01", "2026-11-10", "2026-11-11"])
 
     def test_reads_an_export_and_a_status_reply(self):
         result = self.run_script([record("2026-11-01")], [{"date": "2026-11-01", "status": "not_started"}])
