@@ -144,13 +144,14 @@
 
 <body>
   <main>
-      data-based-on-commit="6ed9e1c2317c8b0ad91f11afd9cd09dd44b8c016"
-      data-updated="2026-11-21T18:06:00-07:00">
+    <figure class="diagram" id="client-billing"
+      data-based-on-commit="341d34eee02c20833a4f6d4af6501edbfd2ef12d"
+      data-updated="2026-11-30T17:25:00-07:00">
       <figcaption>
         <h1>How Probanda bills a client, from the last invoice to the signed one</h1>
         <p class="stamp">Based on commit <a
-            href="https://github.com/Mharbulous/probanda-dev/commit/6ed9e1c2317c8b0ad91f11afd9cd09dd44b8c016"><code>6ed9e1c2</code></a>
-          on main · Last updated 2026-11-21 18:06 -07:00</p>
+            href="https://github.com/Mharbulous/probanda-dev/commit/341d34eee02c20833a4f6d4af6501edbfd2ef12d"><code>341d34ee</code></a>
+          on main · Last updated 2026-11-30 17:25 -07:00</p>
       </figcaption>
       <div class="legend" aria-label="Colour key">
         <span><i style="background:#fdf0d5;border-color:#b7791f"></i>lawyer plugin skill</span>
@@ -172,9 +173,9 @@
       <div class="chart">
         <pre class="mermaid">
 flowchart TD
-    GO(["👤 You type /bill<br/>in the matter's folder"])
+    GO(["👤 You type /bill, or ask to start<br/>or carry on a bill,<br/>in the matter's folder"])
     BC["/bill<br/>runs every billing step in order<br/>and saves progress as it goes"]
-    MD["/matter-data<br/>looks up this matter's<br/>client number"]
+    MD["/practice-data<br/>looks up this matter's client number<br/>(/matter-data only when the firm's<br/>records give no single match)"]
     REC[("Bill record<br/>saved progress in time-pipeline store;<br/>writes refused if changed since read")]
     LIVE{"Is a bill for this matter<br/>already in progress?"}
     RES["Re-check the last invoice:<br/>same file hash and<br/>no newer signed one?"]
@@ -244,10 +245,11 @@ flowchart TD
     INC["Resume: search only days after<br/>the last covered date, plus<br/>leads left open last time"]
     DOC["Documents in matter folders,<br/>dated by name and metadata"]
     SM["Mail across folders<br/>(sent, received, drafts, trash)"]
-    CALL["Carrier call archive &<br/>missed-call notices"]
+    CALL["Call logs from every phone provider<br/>(a forwarded call the iPhone also<br/>logged counts once) & missed-call notices"]
+    HCL(["👤 Asked once: a newer carrier export<br/>or one iPhone backup, for dates<br/>no loaded call log covers"])
     CAL["Calendar events, court filings,<br/>tasks & SyncoPaid (if on)"]
     TCE["TimeCamp entries & window-title<br/>phone scan (when TimeCamp is on)"]
-    KW[["Helper on the Sonnet model<br/>scans TimeCamp activity for matter<br/>names (when TimeCamp is on)"]]
+    KW[["A script lists each window title once per date;<br/>a helper on the Sonnet model reads that list<br/>for this matter's work (when TimeCamp is on)"]]
     RECON{"Compare each day<br/>with the last invoice"}
     LIST[("Candidate dates & coverage<br/>in the store, each rated<br/>Strong, Medium or Weak")]
     EV[("Saved evidence rows<br/>why each day is on the list")]
@@ -259,6 +261,7 @@ flowchart TD
     I2 --> TBD
     TBD --> SL
     SL -.-> HPN
+    CALL -.-> HCL
     TBD --> HAVE
     HAVE -->|"no"| FULL
     HAVE -->|"yes"| INC
@@ -298,7 +301,7 @@ flowchart TD
     classDef link fill:#ffffff,stroke:#55616f,stroke-dasharray:4 3,color:#1d2733
     class TBD tk
     class KW agent
-    class HPN human
+    class HPN,HCL human
     class CHK gate
     class SL,HAVE,FULL,INC,DOC,SM,CALL,CAL,TCE,RECON,REDO step
     class LIST,EV,FILES store
@@ -315,28 +318,31 @@ flowchart TD
     I3(["from 2. Find the days with work"])
     CW{"Running in Cowork,<br/>the web version?"}
     STOPC["Stop here: screenshots and the<br/>review page work only on your PC"]
-    TC["/timecamping, parallel mode<br/>claims Strong & Medium days strongest first<br/>and runs up to 10 reviewers at once.<br/>Staff-only days are skipped"]
+    TC["/timecamping, parallel mode<br/>claims Strong & Medium days strongest first<br/>and runs up to 10 reviewers at once,<br/>one per day or per chunk of a large day.<br/>Staff-only days are skipped"]
     JD[("Reviewed-days list<br/>shared across bills: judged days reused,<br/>held days skipped then retried")]
     OLD["A day judged in chat before the<br/>page existed has no blocks:<br/>opened once more to build them"]
     FP{{"On resume (when TimeCamp is on):<br/>did TimeCamp change on a judged day<br/>since its fingerprint was saved?"}}
     REFLAG["Flag only the affected blocks;<br/>the day is no longer clear.<br/>Other approvals stay"]
     BT["/build-timeline<br/>gathers the day's evidence<br/>from all 7 sources, one day at a time"]
-    GATE{{"Have all 7 sources<br/>reported in for this day?<br/>Nothing is judged until they have"}}
+    GATE{{"Have all 8 gate sources reported in<br/>for this day? (Phone calls count twice:<br/>the carrier's log and the iPhone's.)<br/>Nothing is judged until they have"}}
     HALT["Release this day and say<br/>which sources are missing"]
     TCD["/timecamping-data & /time-pipeline-data<br/>store the day's evidence"]
-    DB[("Saved evidence for the day")]
-    PICK["Pick screenshots per stretch:<br/>first, middle, last & title changes;<br/>reuse any saved capture reading"]
+    DB[("Saved evidence for the day,<br/>with its size in characters")]
+    PICK["Pick screenshots per block:<br/>first, middle & last, skipping repeats<br/>of the same screenshot;<br/>reuse any saved capture reading"]
     SR[["screenshot-reader agent · Haiku 5.5<br/>reads uncached captures, up to 5 at once.<br/>Each reading is saved"]]
-    DR[["day-reviewer · Opus 5.5, a session you can open<br/>(a background agent where no session can start)<br/>turns one day into blocks of time.<br/>Asks nobody anything; opens an image<br/>only if a reading leaves a doubt"]]
+    CUT{"Is the day over<br/>400,000 characters?"}
+    CHUNKS["Cut it at its quiet gaps into chunks.<br/>Each chunk gets its own reviewer, who makes<br/>blocks only inside that chunk's hours"]
+    DR[["day-reviewer · Opus 5.5, a session you can open<br/>(a background agent where no session can start)<br/>turns one day, or one chunk, into blocks of time.<br/>Asks nobody anything; opens an image<br/>only if a reading leaves a doubt"]]
+    FILL["Fill the page's screenshots: unlock and read<br/>any capture the blocks cite that was not picked.<br/>Where SyncoPaid kept no screenshot,<br/>the card says so"]
     RCHK(["👤 Optional: ask for a re-check<br/>of a judged date or bill"])
     CMP["Compare mode: fresh day-reviewer<br/>judges from evidence alone and flags<br/>differences; nothing stored is overwritten"]
-    BL[("Staged blocks: matter, description,<br/>times, evidence, and code-set flags<br/>for every stated doubt")]
+    BL[("Staged blocks: matter, description,<br/>times, evidence, and code-set flags<br/>for every stated doubt.<br/>Billing work goes to BILLING,<br/>never to the client billed")]
     WEAK(["👤 Judge the Weak dates too?<br/>Offered once as a group"])
     PAGE["The review page, served on your PC<br/>built from saved blocks (no model draws it);<br/>session waits for each click"]
-    HP(["👤 You act only on flagged blocks:<br/>Approve, Correct, Write off,<br/>Split, Merge or Undo"])
+    HP(["👤 You act only on flagged blocks:<br/>Approve, Correct, Write off,<br/>Split, Merge or Undo.<br/>A card that rests only on calls with one number<br/>can also remember that number for the matter"])
     SPL["Split: session redrafts both halves<br/>from saved evidence & readings<br/>(no image opened); halves stay flagged"]
     MRG["Merge or Undo: page joins with '; '<br/>or restores originals by script.<br/>No TimeCamp write"]
-    TCAMP[("TimeCamp (optional: skipped if off)<br/>on Approve/Correct, writes one entry,<br/>re-reads & updates fingerprint;<br/>staff notes left alone")]
+    TCAMP[("TimeCamp (optional: skipped if off)<br/>on Approve/Correct, writes the block's one entry,<br/>re-reads & updates fingerprint.<br/>A block citing no entry, or several, is not written<br/>and its card shows why; staff notes left alone")]
     SEEN["All candidate days clear:<br/>judged, with no flagged block"]
     O3(["to 4. Check every line of time"])
 
@@ -359,12 +365,17 @@ flowchart TD
     PICK -->|"uncached captures"| SR
     SR -.->|"saved readings"| DR
     PICK -.->|"cached readings"| DR
-    DB --> DR
-    DR -->|"marks day judged"| JD
+    DB --> CUT
+    CUT -->|"no: one reviewer"| DR
+    CUT -->|"yes"| CHUNKS
+    CHUNKS --> DR
+    DR -->|"day marked judged once<br/>every chunk is staged"| JD
     DR --> BL
     RCHK -.-> CMP
     CMP -.->|"flags disagreements"| BL
-    BL --> WEAK
+    BL --> FILL
+    FILL -.->|"unread captures"| SR
+    FILL --> WEAK
     WEAK -.->|"yes"| TC
     WEAK -->|"no, or after Weak judged"| PAGE
     PAGE --> HP
@@ -387,7 +398,7 @@ flowchart TD
     class SR,DR agent
     class HP,WEAK,RCHK human
     class GATE,FP gate
-    class CW,STOPC,HALT,OLD,REFLAG,PICK,CMP,PAGE,SPL,MRG,SEEN step
+    class CW,STOPC,HALT,OLD,REFLAG,PICK,CUT,CHUNKS,FILL,CMP,PAGE,SPL,MRG,SEEN step
     class JD,DB,BL,TCAMP store
     class I3,O3 link
     click I3 href "#dates"
