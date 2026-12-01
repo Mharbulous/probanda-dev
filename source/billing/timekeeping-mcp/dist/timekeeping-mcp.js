@@ -1,4 +1,4 @@
-// build-stamp: 10a405fddd04
+// build-stamp: f7b1cbffec5a
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -18468,6 +18468,7 @@ var Y_CHARS = 4e5;
 var Z_CHARS = 25e4;
 var FLOOR_SECONDS = 300;
 var ANCHOR_SOURCES = /* @__PURE__ */ new Set(["timecamp_computer_activities", "syncopaid_captures", "telus_calls", "telus_calls:iphone", "sent_mail"]);
+var START_ONLY_SOURCE = "syncopaid_captures";
 var SHARED_CHARS_STOP = Z_CHARS / 2;
 var sizeOf = (line) => [...line].length;
 function describe2(date3, legend, rows, read2) {
@@ -18480,7 +18481,7 @@ function describe2(date3, legend, rows, read2) {
     else if (ANCHOR_SOURCES.has(row.source)) kind = "anchor";
     else kind = "spanning";
     const end = typeof row.end === "string" ? Date.parse(row.end) : Number.NaN;
-    const endMs = Number.isFinite(end) ? end : kind === "spanning" ? Number.POSITIVE_INFINITY : start2;
+    const endMs = row.source === START_ONLY_SOURCE ? start2 : Number.isFinite(end) ? end : kind === "spanning" ? Number.POSITIVE_INFINITY : start2;
     const lineChars = sizeOf(body[0]);
     const shotChars = body.slice(1).reduce((n, line) => n + sizeOf(line), 0);
     return { index, kind, startMs: start2, endMs: kind === "anchor" ? Math.max(start2, endMs) : endMs, chars: lineChars + shotChars, lines: body.length, lineChars, shotLines: body.length - 1, shotChars, pos: -1 };
@@ -18977,7 +18978,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "10a405fddd04";
+var BUILD_STAMP = false ? null : "f7b1cbffec5a";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";

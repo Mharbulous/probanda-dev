@@ -11,6 +11,9 @@ const DAY = "2026-07-31";
 const iso = (ms) => new Date(ms).toISOString().replace(".000Z", "Z");
 const size = (line) => [...line].length;
 const plan = (record, read = new Set()) => chunkPlan(record, record.legend, read);
+// A planted gap measures EVERY seconds longer: a gap runs from the last capture's start (spec 5.1),
+// and every fixture capture lasts EVERY seconds.
+const EVERY = 3;
 
 /** Stretches laid end to end from `startIso`: a part is {rows} (a capture every 3 seconds) or a
  * number, the quiet gap in seconds before the next stretch. */
@@ -60,18 +63,18 @@ test("a day over 1,100,000 characters is cut at its longest gaps only", () => {
   const record = bigDayRecord(DAY);
   const p = plan(record);
   assert.equal(p.plan, "gaps");
-  assert.equal(p.cut_gap_seconds, 7200);
+  assert.equal(p.cut_gap_seconds, 7200 + EVERY);
   // The captures in time order: a cut sits before each capture that follows a gap of 7,200 s or more.
   const captures = record.rows.filter((r) => r.source === "syncopaid_captures");
   const expected = [];
   captures.forEach((row, i) => {
-    if (i > 0 && (Date.parse(row.start) - Date.parse(captures[i - 1].end)) / 1000 >= 7200) expected.push(row.start);
+    if (i > 0 && (Date.parse(row.start) - Date.parse(captures[i - 1].start)) / 1000 >= 7200 + EVERY) expected.push(row.start);
   });
   assert.equal(expected.length, 3);
   assert.deepEqual(p.chunks.slice(1).map((c) => c.owns_from), expected);
   assert.deepEqual(p.chunks.map((c) => c.owns_to), [...expected, null]);
   for (const chunk of p.chunks) assert.ok(chunk.chars <= Z_CHARS, `chunk ${chunk.index} has ${chunk.chars}`);
-  assert.deepEqual(p.gaps.map((g) => g.seconds), [BIG_DAY_GAPS[0], 7200, 2400, 600]);
+  assert.deepEqual(p.gaps.map((g) => g.seconds), [BIG_DAY_GAPS[0], 7200, 2400, 600].map((g) => g + EVERY));
   assert.equal(p.gaps[1].count, 2);
   assert.ok(p.chunks.every((c) => !c.forced));
 });
@@ -79,9 +82,20 @@ test("a day over 1,100,000 characters is cut at its longest gaps only", () => {
 test("gaps of equal length are cut together", () => {
   const p = plan(equalGaps());
   assert.equal(p.plan, "gaps");
-  assert.equal(p.cut_gap_seconds, 3600);
+  assert.equal(p.cut_gap_seconds, 3600 + EVERY);
   assert.equal(p.chunks.length, 3);
   for (const chunk of p.chunks) assert.ok(chunk.chars <= Z_CHARS);
+});
+
+test("screen captures count at their start only, so captures chained end to start still leave their gaps", () => {
+  // As the import saves them: each capture ends at the next capture's start, the last one at its own.
+  const record = equalGaps();
+  const captures = record.rows.filter((r) => r.source === "syncopaid_captures");
+  captures.forEach((row, i) => (row.end = (captures[i + 1] ?? row).start));
+  const p = plan(record);
+  assert.equal(p.plan, "gaps");
+  assert.equal(p.cut_gap_seconds, 3600 + EVERY);
+  assert.equal(p.chunks.length, 3);
 });
 
 test("the same rows give the same plan and plan_sha twice", () => {
@@ -152,7 +166,7 @@ test("a second continuous stretch over Z is a forced split at its own longest ga
   assert.ok(kept[0].chars <= Y_CHARS && kept[0].continuous && !kept[0].forced);
   assert.deepEqual(p.chunks.filter((c) => c.forced).map((c) => c.index).length, 2);
   for (const chunk of p.chunks.filter((c) => c !== kept[0])) assert.ok(chunk.chars <= Z_CHARS);
-  assert.equal(p.cut_gap_seconds, 3600);
+  assert.equal(p.cut_gap_seconds, 3600 + EVERY);
 });
 
 test("a continuous stretch over Y is forced and the exception goes to the largest stretch at or under Y", () => {

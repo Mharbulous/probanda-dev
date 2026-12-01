@@ -49,6 +49,9 @@ export interface ChunkReport {
 }
 
 const ANCHOR_SOURCES = new Set(["timecamp_computer_activities", "syncopaid_captures", "telus_calls", "telus_calls:iphone", "sent_mail"]);
+/** A capture is an instant. Its saved end is the next capture's start, set at import, so a gap is
+ * measured from its start only (spec 5.1). */
+const START_ONLY_SOURCE = "syncopaid_captures";
 
 /** The alias each source has in splice.sql's legend, for the report's size by kind. */
 const KIND_OF: Record<string, string> = {
@@ -108,7 +111,7 @@ function describe(date: string, legend: string[], rows: DayEvidenceRow[], read: 
     else if (ANCHOR_SOURCES.has(row.source)) kind = "anchor";
     else kind = "spanning";
     const end = typeof row.end === "string" ? Date.parse(row.end) : Number.NaN;
-    const endMs = Number.isFinite(end) ? end : kind === "spanning" ? Number.POSITIVE_INFINITY : start;
+    const endMs = row.source === START_ONLY_SOURCE ? start : Number.isFinite(end) ? end : kind === "spanning" ? Number.POSITIVE_INFINITY : start;
     const lineChars = sizeOf(body[0]);
     const shotChars = body.slice(1).reduce((n, line) => n + sizeOf(line), 0);
     return { index, kind, startMs: start, endMs: kind === "anchor" ? Math.max(start, endMs) : endMs, chars: lineChars + shotChars, lines: body.length, lineChars, shotLines: body.length - 1, shotChars, pos: -1 };

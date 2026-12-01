@@ -58,7 +58,7 @@ Each evidence line carries a source alias, a start and an end (`source/skills/ti
 | **Spanning** | `tte`, `gc`, `ic` | A TimeCamp entry or a calendar event. It can run for hours or be entered later, so it would bridge every gap. It never makes or closes one. |
 | **Shared** | `FACT` lines, any evidence line with no start, any `[all-day]` event | No place in the day. Served to every chunk. |
 
-A merged run (splice.sql lines 61-78) counts from its start to its end. Sort the anchors by start. Keep a running latest end. A **gap** is the time from that latest end to the next anchor's start, when that is more than zero. Gaps are whole seconds.
+A merged run (splice.sql lines 61-78) counts from its start to its end. An `sc` line counts only at its start: a screen capture is an instant, and its saved end is the next capture's start, set at import (`source/skills/timecamping-data/scripts/build_ingest.py` line 461), so a span would join every capture of the day into one stretch with no gap. Decided 2026-11-30 after measuring 18 saved days: counted to their ends, 13 of the 15 days with captures showed no gap of 5 minutes or more. Sort the anchors by start. Keep a running latest end. A **gap** is the time from that latest end to the next anchor's start, when that is more than zero. Gaps are whole seconds.
 
 ### 5.2 The search for X
 
