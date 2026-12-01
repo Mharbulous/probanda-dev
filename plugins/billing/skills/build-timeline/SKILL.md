@@ -226,6 +226,8 @@ a single date ("build timeline for 2026-04-15"), a relative date ("yesterday",
 run once). Interpret in local time (`probanda.json` → `time_tracking.timezone`,
 default `"America/Vancouver"`), then convert to UTC `[start_ts, end_ts]`
 (e.g., `2026-04-15` in Vancouver PDT becomes `[2026-04-15T07:00:00Z, 2026-04-16T07:00:00Z)`).
+British Columbia stays on -07:00 all year from 2026-11-01, so a Vancouver date
+from then on also starts at `07:00:00Z`.
 
 ### Step 2: Iterate over enabled sources
 
@@ -266,11 +268,11 @@ source fetched for that date (once per date for a range), written by
 `scripts/replace_by_source.py`. Never delete rows one at a time, and never write
 the file by hand.
 
-1. For each source fetched, export two prefixes of namespace `timeline` through
+1. For each source fetched, export three prefixes of namespace `timeline` through
    `/time-pipeline-data` (`time_pipeline__export`), each to a new scratch file:
-   its by-source index, `index:activity:by-source:{source}`, and its stored rows,
-   `activity:{source}:`. Sent mail's are `index:event:by-source:sent_mail` and
-   `event:sent_mail:`.
+   its by-source index, `index:activity:by-source:{source}`, its stored rows,
+   `activity:{source}:`, and its metadata, `source:{source}:`. Sent mail's first
+   two are `index:event:by-source:sent_mail` and `event:sent_mail:`.
 2. Run `python scripts/replace_by_source.py --date {YYYY-MM-DD} --store {the
    export files} --out {a scratch file}`, with `--timecamp` the `activities`
    out_file, `--rows` the calls read's `timeline_file` and Step 3's files, and
@@ -286,7 +288,7 @@ rows; a `set` line for each by-source index (in-range IDs removed, fresh IDs
 added); and for each by-date index it touches, a `merge` line with
 `drop_prefix` `{source}:` and `add` set to the source's IDs for that date after
 the replace, so a neighbouring date a row reaches across midnight keeps its
-other rows. Re-fetching Telus for 2026-04-15 replaces only Telus rows on that
+other rows. Last, per source, come Step 5's two `set` lines. Re-fetching Telus for 2026-04-15 replaces only Telus rows on that
 date; other sources and downstream annotations keyed to stable IDs stay intact.
 
 **Scaling note:** Step 4.1 exports every stored row of the source, which is
@@ -295,14 +297,12 @@ O(all rows from that source). If fetches exceed a second or two, shard by date
 
 ### Step 5: Update source metadata
 
-After a successful fetch:
-
-- Set `source:{source}:fetched_at` to now.
-- Update `source:{source}:ranges` to the normalized union of existing and newly
-  fetched UTC intervals (sorted, with touching or overlapping `[start_ts, end_ts]`
-  pairs merged).
-
-If the fetch failed or was skipped, leave both keys untouched.
+Step 4's file already holds it, for each source passed to the script:
+`source:{source}:fetched_at` set to now, and `source:{source}:ranges` set to the
+union of the stored ranges and the date's local day, its bounds converted to UTC
+from the time zone (sorted, touching or overlapping pairs joined). Never write
+either key by hand. A source that failed or was skipped is not passed to the
+script, so both its keys stay untouched.
 
 ### Step 6: Report
 

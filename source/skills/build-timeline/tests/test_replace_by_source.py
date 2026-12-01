@@ -52,7 +52,9 @@ class Case(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as printed:
             self.assertEqual(MOD.main(["--date", DAY, "--timezone", ZONE, "--out", str(out), *argv]), 0)
         self.summary = json.loads(printed.getvalue())
-        return [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+        lines = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+        self.meta = {l["key"]: l["value"] for l in lines if l["key"].startswith("source:")}
+        return [l for l in lines if not l["key"].startswith("source:")]
 
 
 class TimeCamp(Case):
@@ -63,7 +65,7 @@ class TimeCamp(Case):
             stored("timecamp:3", "2030-01-10T17:00:00Z", "2030-01-10T17:05:00Z"),   # on the day, not refetched
         ]
         index = set_line("index:activity:by-source:timecamp", [r["id"] for r in rows])
-        return [self.jsonl("idx.jsonl", [index]),
+        return [self.jsonl("idx.jsonl", [index, set_line("source:timecamp:ranges", [])]),
                 self.jsonl("rows.jsonl", [set_line("activity:" + r["id"], r) for r in rows])]
 
     def test_the_hand_procedure_lines_in_order(self):
@@ -108,7 +110,8 @@ class ReadyRows(Case):
         value = json.dumps(call, separators=(",", ":"))
         calls = self.jsonl("calls.jsonl", [{"op": "set", "key": "activity:" + call["id"], "value": value}])
         old = stored("gcal:abc", "2030-01-10T18:00:00Z", "2030-01-10T19:00:00Z", source="gcal")
-        store = self.jsonl("gcal.jsonl", [set_line("index:activity:by-source:gcal", [old["id"]]), set_line("activity:gcal:abc", old)])
+        store = self.jsonl("gcal.jsonl", [set_line("index:activity:by-source:gcal", [old["id"]]), set_line("activity:gcal:abc", old),
+                                          set_line("source:gcal:ranges", [])])
         lines = self.run_script("--rows", calls, "--sources", "gcal", "--store", store)
         self.assertEqual(lines, [
             {"op": "delete", "key": "activity:gcal:abc"},
@@ -125,6 +128,42 @@ class ReadyRows(Case):
         lines = self.run_script("--rows", self.jsonl("mail.jsonl", [set_line("event:" + mail["id"], mail)]))
         self.assertEqual(lines[-1], {"op": "merge", "key": "index:event:by-date:2030-01-10", "add": [mail["id"]], "drop_prefix": "sent_mail:"})
         self.assertEqual(lines[-2], set_line("index:event:by-source:sent_mail", [mail["id"]]))
+
+
+class SourceMetadata(Case):
+    """Step 5: each fetched source's ranges gain the date's local-day bounds, from the time zone."""
+
+    def mail(self):
+        mail = {"id": "sent_mail:m1@example.test", "source": "sent_mail", "native_id": "m1@example.test",
+                "ts": "2030-01-10T18:00:00Z", "raw_type": "email_sent", "raw_payload": {}, "fetched_at": "2030-01-12T00:00:00Z"}
+        return self.jsonl("mail.jsonl", [set_line("event:" + mail["id"], mail)])
+
+    def test_a_first_fetch_records_the_local_day_in_utc(self):
+        self.run_script("--rows", self.mail())
+        self.assertEqual(json.loads(self.meta["source:sent_mail:ranges"]), [["2030-01-10T08:00:00Z", "2030-01-11T08:00:00Z"]])
+        self.assertRegex(self.meta["source:sent_mail:fetched_at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+
+    def test_the_day_joins_touching_ranges_and_keeps_the_rest(self):
+        ranges = [["2030-01-01T08:00:00Z", "2030-01-02T08:00:00Z"], ["2030-01-09T08:00:00Z", "2030-01-10T08:00:00Z"],
+                  ["2030-01-11T08:00:00Z", "2030-01-12T08:00:00Z"]]
+        store = self.jsonl("meta.jsonl", [set_line("source:sent_mail:ranges", ranges)])
+        self.run_script("--rows", self.mail(), "--store", store)
+        self.assertEqual(json.loads(self.meta["source:sent_mail:ranges"]),
+                         [["2030-01-01T08:00:00Z", "2030-01-02T08:00:00Z"], ["2030-01-09T08:00:00Z", "2030-01-12T08:00:00Z"]])
+
+    def test_a_day_across_a_clock_change_takes_each_midnight_offset(self):
+        # Vancouver's last fall-back, 2025-11-02: its midnight is still -07:00, the next one -08:00.
+        out = self.dir / "out.jsonl"
+        with contextlib.redirect_stdout(io.StringIO()):
+            MOD.main(["--date", "2025-11-02", "--timezone", "America/Vancouver", "--sources", "gcal", "--out", str(out)])
+        lines = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines()]
+        ranges = [l["value"] for l in lines if l["key"] == "source:gcal:ranges"]
+        self.assertEqual(ranges, [json.dumps([["2025-11-02T07:00:00Z", "2025-11-03T08:00:00Z"]], **COMPACT)])
+
+    def test_a_source_fetched_before_with_no_ranges_export_stops(self):
+        index = self.jsonl("idx.jsonl", [set_line("index:event:by-source:sent_mail", [])])
+        with self.assertRaises(MOD.ImportError_):
+            self.run_script("--rows", self.mail(), "--store", index)
 
 
 if __name__ == "__main__":

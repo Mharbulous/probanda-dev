@@ -15,7 +15,8 @@ Inputs, for one local date:
   --sources S    a source fetched for the date that may have no row in the files
                  above, so its stored rows on the date are still replaced.
   --store F      `time_pipeline__export` files of namespace `timeline`: for each
-                 source fetched, its by-source index and its stored rows.
+                 source fetched, its by-source index, its stored rows and its
+                 `source:{source}:` metadata.
 
 Output, per source in the order first named: `delete` lines for its stored rows
 on the date, `set` lines for its fetched rows, a `set` line for each of its
@@ -23,7 +24,10 @@ by-source indexes, and a `merge` line for each by-date index it touches
 (SKILL.md Step 4). A by-date merge drops every `{source}:` id and adds the
 source's ids for that date after the replace: its stored rows kept there and its
 fetched rows. That covers a neighbouring date a row reaches across midnight
-without stripping that date's other rows of the source.
+without stripping that date's other rows of the source. Last come Step 5's
+`set` lines for `source:{source}:ranges` (the stored ranges joined with the
+date's local day, its bounds converted to UTC from the time zone) and
+`source:{source}:fetched_at`.
 
 Standard library only. Usage:
     python replace_by_source.py --date 2026-04-15 --timecamp tc.json \\
@@ -139,6 +143,32 @@ def ready_rows(path):
     return out
 
 
+def source_metadata(source, store, day, zone, fetched_at):
+    """Step 5's two set lines: the source's ranges joined with the date's local day, and fetched_at.
+
+    The day's bounds come from the time zone, so each midnight takes its own offset."""
+    ranges_key = "source:%s:ranges" % source
+    if ranges_key in store:
+        ranges = json.loads(store[ranges_key])
+    elif any("index:%s:by-source:%s" % (kind, source) in store for kind in KINDS):
+        fail("the store holds %s's rows but no --store file holds %s; export the prefix source:%s:"
+             % (source, ranges_key, source))
+    else:
+        ranges = []
+    midnight = datetime.datetime.combine(day, datetime.time())
+    ranges.append([to_utc_iso(midnight, zone), to_utc_iso(midnight + datetime.timedelta(days=1), zone)])
+    ranges.sort(key=lambda r: parse_utc(r[0], ranges_key))
+    joined = []
+    for start, end in ranges:
+        if joined and parse_utc(start, ranges_key) <= parse_utc(joined[-1][1], ranges_key):
+            if parse_utc(end, ranges_key) > parse_utc(joined[-1][1], ranges_key):
+                joined[-1][1] = end
+        else:
+            joined.append([start, end])
+    return [{"op": "set", "key": ranges_key, "value": json.dumps(joined, **COMPACT)},
+            {"op": "set", "key": "source:%s:fetched_at" % source, "value": fetched_at}]
+
+
 def build(args):
     zone = load_zone(args.timezone)
     try:
@@ -227,7 +257,7 @@ def build(args):
                     "add": add,
                     "drop_prefix": source + ":",
                 })
-        ops += deletes + sets + index_sets + merges
+        ops += deletes + sets + index_sets + merges + source_metadata(source, store, day, zone, fetched_at)
         summary.append(counts)
 
     with open(args.out, "w", encoding="utf-8", newline="\n") as fh:
