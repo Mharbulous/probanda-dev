@@ -1,4 +1,4 @@
-// build-stamp: f7b1cbffec5a
+// build-stamp: 3e870ede8985
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -16052,7 +16052,6 @@ var CONTENT_SOURCES = {
   mail__download_attachment: "email attachment",
   mail__dedupe_scan: "email",
   mail__dedupe_read_comparison: "email",
-  mail__dedupe_plan_tier2: "email",
   calendar__list_events: "calendar",
   calendar__get_event: "calendar",
   contacts__search: "contacts",
@@ -18978,7 +18977,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "f7b1cbffec5a";
+var BUILD_STAMP = false ? null : "3e870ede8985";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";

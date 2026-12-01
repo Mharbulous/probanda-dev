@@ -586,27 +586,29 @@ class BuildIngestTest(unittest.TestCase):
         rows = [l["row"] for l in self.lines() if l["table"] == "sent_mail"]
         self.assertEqual([(r["folder"], r["uid"]) for r in rows], [("Sent Messages", 3001)])
 
-    def test_sent_mail_message_twice_in_one_folder_fails_naming_it(self):
-        for folder in ("Sent Items", LEAP_FOLDER, "Sent Messages", SENT_MESSAGES_LEAP_FOLDER):
-            proc = self.timeline("sent_mail", [sent_email(folder=folder), sent_email(folder=folder)], ok=False)
-            self.assertIn("CAF1a2b3@mail.example.com", proc.stderr)
-            self.assertEqual(self.lines(), [], "a failed run must append nothing")
-        # Also when a copy from an earlier folder is already kept.
-        proc = self.timeline("sent_mail", [sent_email(), sent_email(folder="Sent Messages"),
-                                           sent_email(folder="Sent Messages")], ok=False)
-        self.assertIn("appears twice in folder 'Sent Messages'", proc.stderr)
-        self.assertEqual(self.lines(), [], "a failed run must append nothing")
+    def test_sent_mail_message_repeated_in_one_folder_is_one_row_and_the_lowest_uid_wins(self):
+        copies = [sent_email(folder="Sent Messages", uid=uid) for uid in (3003, 3001, 3002)]
+        for order in (copies, copies[::-1]):
+            self.out.unlink(missing_ok=True)
+            self.timeline("sent_mail", order)
+            rows = [l["row"] for l in self.lines() if l["table"] == "sent_mail"]
+            self.assertEqual([(r["native_id"], r["folder"], r["uid"]) for r in rows],
+                             [("CAF1a2b3@mail.example.com", "Sent Messages", 3001)])
+            log = [l["row"] for l in self.lines() if l["table"] == "source_fetch_log"]
+            self.assertEqual([(r["source_name"], r["status"], r["row_count"]) for r in log],
+                             [("sent_mail", "fetched", 1)])
 
     def test_sent_mail_missing_required_fields_fail_naming_them(self):
         for key in ("folder", "from", "to", "subject", "uid"):
             proc = self.timeline("sent_mail", [sent_email(drop=key)], ok=False)
             self.assertIn(repr(key), proc.stderr)
             self.assertEqual(self.lines(), [], "a failed run must append nothing")
-        no_ts = sent_email()
-        del no_ts["ts"]
-        proc = self.timeline("sent_mail", [no_ts], ok=False)
-        self.assertIn("'ts'", proc.stderr)
-        self.assertEqual(self.lines(), [], "a failed run must append nothing")
+        for field in ("ts", "native_id"):
+            row = sent_email()
+            del row[field]
+            proc = self.timeline("sent_mail", [row], ok=False)
+            self.assertIn(repr(field), proc.stderr)
+            self.assertEqual(self.lines(), [], "a failed run must append nothing")
 
     def test_sent_mail_with_no_cc_key_loads_an_empty_cc_list(self):
         # The extension leaves cc out when a message has no cc recipient (seen live on #942).

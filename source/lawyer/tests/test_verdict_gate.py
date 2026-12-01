@@ -64,5 +64,5 @@ def test_the_plugin_runs_the_hook_on_both_names_of_the_tool_and_on_no_other_mail
     [matcher] = matchers()
     for name in (TOOL, BRIDGED):
         assert re.search(matcher, name), name
-    for name in ("read_comparison", "scan", "apply", "plan_tier2"):
+    for name in ("read_comparison", "scan", "apply"):
         assert not re.search(matcher, TOOL.replace("dedupe_record_verdicts", f"dedupe_{name}")), name

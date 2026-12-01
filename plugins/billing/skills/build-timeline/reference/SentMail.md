@@ -60,7 +60,7 @@ For local day D, call `mail__search_emails` once for each qualified folder, in t
 
 Each message the search returns carries `uid`, `folder`, `date`, `from`, `to`, `subject`, `messageId`, `seen` and `size`, and `cc` when the message has a cc recipient (the search leaves `cc` out otherwise, as the extension did on #942). No body is returned. `/timecamping-data`'s ingest script requires `from` to be a string and `to` and any `cc` to be lists, reads a missing `cc` as no cc recipients, and fails the run on any other shape.
 
-**One row per Message-ID, and the copy in the earliest folder of the table wins.** A message whose Message-ID is already among the messages kept from an earlier folder is not stored again. The same Message-ID twice in one folder fails the day.
+**One row per Message-ID.** Of several copies, the one in the earliest folder of the table wins, then the one with the lowest `uid`.
 
 ## Building the row
 

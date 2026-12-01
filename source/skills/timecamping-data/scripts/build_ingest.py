@@ -298,7 +298,6 @@ def cmd_timeline(args):
     considered = 0
     lines = []
     kept = {}  # sent mail: native_id -> its index in lines
-    folders_seen = {}  # sent mail: native_id -> the folders it was read from
     try:
         fh = open(args.export, "r", encoding="utf-8")
     except FileNotFoundError:
@@ -351,16 +350,13 @@ def cmd_timeline(args):
             if args.source == "sent_mail":
                 native_id = mapped["native_id"]
                 if native_id in kept:
-                    # One row per Message-ID; the earliest folder's copy wins (SentMail.md).
-                    if mapped["folder"] in folders_seen[native_id]:
-                        fail("%s: Message-ID %r appears twice in folder %r" % (where, native_id, mapped["folder"]))
-                    folders_seen[native_id].add(mapped["folder"])
-                    other = lines[kept[native_id]]["row"]["folder"]
-                    if SENT_MAIL_FOLDERS.index(mapped["folder"]) < SENT_MAIL_FOLDERS.index(other):
+                    # One row per Message-ID; earliest folder, then lowest uid, wins (SentMail.md).
+                    other = lines[kept[native_id]]["row"]
+                    rank = lambda r: (SENT_MAIL_FOLDERS.index(r["folder"]), r["uid"])
+                    if rank(mapped) < rank(other):
                         lines[kept[native_id]] = source_line(table, mapped)
                     continue
                 kept[native_id] = len(lines)
-                folders_seen[native_id] = {mapped["folder"]}
             lines.append(source_line(table, mapped))
     rows = len(lines)
     status = "fetched" if rows else "empty"

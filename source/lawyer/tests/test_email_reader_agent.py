@@ -30,7 +30,7 @@ def test_the_tools_are_exactly_the_specs_under_both_prefixes():
 
 def test_it_can_neither_change_the_mailbox_nor_read_a_message_directly():
     tools = " ".join(agent_tools(AGENT))
-    for forbidden in ("get_email", "save_message", "plan_tier2", "dedupe_apply", "move_messages", "dedupe_scan", "ingest_result"):
+    for forbidden in ("get_email", "save_message", "dedupe_apply", "move_messages", "dedupe_scan", "ingest_result"):
         assert forbidden not in tools
 
 
@@ -48,8 +48,8 @@ def test_the_rules_version_matches_the_mail_server():
     assert stated.group(1) == coded.group(1)
 
 
-def test_the_list_only_path_is_still_in_the_skill():
+def test_the_skill_moves_copies_to_duplicates_and_leaves_none_to_remove_by_hand():
     text = SKILL.read_text(encoding="utf-8")
-    assert "Ask for no approval and never call `mail__dedupe_plan_tier2` or `mail__dedupe_apply`." in text
-    assert "Never empty Trash" in text
-    assert "`JUDGE <scan_id>`" in text
+    assert "Duplicates" in text
+    assert "mail app" not in text
+    assert "`JUDGE <scan_id>`" not in text
