@@ -65,7 +65,7 @@ class BareIngestReportContractTests(unittest.TestCase):
         self.assertIn("raw and unreviewed", REPORT_ONLY)
 
     def test_step_zero_relays_the_proposal(self):
-        self.assertIn("ending with its proposal", INGEST)
+        self.assertIn("End with one proposal covering all of it", INGEST)
         self.assertNotIn("The practitioner then names what to ingest", INGEST)
 
     def test_bare_ingest_routes_to_the_report_only_mode(self):
