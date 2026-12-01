@@ -17,6 +17,7 @@ description: "Use when the user asks to \"bill a client\", \"run billing for [ma
 | Step 4 — Read the bill to find the exact last-billed date | Setting the start of the unbilled period |
 | Step 5 — Cross-check against matter-data / practice-data | Verifying the last invoice or recording invoices |
 | Step 6 — Run the time work | Carrying the matter from its dates of work to confirmed billable lines |
+| Showing which dates are left (`references/date-calendar.md`) | A bill already under way is resumed, or the practitioner asks which dates are left |
 | Step 7 — The chart | The last signed invoice has a chart, or the practitioner asks for one |
 | Step 8 — Render the draft invoice | The billable time summary has passed |
 | Step 9 — Present the draft, make it ready for signature, and stop | The draft is rendered |
@@ -87,6 +88,8 @@ If the hash matches and there is no newer signed invoice, Steps 2 to 5 count as 
 
 > This bill started on 29 October. The last invoice, INV#12345, billed to 14 September, still matches, so I am not checking it again. An earlier run got as far as a draft on 30 October, but the time work and everything after it run again. Next is the time work.
 
+Then show the calendar of dates left to review, by `references/date-calendar.md`.
+
 **Reopen,** only from Ready for signature, and only when the practitioner asks for it and says why. Set `state` to `in_progress`, add the reopen to `history`, and add the final copy to `superseded`. Tell the practitioner that the unmarked copy stays on disk, is now superseded and should not be signed. Neither rename nor move it. The bill keeps its number. Then run the test above.
 
 **Start-over,** only on the practitioner's confirmation, from either live state. First say what it means: the evidence, the time judgments and the TimeCamp changes already made stay, the drafts stay on disk, and everything else is asked afresh, except that line answers already given at vetting stay in use for now. On their yes, set `state` to `ended_started_over`, add it to `history`, and go to Step 2. Step 5 creates a new bill.
@@ -135,6 +138,8 @@ Use the rows Step 2 read to compare what practice-data holds with the invoice re
 ## Step 6 — Run the time work
 
 Write each numbered item's row in the bill record as it finishes.
+
+The practitioner can ask at any time which dates are left: show the calendar by `references/date-calendar.md`.
 
 This step needs the billing plugin. If no billing skill is in your skill list, tell the practitioner that the time work needs the billing plugin installed, and stop. Never tally time from the TimeCamp web app: a figure that did not come from the connector is not used.
 
