@@ -1,6 +1,6 @@
 # How Probanda bills a client: the `/bill` process
 
-Checked against commit `341d34ee` on `main` of probanda-dev, 2026-11-30. First written against commit `c9154155`, 2026-11-06, and last brought up to date before this against commit `237d488c`, 2026-11-11.
+Based on commit `7043f4a2` on `main` of probanda-dev, 2026-11-30.
 
 This is the prose behind the diagram `Client billing.html` in this folder. It describes the process as built, not as it might be improved.
 
