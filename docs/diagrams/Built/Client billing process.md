@@ -130,14 +130,16 @@ The review page is served from the PC, built from the stored blocks with no mode
 - writes a changed matter or description to TimeCamp one entry at a time, in a write that re-reads the entry itself, and saves the outcome to the block. A block that cites no entry, or more than one, is not written, and its card shows why. A staff member's TimeCamp note is left alone, and a locked entry is reported, never written.
 - redrafts both halves of a split from the stored evidence and readings, opening no image. A merge joins descriptions by script. Originals are kept and linked, so Undo restores them until the time is on an issued invoice.
 
+With TimeCamp switched off in the firm's settings, the session makes no TimeCamp call, and an approved card waits for no TimeCamp write.
+
 Work that no TimeCamp entry covers appears as a flagged block that states an estimate, and is approved or written off on the page. The session never creates a TimeCamp entry. A day reads as clear when it is judged and no block on it is flagged.
 
 ### Step 6.4: Tie out the reviewed blocks (`/vet-billable-time`)
 
-1. **Pull** the matter's billable TimeCamp entries since the last billed date.
+1. **Pull** the matter's billable TimeCamp entries since the last billed date, only when TimeCamp is switched on. With it off, the reviewed blocks are the only path.
 2. **First tie-out** (`tie_out.py pull`, described in section 4). An unjudged date goes back to Step 6.2.
 3. **Rates, initials and firm rules** come from the practice database, or from the retainer letter. **Human:** a missing rate, missing initials, and whether clerical staff work is billed are each asked once.
-4. **Export the blocks** to a file and turn them into the lines `tie_out.py` reads (`blocks_export.py`). Each TimeCamp entry joins the live blocks that cite it: a written-off block, or one that moved the time to another matter, writes the entry off, and an approved or auto-assigned block bills it, with the evidence its block cites. A block with no entry becomes an approved estimate. A row whose matter is not this matter is flagged "wrong matter" and goes back to `/timecamping`. The export refuses, writing nothing, while any day is not clear, an entry has no block, or a block with no entry states no estimate. **Human:** a refusal sends the practitioner back to the page for the flagged block.
+4. **Export the blocks** to a file and turn them into the lines `tie_out.py` reads (`blocks_export.py`). Each TimeCamp entry joins the live blocks that cite it: a written-off block, or one that moved the time to another matter, writes the entry off, and an approved or auto-assigned block bills it, with the evidence its block cites. A block with no entry becomes an approved estimate. A late date (under-billed or suspicious, on or before the last billed date) is answered on the page like any other day, and is not asked about again in chat. A row whose matter is not this matter is flagged "wrong matter" and goes back to `/timecamping`. The export refuses, writing nothing, while any day is not clear, an entry has no block, or a block with no entry states no estimate. **Human:** a refusal sends the practitioner back to the page for the flagged block.
 5. **Final tie-out** (`tie_out.py final`). On a pass it writes the billable time summary and audit file to `BILLING`, plus `invoice_lines.json`, the line map and the time entries. The line map gives each invoice line the ids of its blocks, so a line opens its block on the page.
 6. **Record the time entries** in the practice database.
 
@@ -171,6 +173,7 @@ The draft, the summary and the audit file are presented, with the summary's gaps
 ### Resuming, reopening and starting over
 
 - **Resuming:** a fresh session re-tests Steps 2 to 5 cheaply, by hashing the recorded invoice and looking for a newer signed one. Steps 6 to 9 always run again.
+- **Re-checking:** only when the practitioner asks for a second opinion on a date or a bill. One fresh day reviewer per judged date, or per chunk, judges from the evidence alone. A stored block it disagrees with, on times or on matter, goes back to flagged with its approval kept. Nothing stored is overwritten and nothing is written to TimeCamp.
 - **Reopening:** a bill waiting for signature can be reopened on the practitioner's request, with a reason. The unmarked copy is then superseded.
 - **Starting over:** this needs the practitioner's confirmation. It keeps the evidence, the review decisions and TimeCamp changes, and asks everything else afresh.
 
