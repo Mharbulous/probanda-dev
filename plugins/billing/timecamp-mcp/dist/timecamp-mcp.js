@@ -1,4 +1,4 @@
-// build-stamp: 88adf589cf28
+// build-stamp: 2c51672abeba
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15755,7 +15755,6 @@ var CONTENT_SOURCES = {
   mail__download_attachment: "email attachment",
   mail__dedupe_scan: "email",
   mail__dedupe_read_comparison: "email",
-  mail__dedupe_plan_tier2: "email",
   calendar__list_events: "calendar",
   calendar__get_event: "calendar",
   contacts__search: "contacts",
@@ -15867,7 +15866,7 @@ function pluginManifest(installRoot) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "88adf589cf28";
+var BUILD_STAMP = false ? null : "2c51672abeba";
 
 // src/local-page/listener.ts
 import { createServer, get } from "node:http";

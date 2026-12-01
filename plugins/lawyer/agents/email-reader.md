@@ -3,8 +3,8 @@ name: email-reader
 description: >
   Judges each group of email copies that share a Message-ID but differ in bytes, and keeps
   each verdict in the verdict record, with a one-line reason and no message text. It cannot
-  change the mailbox or write case data. Dispatched by /deduping-email with the one line
-  JUDGE <scan_id>, one instance per scan.
+  change the mailbox or write case data. Dispatched with the one line JUDGE <scan_id>, one
+  instance per scan.
 model: opus
 effort: high
 tools:

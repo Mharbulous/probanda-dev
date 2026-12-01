@@ -67,21 +67,15 @@ ACTS = {
                    "document. They become part of the file",
     "troubleshoot__record": "add this entry to Probanda's shared store, where other Probanda users can read it: "
                             "symptom \"{symptom}\", cause \"{cause}\", fix \"{fix}\"",
-    "dedupe_apply": "move {expected_count} duplicate email copies, listed in plan {plan_id}, to Trash",
 }
 # Gated acts that can be undone, by the end of the tool's name: what the approval says the
 # practitioner understands, in place of "one-way and irreversible", and the warning shown.
-REVERSIBLE = {
-    "dedupe_apply": {
-        "understand": "They can be recovered from Trash, but the mail server may empty Trash on its own schedule.",
-        "warning": "**This step moves email to Trash: it can be recovered from there until the mail server empties "
-                   "Trash on its own schedule.**",
-    },
-}
+REVERSIBLE = {}
 # Gated tools that check their own approval, by their name on their server (see the docstring).
-# The address book's tools are not gated: the practitioner decided on 2026-11-13 that adding,
-# merging and restoring contacts needs no approval step.
-CHECKS_OWN_APPROVAL = ("mail__dedupe_apply",)
+# None is gated now. The address book's tools are not gated: the practitioner decided on 2026-11-13
+# that adding, merging and restoring contacts needs no approval step. Nor is mail__dedupe_apply: it
+# moves copies only to a Duplicates folder the server never empties (2026-11-30).
+CHECKS_OWN_APPROVAL = ()
 SECRET_FILE = "page-api.secret"
 SECRET_BYTES = 32
 MARKER = re.compile(r"\[approval-gate act=([0-9a-f]{64})\]")
