@@ -13,7 +13,7 @@ import type { RenderContext } from "./render-context.js";
 import { rows } from "../query-rows.js";
 
 /** Where a paragraph attaches an exhibit: `{exhibit:<document_id>}` in its stored text. */
-const EXHIBIT_TOKEN = /\{exhibit:(\d+)\}/g;
+export const EXHIBIT_TOKEN = /\{exhibit:(\d+)\}/g;
 
 function placedDocumentIds(text: string): number[] {
   return [...text.matchAll(EXHIBIT_TOKEN)].map((m) => Number(m[1]));

@@ -13,7 +13,7 @@ Fixed-text jobs `/prepare` may offer per Writing kind (the 2026-09-21 design §6
 | A letter kind (any `_NoVenue` letter kind, or a venue's `letter` kind) | `Deliver` alone, at the letter's save (ADR 0024 D10; a letter saved before 2026-10-23 also holds `Draft the letter`) |
 | `internal-memo` | `Deliver` alone, at the memo's save, with the memo's own intent and steps below (#1161: a memo is sent like a letter; a memo saved before 2026-10-23 also holds `Draft the letter`) |
 | `unstructured` (a venue's stock type for a document type with no type file of its own), or `unstructured-<recipient>` (a `_NoVenue` recipient's) other than `unstructured-internal` | `Draft the Writing` and `Deliver`, both at the Writing's save |
-| `unstructured-internal` (the `_NoVenue` stock type for a Writing for counsel only, which is never sent) | `Draft the Writing` alone, at the Writing's save: no `Deliver` |
+| `unstructured-internal` (the `_NoVenue` stock type for a Writing for counsel only, which is never sent) or `efd-plan` | `Draft the Writing` alone, at the Writing's save: no `Deliver` |
 
 Each is written by one `drafting_data__create_job` call (`jobs-create.md` §3, `guard: "none"`, no `created_by`) as `kind = 'work'`, with `billing_anchor` by §3's rule and `priority` from §3's priority read. This section's text supplies the call's `title`, `intent`, `steps` and `scope`. **`filing_id` is always the lead Writing's id** — the Notice of Application, the Application Response, or the letter — and never NULL: a proceeding-scoped stock job would show on every later Writing's board and survive this Writing's retirement.
 
@@ -161,7 +161,7 @@ The memo's save follows the letter save idiom below with this text in place of t
 
 The Writing's save writes `Draft the Writing` and this `Deliver` by two `drafting_data__create_job` calls, `Draft the Writing` first, then `Deliver` with `blocks` naming the `ticket_id` the first call returned. By hand: call 1 for each job, then call 3 for `Draft the Writing`'s step and its four scope rows, this `Deliver`'s two steps with the letter's scope rows as in the letter save idiom below, and one `ticket_blocks` row from `Draft the Writing` to `Deliver`. A `Deliver` an earlier save wrote with the letter's text keeps it.
 
-An `unstructured-internal` Writing's save writes `Draft the Writing` alone, by one `drafting_data__create_job` call; by hand, call 1 inserts that one row, call 2 recovers its id, and call 3 writes its step and its four scope rows. No `Deliver` row and no `ticket_blocks` edge are written. Its stored layout declares no `recipients`, and its Work Board has no `gate` row, because it is never sent.
+An `unstructured-internal` or `efd-plan` Writing's save writes `Draft the Writing` alone, by one `drafting_data__create_job` call; by hand, call 1 inserts that one row, call 2 recovers its id, and call 3 writes its step and its four scope rows. No `Deliver` row and no `ticket_blocks` edge are written. Its stored layout declares no `recipients`, and its Work Board has no `gate` row, because it is never sent.
 
 **These twelve jobs sit outside §14's nothing-open test**, read by these titles, so a queued stock job never holds the gate job back. That is their only exception in the job checklist: every other script treats them as ordinary `work` jobs. (The `gate` completion criterion, which reads unmet while a job is open, leaves out all twelve by the same titles, and §14a's `Pre-send gate` job too.)
 

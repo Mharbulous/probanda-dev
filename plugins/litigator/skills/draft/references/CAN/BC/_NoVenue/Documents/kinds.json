@@ -70,6 +70,17 @@
       "recipient": "internal"
     },
     {
+      "file": "efd-plan",
+      "name": "EFD plan",
+      "aliases": [
+        { "name": "efd_plan" },
+        { "name": "efd plan" },
+        { "name": "examination for discovery plan" },
+        { "name": "discovery plan" }
+      ],
+      "recipient": "internal"
+    },
+    {
       "file": "release",
       "name": "Release",
       "aliases": [

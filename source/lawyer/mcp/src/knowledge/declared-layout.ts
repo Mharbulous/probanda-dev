@@ -60,6 +60,7 @@ export function extractJsonBlock(content: string, file: string, exactlyOne: bool
 export const PROJECTIONS: readonly string[] = [
   "caption", "orders-sought", "facts", "legal-basis", "material-relied-on", "witness-statements",
   "positions", "hearing-details", "parties", "addressee", "sender", "signature-block", "approved-as-to-form", "terms", "form-source",
+  "examination-details", "examination-preliminaries", "examination-topics", "exhibits-shown",
 ];
 export const GOAL_CRITERIA: readonly string[] = [
   "orders-sought", "orders-positioned", "primary-authority", "excerpts", "noting-up",

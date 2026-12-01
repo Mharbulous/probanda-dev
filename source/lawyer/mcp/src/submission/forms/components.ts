@@ -14,8 +14,8 @@ export interface FrontmatterFields {
   documentType: string;
   /** The Writing's title (filings.title). */
   documentName: string;
-  /** The Writing's date as written, else BLANK_UNDERLINE. */
-  documentDate: string;
+  /** The Writing's date as written, else BLANK_UNDERLINE; undefined for a type that prints no date line. */
+  documentDate?: string;
   venue: string;
   proceedingFileNo: string;
   revision: number;
@@ -37,7 +37,7 @@ export function frontmatterHeader(f: FrontmatterFields): string {
     `Client no: ${f.clientNo}`,
     `Document Type: ${f.documentType}`,
     `Document Name: ${f.documentName}`,
-    `Document Date: ${f.documentDate}`,
+    ...(f.documentDate === undefined ? [] : [`Document Date: ${f.documentDate}`]),
     `Venue: ${f.venue}`,
     `Proceeding File no: ${f.proceedingFileNo}`,
     `Revision: ${f.revision}`,

@@ -11,6 +11,19 @@ export function fetchDocumentLabels(dbPath: string, documentIds: number[]): Map<
   return new Map(found.map((d) => [d.id, d.label]));
 }
 
+/** The best copy of a document's label group (drafting-data filing-checklists.md §16): the group's row
+ * marked `is_best_copy`, else the document itself, which is also the answer when it is alone in its
+ * group. Null when no such document exists. */
+export function fetchBestCopyId(dbPath: string, documentId: number): number | null {
+  const found = rows<{ id: number }>(
+    dbPath,
+    `SELECT b.id FROM documents d JOIN documents b ON b.proceeding_id = d.proceeding_id AND b.label = d.label
+     WHERE d.id = ? AND (b.is_best_copy = 1 OR b.id = d.id) ORDER BY b.is_best_copy DESC, b.id LIMIT 1`,
+    [documentId]
+  );
+  return found[0]?.id ?? null;
+}
+
 /** "Affidavit #<n> of <deponent>" for a document with a deponent recorded (the number left out when
  * none is recorded), else the document's own label. One composition for every place an affidavit is
  * named: Form 32's Part 4 line and the Part 2 citation, in the mockup and the filed face alike. */

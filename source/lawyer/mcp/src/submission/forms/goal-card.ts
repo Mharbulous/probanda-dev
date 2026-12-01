@@ -50,11 +50,12 @@ function cardText(
 const REVIEW_ONLY_TEXT = "Only your review remains. Every other drafting condition holds.";
 const reviewOnly = (drafting: readonly GoalCriterion[]): boolean => drafting.every((c) => c.state === "met" || (c.id === "counsel-review" && c.state === "unmet"));
 
-/** Whether the Writing was created on `_NoVenue`'s `unstructured-internal`, for counsel only and never
- * sent or filed (jobs-stock.md §3b): its card has no `gate` row, and a `Deliver` an earlier save left
- * on it is never dispatched. Read off the stored type file, as render-general.ts reads a stock type. */
+/** Whether the Writing was created on `_NoVenue`'s `unstructured-internal` or `efd-plan`, for counsel
+ * only and never sent or filed (jobs-stock.md §3b): its card has no `gate` row, and a `Deliver` an
+ * earlier save left on it is never dispatched. Read off the stored type file, as render-general.ts
+ * reads a stock type. */
 export function isInternalWriting(filing: FilingRow): boolean {
-  return filing.layout_snapshot !== null && /\/Documents\/unstructured-internal\.md$/.test(storedLayout(filing).type_file ?? "");
+  return filing.layout_snapshot !== null && /\/Documents\/(unstructured-internal|efd-plan)\.md$/.test(storedLayout(filing).type_file ?? "");
 }
 
 /** An internal Writing's card string (isInternalWriting). It has no gate row and nothing to send, so

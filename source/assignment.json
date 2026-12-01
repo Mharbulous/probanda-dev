@@ -140,6 +140,7 @@
         "work"
       ],
       "agents": [
+        "efd-plan-checker",
         "marshal-facts",
         "rules-improviser",
         "rules-reorienter",

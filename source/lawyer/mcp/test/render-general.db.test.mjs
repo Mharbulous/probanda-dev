@@ -575,6 +575,7 @@ INSERT INTO filing_documents (filing_id, document_id, ordinal, role) VALUES (${i
   await g.prose(id, "background", "The parties signed the agreement.\n\nThe respondent stopped paying.");
 
   const md = docOf(render(g, id), "General_writing").markdown;
+  assert.match(headerOf(md), /^Document Date: /m);
   for (const line of [
     /^## Part I — Parties$/m,
     /^Ada Client, Petitioner$/m,

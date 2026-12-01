@@ -173,6 +173,9 @@ const firmOpen = (s: CitedState): boolean => s.item?.status !== "confirmed" && s
  * type, not the document, so an Unstructured Writing prints no title heading: the document's own
  * title, where it has one, is printed wording in its slots. */
 const STOCK_UNSTRUCTURED = /\/Documents\/unstructured(-[a-z-]+)?\.md$/;
+/** `_NoVenue`'s EFD plan: its title block is printed by its `examination-details` part, so it prints
+ * no title heading, and it has no date, so its header has no Document Date line. */
+const EFD_PLAN = /\/Documents\/efd-plan\.md$/;
 
 /** One `General_writing` document from the stored layout, with `cited` from citedStates, the
  * parts it printed with no content, and the clause lines it tagged `[currency: ...]`, both of which
@@ -198,7 +201,8 @@ export function renderGeneral(
   // The header is built last, because its optional fields are read after the body (the page
   // estimate counts it, and a cited item is unplaced only once every line has printed).
   const lines: string[] = [];
-  if (!STOCK_UNSTRUCTURED.test(stored.type_file ?? "")) lines.push("", withTag(`# ${title}`, tagAt("type", "title")));
+  const efdPlan = EFD_PLAN.test(stored.type_file ?? "");
+  if (!STOCK_UNSTRUCTURED.test(stored.type_file ?? "") && !efdPlan) lines.push("", withTag(`# ${title}`, tagAt("type", "title")));
 
   const body: string[] = [];
   let numbered = 0;
@@ -270,7 +274,7 @@ export function renderGeneral(
     proceedingFileNo: ctx.proceeding.file_number ?? "",
     documentType: generalDocumentName(title, ctx.filing.title),
     documentName: ctx.filing.title,
-    documentDate: date === "" ? BLANK_UNDERLINE : date,
+    documentDate: efdPlan ? undefined : date === "" ? BLANK_UNDERLINE : date,
     revision: ctx.revision,
     rendered: ctx.rendered,
     lists: [

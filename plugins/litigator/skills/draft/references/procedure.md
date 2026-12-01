@@ -63,7 +63,7 @@ This section's rules are in `references/substance-and-revise.md`. Read it when a
 **3. Mockups.** Nothing to write. The server already wrote each mockup host-side. Never write, edit, or re-create one.
 
 <!-- atom id=draft.render.present ops=render,present_file -->
-**4. Present.** Before presenting any file as a card other than the pages (a mockup, an enclosure, a report, a drafted email), read `references/present-files.md`, Present, which holds the one-call rule, enclosure reading, remote-device staging, refresh, the skip rule and the failure line. A letter, email or memo mockup is presented only as SKILL.md ban 20 allows. At the opening no mockup is presented (section 7); a mockup is first presented by a later render that writes it. The pages are never staged or presented by this step: section 7 presents them, and when a `render` or `drafting_data__complete_job` result reports `pages_written` true and `board_changed` true the page at that result's `milestone_path` is presented again as a card (section 7).
+**4. Present.** Before presenting any file as a card other than the pages (a mockup, an enclosure, a report, a drafted email), read `references/present-files.md`, Present, which holds the one-call rule, enclosure reading, remote-device staging, refresh, the skip rule and the failure line. A letter, email or memo mockup is presented only as SKILL.md ban 20 allows. An EFD plan mockup is presented only after the check in its type file, `CAN/BC/_NoVenue/Documents/efd-plan.md`, has returned no difference. At the opening no mockup is presented (section 7); a mockup is first presented by a later render that writes it. The pages are never staged or presented by this step: section 7 presents them, and when a `render` or `drafting_data__complete_job` result reports `pages_written` true and `board_changed` true the page at that result's `milestone_path` is presented again as a card (section 7).
 
 <!-- atom id=draft.render.layout ops=present_file -->
 **5. Layout confirmation.** When a presented mockup carries an `[unverified: …]` or `[source changed: …]` tag, or the practitioner accepts or asks to re-snapshot a layout item, read `references/present-files.md`, Layout confirmation.
@@ -118,6 +118,8 @@ This section's rules are in `references/assemble-then-gate.md`. Read it when the
 | The practitioner asks to reply to a message from the tribunal, a registry or another party's counsel, and not for a letter (section 1) | `references/reply.md` |
 <!-- atom id=draft.ref.source-trace ops=letter,reply_route,present_file -->
 | A letter, email or memo mockup is about to be presented, or any email is about to be written, after the scrivener has returned its text (SKILL.md ban 20), or a respondent's factum mockup whose Part 1 changed is about to be presented | `references/source-trace.md` |
+<!-- atom id=draft.ref.efd-plan-check ops=render,present_file -->
+| An EFD plan mockup is about to be presented | `references/CAN/BC/_NoVenue/Documents/efd-plan.md`, Check before presenting |
 <!-- atom id=draft.ref.reliance-check ops=letter,reply_route -->
 | The scrivener's `sources` hold an entry with a `fact_id`, or the practitioner asks to verify the facts a draft or paragraph relies on | `references/reliance-check.md` |
 <!-- atom id=draft.ref.unstructured ops=unstructured -->

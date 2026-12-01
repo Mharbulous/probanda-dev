@@ -19,7 +19,8 @@ import { CITATION_MISSING, lawStatementCitationLine, lawStatementMarkers, scruti
 import { statementBlock } from "./statement-lines.js";
 import { clauseMarkers, dedupeLineMarkers, gapMarker, printMarkerSets, unservedPetitumMarker, type ClauseRow } from "./markers.js";
 import { lawItem, recordCriterionGlyphs, recordGlyphs, recordJurisdictionLadder } from "./proposal-inventory.js";
-import { exhibitNumbersForFiling, fetchDocumentLabels, fetchFilingDocuments, fetchNotBestCopyMarkers } from "./exhibit-documents.js";
+import { exhibitNumbersForFiling, fetchBestCopyId, fetchDocumentLabels, fetchFilingDocuments, fetchNotBestCopyMarkers } from "./exhibit-documents.js";
+import { EXHIBIT_TOKEN } from "./render-bcsc-affidavit.js";
 import { fetchFactAdmissionAnnotations } from "./admission-annotations.js";
 import { fetchFactStatements, fetchSubmissionFacts, fetchSubmissionLaw, fetchSubmissions } from "./submission-reads.js";
 import { fetchOrdersSought } from "./orders-sought.js";
@@ -61,6 +62,8 @@ export interface ProjectionState {
   /** Each prose line breaking a refused format rule (prose-format.ts), in print order, which the
    * filed render refuses on. */
   prose_format: ProseFormatHit[];
+  /** The EFD plan's exhibits, by best copy, in first-shown order, which `exhibits-shown` prints. */
+  exhibits?: { id: number; description: string; source: string; number: string }[];
 }
 
 /** A prose line breaking a refused format rule: its slot, the refused rules, and the line. */
@@ -523,6 +526,206 @@ const approvedAsToForm: Projection = (ctx, _part, state) => {
   return ["APPROVED AS TO FORM:", "FOR THE COURT", ...counsel[0], SIGNING_SPACE, "Deputy Registrar", ...counsel.slice(1).flat()];
 };
 
+// ------------------------------------------------------------ EFD plan --
+// `_NoVenue`'s efd-plan.md, an examination for discovery plan. It reads the slots witness, time,
+// location, interpreter, preparation, terms_defined, topics and exhibit_sources. Its fixed wording is
+// held here, as Form 32's is in components.ts, because a layout cannot pass text to a projection.
+
+const TIME_PLACEHOLDER = "[date and time the examination is scheduled to commence]";
+const LOCATION_PLACEHOLDER = "[address where the examination will be conducted]";
+const PLEADINGS_ITEM = "A copy of the pleadings";
+const REPORTER_GROUND_RULES = [
+  "The court reporter is recording everything said today, so please answer each question out loud, in words, rather than with a nod or a gesture.",
+  "Please wait until I have finished each question before you answer, and I will wait until you have finished each answer before I ask the next question.",
+  "If you do not understand a question, please say so and I will rephrase it. If you answer it, I will take it that you understood it.",
+  "If you need a break, please tell me. I may ask you to answer the question in front of you first.",
+];
+const INTERPRETER_GROUND_RULES = [
+  "The court reporter is recording everything said today, so please answer each question out loud, in words, rather than with a nod or a gesture.",
+  "Please answer in your own language. Wait until the interpreter has finished interpreting each question in full before you answer.",
+  "If you do not understand a question, or the interpretation of it, please say so and I will rephrase it. If you answer it, I will take it that you understood it.",
+  "If you need a break, please tell me. I may ask you to answer the question in front of you first.",
+];
+const CLOSING_QUESTIONS = [
+  "Are there any documents relevant to the matters in issue in your possession or control that you have not yet produced?",
+  "Is there any answer you have given today that you wish to correct or add to?",
+  "I reserve the right to continue this examination, including on any documents produced and any answers given after today.",
+];
+const GOAL_LABELS: ReadonlyMap<string, string> = new Map([
+  ["admit-document", "Admit the existence or non-existence of a document"],
+  ["admit-fact", "Admit a specific fact"],
+  ["information", "Provide specific information"],
+  ["exhaust-memory", "Exhaust memory"],
+  ["request-production", "Request production of a document"],
+]);
+
+/** A `terms_defined` line: `{party:N}* = <short name> | person|corporation`, `*` marking the examinee. */
+const TERM_LINE = /^\{party:(\d+)\}(\*?)\s*=\s*(.+?)\s*\|\s*(person|corporation)\s*$/;
+/** An `exhibit_sources` line: `{exhibit:N} = <number> | <description> | {party:A},{party:B}`. */
+const SOURCE_LINE = new RegExp(`^${EXHIBIT_TOKEN.source}\\s*=\\s*([^|]+?)\\s*\\|\\s*([^|]+?)\\s*\\|\\s*(.+)$`);
+const PARTY_TOKEN = /\{party:(\d+)\}/g;
+const EXHIBIT_ALONE = new RegExp(`^${EXHIBIT_TOKEN.source}$`);
+const TOPIC_HEADING = /^#\s+(.+)$/;
+const GOAL_LINE = /^goal:\s*([^|]+?)\s*\|\s*(.+)$/;
+/** A question's pleading pinpoint, `[NOCC para. 33]`, at its end. */
+const PINPOINT = /\s*\[([^[\]]+)\]$/;
+
+/** A slot's row, or undefined while it holds no text. */
+function written(state: ProjectionState, name: string): { id: number; text: string } | undefined {
+  const row = state.prose.get(name);
+  return row === undefined || row.text.trim() === "" ? undefined : row;
+}
+
+/** A slot's paragraphs, split on blank lines, each joined into one line. */
+function paragraphsOf(text: string): string[] {
+  return text
+    .trim()
+    .split(/\r?\n[ \t]*\r?\n/)
+    .map((p) => p.trim().replace(/\s*\r?\n\s*/g, " "))
+    .filter((p) => p !== "");
+}
+
+/** One line of a prose row's wording, through the prose format check. */
+function checkedLine(ctx: RenderContext, state: ProjectionState, name: string, id: number, text: string): string {
+  return checkFormat(ctx, name, id, [text], state)[0];
+}
+
+/** The examinee's short name: the `terms_defined` line marked `*`. */
+function examineeShortName(state: ProjectionState): string | null {
+  const row = written(state, "terms_defined");
+  if (row === undefined) return null;
+  for (const line of row.text.split(/\r?\n/)) {
+    const m = TERM_LINE.exec(line.trim());
+    if (m !== null && m[2] === "*") return m[3];
+  }
+  return null;
+}
+
+/** An exhibit's source label without its number: the role's when its producers are every party
+ * sharing one role ("The Defendants' document"), else the examinee's ("The Company's document").
+ * Null when the examinee's short name it needs is not defined. */
+function exhibitSource(ctx: RenderContext, state: ProjectionState, producers: ReadonlySet<number>): string | null {
+  for (const role of new Set(ctx.parties.map((p) => p.role))) {
+    const group = ctx.parties.filter((p) => p.role === role);
+    if (group.length === producers.size && group.every((p) => producers.has(p.id))) {
+      const name = pluralizeRole(role, group.length);
+      return `The ${name}${name.endsWith("s") ? "'" : "'s"} document`;
+    }
+  }
+  const short = examineeShortName(state);
+  return short === null ? null : `${short.charAt(0).toUpperCase()}${short.slice(1)}'s document`;
+}
+
+/** An `{exhibit:N}` paragraph's subsection: the best copy of N's label group, printed from that
+ * copy's `exhibit_sources` line, and recorded once, in first-shown order, for `exhibits-shown`. Each
+ * gap is keyed on its document, so two exhibits' gaps stay two open items. */
+function exhibitSubsection(ctx: RenderContext, state: ProjectionState, token: number): string[] {
+  const best = fetchBestCopyId(ctx.dbPath, token);
+  if (best === null) return [gap(ctx, state, `exhibit ${token} is not a document of this matter`, { table: "documents", id: token })];
+  const at = { table: "documents", id: best };
+  const row = written(state, "exhibit_sources");
+  const line = (row?.text.split(/\r?\n/) ?? []).map((l) => SOURCE_LINE.exec(l.trim())).find((m) => m !== null && Number(m[1]) === best);
+  if (line === undefined || line === null) return [gap(ctx, state, `exhibit_sources has no line for document ${best}`, at)];
+  const [, , number, description, producers] = line;
+  const source = exhibitSource(ctx, state, new Set([...producers.matchAll(PARTY_TOKEN)].map((m) => Number(m[1]))));
+  const shown = (state.exhibits ??= []);
+  if (!shown.some((e) => e.id === best)) shown.push({ id: best, description, source: source ?? BLANK_UNDERLINE, number });
+  const heading = `### Ex. ___ **${source ?? BLANK_UNDERLINE} ${number} - ${description}**`;
+  return source === null ? [heading, gap(ctx, state, "examinee short name not defined in terms_defined", at)] : [heading];
+}
+
+/** The title block, the examination's time and place, and the preparation checklist. An unwritten
+ * time or place prints its fixed placeholder, which is no open item. */
+const examinationDetails: Projection = (ctx, _part, state) => {
+  const witness = written(state, "witness");
+  const of = witness === undefined ? [notWritten(ctx, "witness", state)] : withReview(ctx, "witness", witness.id, [`of ${checkedLine(ctx, state, "witness", witness.id, paragraphsOf(witness.text).join(" "))}`]);
+  const field = (name: string, label: string, placeholder: string): string => {
+    const row = written(state, name);
+    return row === undefined ? `${label}: ${placeholder}` : withReview(ctx, name, row.id, [`${label}: ${checkedLine(ctx, state, name, row.id, paragraphsOf(row.text).join(" "))}`])[0];
+  };
+  const prep = written(state, "preparation");
+  const items = prep === undefined ? [] : withReview(ctx, "preparation", prep.id, paragraphsOf(prep.text).map((p) => `- [ ] ${checkedLine(ctx, state, "preparation", prep.id, p)}`));
+  return [
+    "<hr>**Examination for Discovery**",
+    ...of,
+    "<hr>",
+    "",
+    field("time", "Time", TIME_PLACEHOLDER),
+    field("location", "Location", LOCATION_PLACEHOLDER),
+    "",
+    "Preparation:",
+    `- [ ] ${PLEADINGS_ITEM}`,
+    ...items,
+  ];
+};
+
+/** The ground rules (the interpreter's version while the `interpreter` slot has text), the party
+ * question, and one question per defined term. Unnumbered, so the topics' questions number from 1. */
+const examinationPreliminaries: Projection = (ctx, _part, state) => {
+  const rules = written(state, "interpreter") === undefined ? REPORTER_GROUND_RULES : INTERPRETER_GROUND_RULES;
+  const { registry, file_number } = ctx.proceeding;
+  const missing = [registry ? null : "registry", file_number ? null : "court file number"].filter((m) => m !== null);
+  const lines = [
+    "Ground rules:",
+    ...rules.map((r) => `- ${r}`),
+    "",
+    `- [ ] You are a party to this proceeding, ${registry || BLANK_UNDERLINE} Registry, Court File No. ${file_number || BLANK_UNDERLINE}?`,
+  ];
+  if (missing.length > 0) lines.push(gap(ctx, state, `proceeding ${missing.join(" and ")} not recorded`, { table: "proceedings", id: ctx.proceeding.id }));
+  const terms = written(state, "terms_defined");
+  const termLines = (terms?.text.split(/\r?\n/) ?? []).map((l) => l.trim()).filter((l) => l !== "");
+  termLines.forEach((line, i) => {
+    const at = { table: "filing_prose", id: terms!.id };
+    const m = TERM_LINE.exec(line);
+    const party = m === null ? undefined : ctx.parties.find((p) => p.id === Number(m[1]));
+    if (m === null) lines.push(gap(ctx, state, `terms_defined line ${i + 1} unreadable`, at));
+    else if (party === undefined) lines.push(gap(ctx, state, `terms_defined line ${i + 1} names no party of this proceeding`, at));
+    else lines.push(`- [ ] For convenience, I'd like to refer to ${party.name} as '${m[3]}'. Will you understand which ${m[4]} I am talking about when I say '${m[3]}'?`);
+  });
+  return lines;
+};
+
+/** The `topics` slot in text order: each `# heading` a part, its `goal:` lines a Goals checklist, each
+ * `{exhibit:N}` paragraph an exhibit subsection, every other paragraph a question numbered on the
+ * running paragraph count. Then the closing questions on the same count. */
+const examinationTopics: Projection = (ctx, _part, state) => {
+  const row = written(state, "topics");
+  let n = state.paragraph;
+  let lines: string[] = [];
+  if (row === undefined) lines.push(notWritten(ctx, "topics", state));
+  else {
+    let inGoals = false;
+    for (const p of paragraphsOf(row.text)) {
+      const goal = GOAL_LINE.exec(p);
+      if (goal !== null && !inGoals) lines.push("", "Goals:");
+      inGoals = goal !== null;
+      const heading = TOPIC_HEADING.exec(p);
+      const exhibit = EXHIBIT_ALONE.exec(p);
+      if (goal !== null) {
+        const label = GOAL_LABELS.get(goal[1]);
+        lines.push(label === undefined ? gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row.id }) : `- [ ] ${label}: ${checkedLine(ctx, state, "topics", row.id, goal[2])}`);
+      } else if (heading !== null) lines.push("", `## ${heading[1]}`);
+      else if (exhibit !== null) lines.push("", ...exhibitSubsection(ctx, state, Number(exhibit[1])));
+      else {
+        const pin = PINPOINT.exec(p);
+        const wording = pin === null ? p : `${p.slice(0, pin.index)} (${pin[1]})`;
+        lines.push("", `- [ ] ${++n}. ${checkedLine(ctx, state, "topics", row.id, wording)}`);
+      }
+    }
+    lines = withReview(ctx, "topics", row.id, lines);
+  }
+  lines.push("", "## Closing questions", ...CLOSING_QUESTIONS.flatMap((q) => ["", `- [ ] ${++n}. ${q}`]));
+  state.paragraph = n;
+  return lines;
+};
+
+/** The exhibits the topics showed, in first-shown order, once each. Nothing when none was shown. */
+const exhibitsShown: Projection = (_ctx, _part, state) => {
+  const shown = state.exhibits ?? [];
+  if (shown.length === 0) return [];
+  return ["## Exhibits shown", "", "| Description | Source | Number |", "|---|---|---|", ...shown.map((e) => `| ${e.description} | ${e.source} | ${e.number} |`)];
+};
+
 /** Every projection this runtime prints. */
 export const BUILT_PROJECTIONS: ReadonlyMap<string, Projection> = new Map<string, Projection>([
   ["addressee", ownLines("addressee")],
@@ -536,6 +739,10 @@ export const BUILT_PROJECTIONS: ReadonlyMap<string, Projection> = new Map<string
   ["signature-block", signatureBlock],
   ["approved-as-to-form", approvedAsToForm],
   ["terms", terms],
+  ["examination-details", examinationDetails],
+  ["examination-preliminaries", examinationPreliminaries],
+  ["examination-topics", examinationTopics],
+  ["exhibits-shown", exhibitsShown],
 ]);
 
 /** Members of the closed vocabulary not built yet, each with what holds it back. */
