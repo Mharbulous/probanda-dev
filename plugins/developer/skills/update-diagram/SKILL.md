@@ -3,7 +3,7 @@ name: update-diagram
 description: Use when the developer invokes /update-diagram on a diagram file or folder under docs/diagrams in the probanda-dev repo, or asks to bring one of those diagrams up to date with the code.
 ---
 
-<!-- developer v0.18.0 -->
+<!-- developer v0.18.1 -->
 > **Installed copy.** Relative paths below cite this skill's shipped tree.
 > Resolve in order: current file's dir, `${CLAUDE_SKILL_DIR}/<path>`, then `${CLAUDE_SKILL_DIR}/../<path>` (so `shared/x.md` is `${CLAUDE_SKILL_DIR}/../shared/x.md`).
 > `${CLAUDE_SKILL_DIR}` is this SKILL.md's directory even if unsubstituted: never search or guess.

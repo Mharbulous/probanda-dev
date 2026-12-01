@@ -1,4 +1,4 @@
-// build-stamp: c66f993466bc
+// build-stamp: eaabf4efb7a3
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "c66f993466bc";
+var BUILD_STAMP = false ? null : "eaabf4efb7a3";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -76307,14 +76307,14 @@ function stampDevice(config3) {
   return changed;
 }
 function writeConfigFile(env, config3) {
-  const written = configWritePaths(env);
-  for (const target2 of written) {
+  const written2 = configWritePaths(env);
+  for (const target2 of written2) {
     mkdirSync3(dirname3(target2), { recursive: true });
     const temp = `${target2}.${process.pid}.tmp`;
     writeFileSync(temp, JSON.stringify(config3, null, 2) + "\n", "utf-8");
     renameSync(temp, target2);
   }
-  return written;
+  return written2;
 }
 function deviceIdentity(env = process.env) {
   let config3;
@@ -85583,8 +85583,8 @@ async function config_set_root(args, env = process.env) {
   config3.case_data_root = root;
   stampDevice(config3);
   if (initialize) mkdirSync8(join18(root, "_practice"), { recursive: true });
-  const written = writeConfigFile(env, config3);
-  const result = { path: written[0], created, previous_case_data_root: previous, case_data_root: root, keys_missing: keysMissing(config3) };
+  const written2 = writeConfigFile(env, config3);
+  const result = { path: written2[0], created, previous_case_data_root: previous, case_data_root: root, keys_missing: keysMissing(config3) };
   if (initialize) {
     new SqlitePracticeKv(env).init();
     result.initialized = true;
@@ -85630,8 +85630,8 @@ async function config_set_accounting(args, env = process.env) {
   const accounting2 = isPlainObject4(config3.accounting) ? { ...config3.accounting } : {};
   for (const key of given) accounting2[key] = args[key];
   config3.accounting = accounting2;
-  const written = writeConfigFile(env, config3);
-  return { path: written[0], written, created, changed: given, accounting: accounting2 };
+  const written2 = writeConfigFile(env, config3);
+  return { path: written2[0], written: written2, created, changed: given, accounting: accounting2 };
 }
 
 // src/tools/practice/practice-board.ts
@@ -86807,7 +86807,11 @@ var PROJECTIONS = [
   "signature-block",
   "approved-as-to-form",
   "terms",
-  "form-source"
+  "form-source",
+  "examination-details",
+  "examination-preliminaries",
+  "examination-topics",
+  "exhibits-shown"
 ];
 var GOAL_CRITERIA = [
   "orders-sought",
@@ -88549,11 +88553,11 @@ function touchStatements(dbPath, id, held2) {
 async function touchJob(dbPath, id, token, claim, env = process.env) {
   const statements = touchStatements(dbPath, id, heldBy(dbPath, token, claim));
   if (statements.length === 0) return { recorded: false };
-  const written = await submissionDataWriteAll(dbPath, statements, env);
-  const moved = written.ok && written.results[1].changes === 1;
+  const written2 = await submissionDataWriteAll(dbPath, statements, env);
+  const moved = written2.ok && written2.results[1].changes === 1;
   const held2 = heldBy(dbPath, token, claim);
-  const recorded = moved || written.ok && submissionDataQuery(dbPath, `SELECT 1 FROM tickets WHERE id = ? AND ${held2.sql}`, [id, ...held2.params]).rows.length === 1;
-  return { recorded, ...written.warning ? { warning: written.warning } : {} };
+  const recorded = moved || written2.ok && submissionDataQuery(dbPath, `SELECT 1 FROM tickets WHERE id = ? AND ${held2.sql}`, [id, ...held2.params]).rows.length === 1;
+  return { recorded, ...written2.warning ? { warning: written2.warning } : {} };
 }
 function fetchJobActivity(dbPath) {
   if (!hasTable(dbPath, "kv_store")) return /* @__PURE__ */ new Map();
@@ -89447,7 +89451,7 @@ async function submissionDataTrackSource(args, env = process.env) {
       params: [c3.outcome, c3.reason, id, c3.kind, c3.label, id, ...h3.params]
     }))
   ];
-  const written = statements.length === 0 ? null : await submissionDataWriteAll(args.db_path, [...statements, ...touchStatements(args.db_path, id, h3)], env);
+  const written2 = statements.length === 0 ? null : await submissionDataWriteAll(args.db_path, [...statements, ...touchStatements(args.db_path, id, h3)], env);
   const [read3] = submissionDataQuery(args.db_path, "SELECT status, rejected_at, locked_by FROM tickets WHERE id = ?", [id]).rows;
   if (read3 === void 0) throw new NotFoundError(`${TOOL}: no job ${id} in ${args.db_path}`, "not_found");
   const sources = submissionDataQuery(args.db_path, "SELECT id, kind, label, added_at, closed_at, outcome, reason FROM ticket_sources WHERE ticket_id = ? ORDER BY id", [id]).rows;
@@ -89490,7 +89494,7 @@ async function submissionDataTrackSource(args, env = process.env) {
     status: read3.status,
     rejected_at: read3.rejected_at,
     note,
-    ...written?.warning ? { warning: written.warning } : {}
+    ...written2?.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -89514,7 +89518,7 @@ async function submissionDataApprovePlan(args, env = process.env) {
     throw new DataServerError(`${TOOL2}: job ${id}'s only step is "${PLAN_MARKER}" and nothing was written. What steps will complete this job?`, "plan_marker_only");
   }
   const held2 = heldBy(args.db_path, args.session_token, checkClaim(TOOL2, args.db_path, id, args.session_token, args.claim_no));
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       { sql: `UPDATE tickets SET plan_approved_at = ${nowMinuteSql()} WHERE id = ? AND ${held2.sql} AND plan_approved_at IS NULL`, params: [id, ...held2.params] },
@@ -89522,7 +89526,7 @@ async function submissionDataApprovePlan(args, env = process.env) {
     ],
     env
   );
-  const changes = written.ok ? written.results[0].changes : written.changes;
+  const changes = written2.ok ? written2.results[0].changes : written2.changes;
   const [read3] = submissionDataQuery(args.db_path, "SELECT id, status, rejected_at, locked_by, plan_approved_at FROM tickets WHERE id = ?", [id]).rows;
   if (read3 === void 0) throw new NotFoundError(`${TOOL2}: no job ${id} in ${args.db_path}`, "not_found");
   let outcome;
@@ -89555,7 +89559,7 @@ async function submissionDataApprovePlan(args, env = process.env) {
     status: read3.status,
     rejected_at: read3.rejected_at,
     note,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -92780,6 +92784,15 @@ function fetchDocumentLabels(dbPath, documentIds) {
   const found2 = rows(dbPath, `SELECT id, label FROM documents WHERE id IN (${placeholders})`, documentIds);
   return new Map(found2.map((d3) => [d3.id, d3.label]));
 }
+function fetchBestCopyId(dbPath, documentId) {
+  const found2 = rows(
+    dbPath,
+    `SELECT b.id FROM documents d JOIN documents b ON b.proceeding_id = d.proceeding_id AND b.label = d.label
+     WHERE d.id = ? AND (b.is_best_copy = 1 OR b.id = d.id) ORDER BY b.is_best_copy DESC, b.id LIMIT 1`,
+    [documentId]
+  );
+  return found2[0]?.id ?? null;
+}
 function affidavitName(label2, affidavitNumber, deponentName) {
   return deponentName ? `Affidavit${affidavitNumber ? ` #${affidavitNumber}` : ""} of ${deponentName}` : label2;
 }
@@ -92849,6 +92862,322 @@ function fetchFilingDocuments(dbPath, filingId) {
      ORDER BY fd.ordinal`,
     [filingId]
   );
+}
+
+// src/submission/forms/components.ts
+var BLANK_UNDERLINE = "________";
+function frontmatterHeader(f3) {
+  const lists = (f3.lists ?? []).filter((l3) => l3.items.length > 0).flatMap((l3) => [`${l3.label}:`, ...l3.items.map((item) => `  - ${item}`)]);
+  return [
+    "---",
+    `Matter no: ${f3.matterNo}`,
+    `Matter Description: ${f3.matterDescription}`,
+    `Client Name: ${f3.clientName}`,
+    `Client no: ${f3.clientNo}`,
+    `Document Type: ${f3.documentType}`,
+    `Document Name: ${f3.documentName}`,
+    ...f3.documentDate === void 0 ? [] : [`Document Date: ${f3.documentDate}`],
+    `Venue: ${f3.venue}`,
+    `Proceeding File no: ${f3.proceedingFileNo}`,
+    `Revision: ${f3.revision}`,
+    `Rendered: ${f3.rendered}`,
+    ...lists,
+    "---"
+  ].join("\n");
+}
+function pluralizeRole(role2, count2) {
+  if (count2 <= 1) return role2;
+  return role2.endsWith("s") ? role2 : `${role2}s`;
+}
+function groupPartiesByRole(parties2) {
+  const sorted = [...parties2].sort((a3, b3) => a3.ordinal - b3.ordinal);
+  const groups = [];
+  for (const p3 of sorted) {
+    const last = groups[groups.length - 1];
+    if (last && last.role === p3.role) {
+      last.names.push(p3.name);
+    } else {
+      groups.push({ role: p3.role, names: [p3.name] });
+    }
+  }
+  return groups;
+}
+function formatNameList(names) {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
+function captionTop(heading2, registry2, fileNumber) {
+  const lines2 = ["| | | |", "| :--- | :---: | ---: |"];
+  if (heading2.registry_label !== null) lines2.push(`| | | ${registry2 ?? ""} ${heading2.registry_label} |`);
+  if (heading2.registry_label !== null || fileNumber) lines2.push(`| | | ${heading2.file_number_label} ${fileNumber ?? ""} |`);
+  return lines2;
+}
+function captionPartyRows(parties2, lowerCourt) {
+  return groupPartiesByRole(parties2).flatMap((group, i3) => {
+    const below = lowerCourt?.byRole[group.role] ? `*${lowerCourt.byRole[group.role]}*` : lowerCourt?.missing?.();
+    return [
+      `| ${i3 === 0 ? "BETWEEN:" : "AND:"} | | |`,
+      `| | ${group.names.map((n3) => n3.toUpperCase()).join(" and ")} | |`,
+      `| | | *${pluralizeRole(group.role, group.names.length)}* |`,
+      ...below ? [`| | | ${below} |`] : []
+    ];
+  });
+}
+function styleOfProceedingCaption(parties2, opts) {
+  const lines2 = captionTop(opts.heading, opts.registry, opts.fileNumber);
+  for (const line of [opts.heading.caption_lines].flat()) lines2.push(`| | **${line}** | |`);
+  lines2.push(...captionPartyRows(parties2, opts.lowerCourtRoles));
+  if (opts.titleLine !== void 0) lines2.push(`| | **${opts.titleLine}** | |`);
+  return lines2.join("\n");
+}
+function signatureBlock(party, officerSigned) {
+  const lines2 = [];
+  lines2.push(`Date: ________________`);
+  if (party.counselName) {
+    lines2.push(`Signature of ${party.counselName}, lawyer for the ${party.role}, ${party.name}`);
+  } else {
+    lines2.push(`Signature of ${party.name}, ${party.role} (self-represented)`);
+  }
+  if (officerSigned) {
+    lines2.push("");
+    lines2.push("[ ] Party  [ ] Lawyer for party  [ ] Legal representative for party");
+  }
+  return lines2.join("\n");
+}
+function requisitionWrapper(f3) {
+  const lines2 = [];
+  lines2.push(f3.captionMarkdown);
+  lines2.push("");
+  lines2.push(`**Filed by:** ${f3.filedBy}`);
+  lines2.push("");
+  lines2.push(`**Required:** ${f3.required}`);
+  lines2.push("");
+  if (f3.checklistLeadIn) {
+    lines2.push(f3.checklistLeadIn);
+    lines2.push("");
+  }
+  f3.checklist.forEach((item, i3) => lines2.push(`${i3 + 1}. ${item}`));
+  return lines2.join("\n");
+}
+var STANDARD_MATERIAL_LINES = ["Pleadings filed in this proceeding", "Such further affidavits or filed court documents as this honourable court may allow"];
+function checkboxOrderBlock(rows5) {
+  const lines2 = [];
+  lines2.push("[ ] The order(s) set out in Part 1 of this notice were made in the terms requested in Part 1 of this notice.");
+  lines2.push("[ ] The order(s) set out in Part 1 of this notice were made with the following variations and additional terms:");
+  lines2.push("");
+  rows5.forEach((r3) => lines2.push(`- ${r3.text}${r3.marker ? ` ${r3.marker}` : ""}`));
+  return lines2.join("\n");
+}
+function buildLowerCourtRoleByRole(parties2) {
+  const valuesByRole = /* @__PURE__ */ new Map();
+  for (const p3 of parties2) {
+    const list5 = valuesByRole.get(p3.role) ?? [];
+    list5.push(p3.lower_court_role);
+    valuesByRole.set(p3.role, list5);
+  }
+  const result = {};
+  for (const [role2, values] of valuesByRole) {
+    const first = values[0];
+    if (first !== null && values.every((v4) => v4 === first)) result[role2] = first;
+  }
+  return result;
+}
+var CONTACT_COLUMNS = [
+  { column: "counsel_firm", missing: "firm" },
+  { column: "counsel_name", missing: "counsel" },
+  { column: "address_for_service", missing: "address for service" },
+  { column: "counsel_phone", missing: "telephone" },
+  { column: "counsel_email", missing: "email" }
+];
+function contactCells(c3, gapMarker2) {
+  const texts = [c3.counselFirm ?? gapMarker2, `Attn: ${c3.counselName ?? gapMarker2}`, c3.addressForService ?? gapMarker2, `Tel: ${c3.counselPhone ?? gapMarker2}`, c3.counselEmail ?? gapMarker2];
+  return CONTACT_COLUMNS.map((col, i3) => ({ ...col, text: texts[i3] }));
+}
+function bccaCoverPage(parties2, fields2) {
+  const lines2 = captionTop({ ...fields2.heading, registry_label: "Registry" }, fields2.registry, fields2.fileNumber);
+  lines2.push(`| | | ${fields2.recordLabel} |`);
+  lines2.push("| | **COURT OF APPEAL** | |");
+  if (fields2.onAppealFrom && fields2.onAppealFrom.judge && fields2.onAppealFrom.court && fields2.onAppealFrom.pronounced) {
+    lines2.push(
+      `| | ON APPEAL FROM the order of ${fields2.onAppealFrom.judge} of the ${fields2.onAppealFrom.court} pronounced on ${fields2.onAppealFrom.pronounced} | |`
+    );
+  }
+  lines2.push(...captionPartyRows(parties2, { byRole: fields2.lowerCourtRoleByRole ?? {} }));
+  if (fields2.accessRestrictions) {
+    for (const line of fields2.accessRestrictions.split("\n")) lines2.push(`| | ${line} | |`);
+  }
+  lines2.push(`| | **${fields2.titleLine}** | |`);
+  if (fields2.filingPartyPhrase) lines2.push(`| | ${fields2.filingPartyPhrase} | |`);
+  lines2.push("");
+  lines2.push(`| ${fields2.contacts.map((c3) => formatNameList(c3.names.map((n3) => n3.toUpperCase()))).join(" | ")} |`);
+  lines2.push(`| ${fields2.contacts.map(() => ":---").join(" | ")} |`);
+  const cells = fields2.contacts.map((c3) => contactCells(c3, fields2.gapMarker));
+  for (let row2 = 0; row2 < CONTACT_COLUMNS.length; row2++) lines2.push(`| ${cells.map((c3) => c3[row2].text).join(" | ")} |`);
+  lines2.push(`| ${fields2.contacts.map((c3) => `Counsel for the ${pluralizeRole(c3.role, c3.names.length)}`).join(" | ")} |`);
+  return lines2.join("\n");
+}
+function formatTimeEstimate(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const parts = [];
+  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+  if (mins > 0 || hours === 0) parts.push(`${mins} minute${mins === 1 ? "" : "s"}`);
+  return parts.join(" ");
+}
+function pushExcerptBlockquote(lines2, excerpt, citationLine) {
+  if (!excerpt) return;
+  for (const line of excerpt.split("\n")) {
+    if (line.trim() === "") continue;
+    lines2.push(`> ${line}`);
+  }
+  if (citationLine) lines2.push(citationLine);
+}
+
+// src/submission/forms/render-bcsc-affidavit.ts
+var EXHIBIT_TOKEN = /\{exhibit:(\d+)\}/g;
+function placedDocumentIds(text12) {
+  return [...text12.matchAll(EXHIBIT_TOKEN)].map((m3) => Number(m3[1]));
+}
+function letterFor(index) {
+  let out = "";
+  for (let n3 = index + 1; n3 > 0; n3 = Math.floor((n3 - 1) / 26)) out = String.fromCharCode(65 + (n3 - 1) % 26) + out;
+  return out;
+}
+function exhibitLetters(paragraphTexts) {
+  const letters = /* @__PURE__ */ new Map();
+  for (const text12 of paragraphTexts) {
+    for (const id of placedDocumentIds(text12)) if (!letters.has(id)) letters.set(id, letterFor(letters.size));
+  }
+  return letters;
+}
+function withExhibitLetters(text12, letters) {
+  return text12.replace(EXHIBIT_TOKEN, (_3, id) => `**Exhibit "${letters.get(Number(id))}"**`);
+}
+function fetchAffidavits(dbPath, filingId) {
+  return rows(
+    dbPath,
+    `SELECT d.id, d.deponent AS witness_id, w.name AS deponent_name, d.execution, d.signed_at, d.label, d.affidavit_number
+     FROM filing_documents fd
+     JOIN documents d ON d.id = fd.document_id
+     LEFT JOIN witnesses w ON w.id = d.deponent
+     WHERE fd.filing_id = ? AND fd.role = 'affidavit' AND d.instrument = 'affidavit'
+     ORDER BY fd.ordinal`,
+    [filingId]
+  );
+}
+function affidavitFileName(a3) {
+  return `${a3.label.replace(/[\\/:*?"<>|]/g, "_").trim()}.md`;
+}
+function fetchParagraphLinks(dbPath, paragraphIds) {
+  if (paragraphIds.length === 0) return [];
+  const placeholders = paragraphIds.map(() => "?").join(",");
+  return rows(
+    dbPath,
+    `SELECT psof.statement_paragraph_id, psof.statement_of_fact_id, sof.fact_id, sof.exhibit_id
+     FROM paragraph_statements_of_fact psof
+     JOIN statements_of_fact sof ON sof.id = psof.statement_of_fact_id
+     WHERE psof.statement_paragraph_id IN (${placeholders})
+     ORDER BY sof.id`,
+    paragraphIds
+  );
+}
+function fetchPlacedInProceeding(dbPath, proceedingId) {
+  const texts = rows(
+    dbPath,
+    `SELECT sp.text FROM statement_paragraphs sp
+     JOIN documents d ON d.id = sp.document_id
+     WHERE d.proceeding_id = ? AND d.instrument = 'affidavit'`,
+    [proceedingId]
+  );
+  return new Set(texts.flatMap((t3) => placedDocumentIds(t3.text)));
+}
+function frontmatterFor(ctx) {
+  const fields2 = {
+    clientName: ctx.clientName,
+    clientNo: ctx.clientNo,
+    matterNo: ctx.matterNo,
+    matterDescription: ctx.matterDescription,
+    venue: ctx.proceeding.court_or_centre ?? captionHeadingFor(ctx.filing, ctx.proceeding).display_label,
+    proceedingFileNo: ctx.proceeding.file_number ?? "",
+    documentType: "Affidavit",
+    documentName: ctx.filing.title,
+    documentDate: BLANK_UNDERLINE,
+    revision: ctx.revision,
+    rendered: ctx.rendered
+  };
+  return frontmatterHeader(fields2);
+}
+function renderAffidavit(ctx, a3) {
+  const paragraphs = rows(ctx.dbPath, `SELECT id, text FROM statement_paragraphs WHERE document_id = ? ORDER BY ordinal`, [a3.id]);
+  const links = fetchParagraphLinks(
+    ctx.dbPath,
+    paragraphs.map((p3) => p3.id)
+  );
+  const letters = exhibitLetters(paragraphs.map((p3) => p3.text));
+  const placedInProceeding = fetchPlacedInProceeding(ctx.dbPath, ctx.proceeding.id);
+  const labels = fetchDocumentLabels(ctx.dbPath, [.../* @__PURE__ */ new Set([...letters.keys(), ...links.flatMap((l3) => l3.exhibit_id === null ? [] : [l3.exhibit_id])])]);
+  const labelOf = (id) => labels.get(id) ?? `document ${id}`;
+  const captionParties2 = ctx.parties.map((p3) => ({ name: p3.name, role: p3.role, ordinal: p3.ordinal }));
+  const deponent = a3.deponent_name ?? "________________";
+  const lines2 = [];
+  lines2.push(frontmatterFor(ctx));
+  lines2.push("");
+  lines2.push(`This is Affidavit #${a3.affidavit_number ?? "____"} of ${deponent} in this case and was made on ${a3.execution ?? "________________"}.`);
+  lines2.push("");
+  lines2.push(
+    styleOfProceedingCaption(captionParties2, {
+      heading: captionHeadingFor(ctx.filing, ctx.proceeding),
+      registry: ctx.proceeding.registry,
+      fileNumber: ctx.proceeding.file_number,
+      titleLine: "AFFIDAVIT"
+    })
+  );
+  lines2.push("");
+  lines2.push(`I, ${deponent}, swear (or affirm) that:`);
+  lines2.push("");
+  const affidavitGaps = [
+    ...a3.deponent_name === null ? [{ text: "no deponent recorded", what: "deponent" }] : [],
+    ...paragraphs.length === 0 && a3.execution === null ? [{ text: "no paragraphs drafted", what: "paragraphs" }] : []
+  ];
+  for (const gap2 of affidavitGaps) {
+    const line = mockupMessage(gapMarker("gap"), gap2.text);
+    recordCriterionGlyphs(ctx.inventory, line, ["\u{1F9E9}"], { table: "documents", id: a3.id, item: `${a3.label}: ${gap2.what}` });
+    lines2.push(line);
+  }
+  paragraphs.forEach((p3, i3) => {
+    const n3 = i3 + 1;
+    const own = links.filter((l3) => l3.statement_paragraph_id === p3.id);
+    const tag = own.length > 0 ? ` [facts ${own.map((l3) => `F${l3.fact_id}`).join(", ")}]` : ` ${gapMarker("gap")} [GAP -- no fact linked]`;
+    recordCriterionGlyphs(ctx.inventory, tag, ["\u{1F9E9}"], { table: "statement_paragraphs", id: p3.id, item: `${a3.label}, paragraph ${n3}: linked fact` });
+    lines2.push(`${n3}. ${withExhibitLetters(p3.text, letters)}${tag} <!-- statement_paragraph ${n3} -->`);
+    if (own.length === 0) return;
+    const tendered = new Set(own.map((l3) => l3.exhibit_id));
+    for (const id of new Set(placedDocumentIds(p3.text))) {
+      if (tendered.has(id)) continue;
+      const line = mockupMessage(gapMarker("gap"), `Exhibit "${letters.get(id)}" (${labelOf(id)}) is attached here, but no statement of fact linked to this paragraph tenders it`);
+      recordCriterionGlyphs(ctx.inventory, line, ["\u{1F9E9}"], { table: "statement_paragraphs", id: p3.id, item: `${a3.label}, paragraph ${n3}: Exhibit "${letters.get(id)}" tendered` });
+      lines2.push(`   ${line}`);
+    }
+    for (const l3 of own) {
+      if (l3.exhibit_id === null || placedInProceeding.has(l3.exhibit_id)) continue;
+      const line = mockupMessage(gapMarker("gap"), `${labelOf(l3.exhibit_id)} is tendered by a statement of fact linked to this paragraph, but no affidavit in this proceeding attaches it`);
+      recordCriterionGlyphs(ctx.inventory, line, ["\u{1F9E9}"], { table: "statements_of_fact", id: l3.statement_of_fact_id, item: `${a3.label}, paragraph ${n3}: ${labelOf(l3.exhibit_id)} attached` });
+      lines2.push(`   ${line}`);
+    }
+  });
+  lines2.push("");
+  const swearMarker = a3.execution === null && links.length > 0 ? "\u2712\uFE0F" : "";
+  recordGlyphs(ctx.inventory, swearMarker, ["\u2712\uFE0F"], { table: "documents", id: a3.id, item: a3.label, witness_id: a3.witness_id ?? void 0 });
+  lines2.push(`SWORN (OR AFFIRMED) BEFORE ME at ${a3.signed_at ?? "________________"}, British Columbia on ${a3.execution ?? "________________"}. ${swearMarker}`.trim());
+  lines2.push("");
+  lines2.push("________________________________");
+  lines2.push("A commissioner for taking affidavits for British Columbia");
+  lines2.push("");
+  lines2.push("________________________________");
+  lines2.push(deponent);
+  return lines2.join("\n").trimEnd() + "\n";
 }
 
 // src/submission/forms/admission-annotations.ts
@@ -93402,177 +93731,6 @@ function renderRhetoricFiled(row2, n3, prefix, citePrefix = "> ") {
   return lines2;
 }
 
-// src/submission/forms/components.ts
-var BLANK_UNDERLINE = "________";
-function frontmatterHeader(f3) {
-  const lists = (f3.lists ?? []).filter((l3) => l3.items.length > 0).flatMap((l3) => [`${l3.label}:`, ...l3.items.map((item) => `  - ${item}`)]);
-  return [
-    "---",
-    `Matter no: ${f3.matterNo}`,
-    `Matter Description: ${f3.matterDescription}`,
-    `Client Name: ${f3.clientName}`,
-    `Client no: ${f3.clientNo}`,
-    `Document Type: ${f3.documentType}`,
-    `Document Name: ${f3.documentName}`,
-    `Document Date: ${f3.documentDate}`,
-    `Venue: ${f3.venue}`,
-    `Proceeding File no: ${f3.proceedingFileNo}`,
-    `Revision: ${f3.revision}`,
-    `Rendered: ${f3.rendered}`,
-    ...lists,
-    "---"
-  ].join("\n");
-}
-function pluralizeRole(role2, count2) {
-  if (count2 <= 1) return role2;
-  return role2.endsWith("s") ? role2 : `${role2}s`;
-}
-function groupPartiesByRole(parties2) {
-  const sorted = [...parties2].sort((a3, b3) => a3.ordinal - b3.ordinal);
-  const groups = [];
-  for (const p3 of sorted) {
-    const last = groups[groups.length - 1];
-    if (last && last.role === p3.role) {
-      last.names.push(p3.name);
-    } else {
-      groups.push({ role: p3.role, names: [p3.name] });
-    }
-  }
-  return groups;
-}
-function formatNameList(names) {
-  if (names.length === 0) return "";
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
-}
-function captionTop(heading2, registry2, fileNumber) {
-  const lines2 = ["| | | |", "| :--- | :---: | ---: |"];
-  if (heading2.registry_label !== null) lines2.push(`| | | ${registry2 ?? ""} ${heading2.registry_label} |`);
-  if (heading2.registry_label !== null || fileNumber) lines2.push(`| | | ${heading2.file_number_label} ${fileNumber ?? ""} |`);
-  return lines2;
-}
-function captionPartyRows(parties2, lowerCourt) {
-  return groupPartiesByRole(parties2).flatMap((group, i3) => {
-    const below = lowerCourt?.byRole[group.role] ? `*${lowerCourt.byRole[group.role]}*` : lowerCourt?.missing?.();
-    return [
-      `| ${i3 === 0 ? "BETWEEN:" : "AND:"} | | |`,
-      `| | ${group.names.map((n3) => n3.toUpperCase()).join(" and ")} | |`,
-      `| | | *${pluralizeRole(group.role, group.names.length)}* |`,
-      ...below ? [`| | | ${below} |`] : []
-    ];
-  });
-}
-function styleOfProceedingCaption(parties2, opts) {
-  const lines2 = captionTop(opts.heading, opts.registry, opts.fileNumber);
-  for (const line of [opts.heading.caption_lines].flat()) lines2.push(`| | **${line}** | |`);
-  lines2.push(...captionPartyRows(parties2, opts.lowerCourtRoles));
-  if (opts.titleLine !== void 0) lines2.push(`| | **${opts.titleLine}** | |`);
-  return lines2.join("\n");
-}
-function signatureBlock(party, officerSigned) {
-  const lines2 = [];
-  lines2.push(`Date: ________________`);
-  if (party.counselName) {
-    lines2.push(`Signature of ${party.counselName}, lawyer for the ${party.role}, ${party.name}`);
-  } else {
-    lines2.push(`Signature of ${party.name}, ${party.role} (self-represented)`);
-  }
-  if (officerSigned) {
-    lines2.push("");
-    lines2.push("[ ] Party  [ ] Lawyer for party  [ ] Legal representative for party");
-  }
-  return lines2.join("\n");
-}
-function requisitionWrapper(f3) {
-  const lines2 = [];
-  lines2.push(f3.captionMarkdown);
-  lines2.push("");
-  lines2.push(`**Filed by:** ${f3.filedBy}`);
-  lines2.push("");
-  lines2.push(`**Required:** ${f3.required}`);
-  lines2.push("");
-  if (f3.checklistLeadIn) {
-    lines2.push(f3.checklistLeadIn);
-    lines2.push("");
-  }
-  f3.checklist.forEach((item, i3) => lines2.push(`${i3 + 1}. ${item}`));
-  return lines2.join("\n");
-}
-var STANDARD_MATERIAL_LINES = ["Pleadings filed in this proceeding", "Such further affidavits or filed court documents as this honourable court may allow"];
-function checkboxOrderBlock(rows5) {
-  const lines2 = [];
-  lines2.push("[ ] The order(s) set out in Part 1 of this notice were made in the terms requested in Part 1 of this notice.");
-  lines2.push("[ ] The order(s) set out in Part 1 of this notice were made with the following variations and additional terms:");
-  lines2.push("");
-  rows5.forEach((r3) => lines2.push(`- ${r3.text}${r3.marker ? ` ${r3.marker}` : ""}`));
-  return lines2.join("\n");
-}
-function buildLowerCourtRoleByRole(parties2) {
-  const valuesByRole = /* @__PURE__ */ new Map();
-  for (const p3 of parties2) {
-    const list5 = valuesByRole.get(p3.role) ?? [];
-    list5.push(p3.lower_court_role);
-    valuesByRole.set(p3.role, list5);
-  }
-  const result = {};
-  for (const [role2, values] of valuesByRole) {
-    const first = values[0];
-    if (first !== null && values.every((v4) => v4 === first)) result[role2] = first;
-  }
-  return result;
-}
-var CONTACT_COLUMNS = [
-  { column: "counsel_firm", missing: "firm" },
-  { column: "counsel_name", missing: "counsel" },
-  { column: "address_for_service", missing: "address for service" },
-  { column: "counsel_phone", missing: "telephone" },
-  { column: "counsel_email", missing: "email" }
-];
-function contactCells(c3, gapMarker2) {
-  const texts = [c3.counselFirm ?? gapMarker2, `Attn: ${c3.counselName ?? gapMarker2}`, c3.addressForService ?? gapMarker2, `Tel: ${c3.counselPhone ?? gapMarker2}`, c3.counselEmail ?? gapMarker2];
-  return CONTACT_COLUMNS.map((col, i3) => ({ ...col, text: texts[i3] }));
-}
-function bccaCoverPage(parties2, fields2) {
-  const lines2 = captionTop({ ...fields2.heading, registry_label: "Registry" }, fields2.registry, fields2.fileNumber);
-  lines2.push(`| | | ${fields2.recordLabel} |`);
-  lines2.push("| | **COURT OF APPEAL** | |");
-  if (fields2.onAppealFrom && fields2.onAppealFrom.judge && fields2.onAppealFrom.court && fields2.onAppealFrom.pronounced) {
-    lines2.push(
-      `| | ON APPEAL FROM the order of ${fields2.onAppealFrom.judge} of the ${fields2.onAppealFrom.court} pronounced on ${fields2.onAppealFrom.pronounced} | |`
-    );
-  }
-  lines2.push(...captionPartyRows(parties2, { byRole: fields2.lowerCourtRoleByRole ?? {} }));
-  if (fields2.accessRestrictions) {
-    for (const line of fields2.accessRestrictions.split("\n")) lines2.push(`| | ${line} | |`);
-  }
-  lines2.push(`| | **${fields2.titleLine}** | |`);
-  if (fields2.filingPartyPhrase) lines2.push(`| | ${fields2.filingPartyPhrase} | |`);
-  lines2.push("");
-  lines2.push(`| ${fields2.contacts.map((c3) => formatNameList(c3.names.map((n3) => n3.toUpperCase()))).join(" | ")} |`);
-  lines2.push(`| ${fields2.contacts.map(() => ":---").join(" | ")} |`);
-  const cells = fields2.contacts.map((c3) => contactCells(c3, fields2.gapMarker));
-  for (let row2 = 0; row2 < CONTACT_COLUMNS.length; row2++) lines2.push(`| ${cells.map((c3) => c3[row2].text).join(" | ")} |`);
-  lines2.push(`| ${fields2.contacts.map((c3) => `Counsel for the ${pluralizeRole(c3.role, c3.names.length)}`).join(" | ")} |`);
-  return lines2.join("\n");
-}
-function formatTimeEstimate(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  const parts = [];
-  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
-  if (mins > 0 || hours === 0) parts.push(`${mins} minute${mins === 1 ? "" : "s"}`);
-  return parts.join(" ");
-}
-function pushExcerptBlockquote(lines2, excerpt, citationLine) {
-  if (!excerpt) return;
-  for (const line of excerpt.split("\n")) {
-    if (line.trim() === "") continue;
-    lines2.push(`> ${line}`);
-  }
-  if (citationLine) lines2.push(citationLine);
-}
-
 // src/submission/pre-filing/checks.ts
 var EXHIBIT_FILE_RE = /^Exhibit (\d+)\b/i;
 var EXHIBIT_REF_RE = /((?:the[ \t]+)?(?:claimant|respondent|applicant|petitioner|plaintiff|defendant|appellant)(?:['’]s|s['’])[ \t]+)?\bEx(?:hibit|\.)s?[ \t\r\n]+(\d+)((?:[ \t]*(?:,|and|&|to|–|-)[ \t]*\d+)*)/gi;
@@ -94097,6 +94255,164 @@ var approvedAsToForm = (ctx, _part, state) => {
   });
   return ["APPROVED AS TO FORM:", "FOR THE COURT", ...counsel[0], SIGNING_SPACE, "Deputy Registrar", ...counsel.slice(1).flat()];
 };
+var TIME_PLACEHOLDER = "[date and time the examination is scheduled to commence]";
+var LOCATION_PLACEHOLDER = "[address where the examination will be conducted]";
+var PLEADINGS_ITEM = "A copy of the pleadings";
+var REPORTER_GROUND_RULES = [
+  "The court reporter is recording everything said today, so please answer each question out loud, in words, rather than with a nod or a gesture.",
+  "Please wait until I have finished each question before you answer, and I will wait until you have finished each answer before I ask the next question.",
+  "If you do not understand a question, please say so and I will rephrase it. If you answer it, I will take it that you understood it.",
+  "If you need a break, please tell me. I may ask you to answer the question in front of you first."
+];
+var INTERPRETER_GROUND_RULES = [
+  "The court reporter is recording everything said today, so please answer each question out loud, in words, rather than with a nod or a gesture.",
+  "Please answer in your own language. Wait until the interpreter has finished interpreting each question in full before you answer.",
+  "If you do not understand a question, or the interpretation of it, please say so and I will rephrase it. If you answer it, I will take it that you understood it.",
+  "If you need a break, please tell me. I may ask you to answer the question in front of you first."
+];
+var CLOSING_QUESTIONS = [
+  "Are there any documents relevant to the matters in issue in your possession or control that you have not yet produced?",
+  "Is there any answer you have given today that you wish to correct or add to?",
+  "I reserve the right to continue this examination, including on any documents produced and any answers given after today."
+];
+var GOAL_LABELS = /* @__PURE__ */ new Map([
+  ["admit-document", "Admit the existence or non-existence of a document"],
+  ["admit-fact", "Admit a specific fact"],
+  ["information", "Provide specific information"],
+  ["exhaust-memory", "Exhaust memory"],
+  ["request-production", "Request production of a document"]
+]);
+var TERM_LINE = /^\{party:(\d+)\}(\*?)\s*=\s*(.+?)\s*\|\s*(person|corporation)\s*$/;
+var SOURCE_LINE = new RegExp(`^${EXHIBIT_TOKEN.source}\\s*=\\s*([^|]+?)\\s*\\|\\s*([^|]+?)\\s*\\|\\s*(.+)$`);
+var PARTY_TOKEN = /\{party:(\d+)\}/g;
+var EXHIBIT_ALONE = new RegExp(`^${EXHIBIT_TOKEN.source}$`);
+var TOPIC_HEADING = /^#\s+(.+)$/;
+var GOAL_LINE = /^goal:\s*([^|]+?)\s*\|\s*(.+)$/;
+var PINPOINT = /\s*\[([^[\]]+)\]$/;
+function written(state, name) {
+  const row2 = state.prose.get(name);
+  return row2 === void 0 || row2.text.trim() === "" ? void 0 : row2;
+}
+function paragraphsOf(text12) {
+  return text12.trim().split(/\r?\n[ \t]*\r?\n/).map((p3) => p3.trim().replace(/\s*\r?\n\s*/g, " ")).filter((p3) => p3 !== "");
+}
+function checkedLine(ctx, state, name, id, text12) {
+  return checkFormat(ctx, name, id, [text12], state)[0];
+}
+function examineeShortName(state) {
+  const row2 = written(state, "terms_defined");
+  if (row2 === void 0) return null;
+  for (const line of row2.text.split(/\r?\n/)) {
+    const m3 = TERM_LINE.exec(line.trim());
+    if (m3 !== null && m3[2] === "*") return m3[3];
+  }
+  return null;
+}
+function exhibitSource(ctx, state, producers) {
+  for (const role2 of new Set(ctx.parties.map((p3) => p3.role))) {
+    const group = ctx.parties.filter((p3) => p3.role === role2);
+    if (group.length === producers.size && group.every((p3) => producers.has(p3.id))) {
+      const name = pluralizeRole(role2, group.length);
+      return `The ${name}${name.endsWith("s") ? "'" : "'s"} document`;
+    }
+  }
+  const short = examineeShortName(state);
+  return short === null ? null : `${short.charAt(0).toUpperCase()}${short.slice(1)}'s document`;
+}
+function exhibitSubsection(ctx, state, token) {
+  const best = fetchBestCopyId(ctx.dbPath, token);
+  if (best === null) return [gap(ctx, state, `exhibit ${token} is not a document of this matter`, { table: "documents", id: token })];
+  const at = { table: "documents", id: best };
+  const row2 = written(state, "exhibit_sources");
+  const line = (row2?.text.split(/\r?\n/) ?? []).map((l3) => SOURCE_LINE.exec(l3.trim())).find((m3) => m3 !== null && Number(m3[1]) === best);
+  if (line === void 0 || line === null) return [gap(ctx, state, `exhibit_sources has no line for document ${best}`, at)];
+  const [, , number3, description, producers] = line;
+  const source = exhibitSource(ctx, state, new Set([...producers.matchAll(PARTY_TOKEN)].map((m3) => Number(m3[1]))));
+  const shown = state.exhibits ??= [];
+  if (!shown.some((e3) => e3.id === best)) shown.push({ id: best, description, source: source ?? BLANK_UNDERLINE, number: number3 });
+  const heading2 = `### Ex. ___ **${source ?? BLANK_UNDERLINE} ${number3} - ${description}**`;
+  return source === null ? [heading2, gap(ctx, state, "examinee short name not defined in terms_defined", at)] : [heading2];
+}
+var examinationDetails = (ctx, _part, state) => {
+  const witness = written(state, "witness");
+  const of = witness === void 0 ? [notWritten(ctx, "witness", state)] : withReview(ctx, "witness", witness.id, [`of ${checkedLine(ctx, state, "witness", witness.id, paragraphsOf(witness.text).join(" "))}`]);
+  const field = (name, label2, placeholder) => {
+    const row2 = written(state, name);
+    return row2 === void 0 ? `${label2}: ${placeholder}` : withReview(ctx, name, row2.id, [`${label2}: ${checkedLine(ctx, state, name, row2.id, paragraphsOf(row2.text).join(" "))}`])[0];
+  };
+  const prep = written(state, "preparation");
+  const items2 = prep === void 0 ? [] : withReview(ctx, "preparation", prep.id, paragraphsOf(prep.text).map((p3) => `- [ ] ${checkedLine(ctx, state, "preparation", prep.id, p3)}`));
+  return [
+    "<hr>**Examination for Discovery**",
+    ...of,
+    "<hr>",
+    "",
+    field("time", "Time", TIME_PLACEHOLDER),
+    field("location", "Location", LOCATION_PLACEHOLDER),
+    "",
+    "Preparation:",
+    `- [ ] ${PLEADINGS_ITEM}`,
+    ...items2
+  ];
+};
+var examinationPreliminaries = (ctx, _part, state) => {
+  const rules = written(state, "interpreter") === void 0 ? REPORTER_GROUND_RULES : INTERPRETER_GROUND_RULES;
+  const { registry: registry2, file_number } = ctx.proceeding;
+  const missing = [registry2 ? null : "registry", file_number ? null : "court file number"].filter((m3) => m3 !== null);
+  const lines2 = [
+    "Ground rules:",
+    ...rules.map((r3) => `- ${r3}`),
+    "",
+    `- [ ] You are a party to this proceeding, ${registry2 || BLANK_UNDERLINE} Registry, Court File No. ${file_number || BLANK_UNDERLINE}?`
+  ];
+  if (missing.length > 0) lines2.push(gap(ctx, state, `proceeding ${missing.join(" and ")} not recorded`, { table: "proceedings", id: ctx.proceeding.id }));
+  const terms2 = written(state, "terms_defined");
+  const termLines = (terms2?.text.split(/\r?\n/) ?? []).map((l3) => l3.trim()).filter((l3) => l3 !== "");
+  termLines.forEach((line, i3) => {
+    const at = { table: "filing_prose", id: terms2.id };
+    const m3 = TERM_LINE.exec(line);
+    const party = m3 === null ? void 0 : ctx.parties.find((p3) => p3.id === Number(m3[1]));
+    if (m3 === null) lines2.push(gap(ctx, state, `terms_defined line ${i3 + 1} unreadable`, at));
+    else if (party === void 0) lines2.push(gap(ctx, state, `terms_defined line ${i3 + 1} names no party of this proceeding`, at));
+    else lines2.push(`- [ ] For convenience, I'd like to refer to ${party.name} as '${m3[3]}'. Will you understand which ${m3[4]} I am talking about when I say '${m3[3]}'?`);
+  });
+  return lines2;
+};
+var examinationTopics = (ctx, _part, state) => {
+  const row2 = written(state, "topics");
+  let n3 = state.paragraph;
+  let lines2 = [];
+  if (row2 === void 0) lines2.push(notWritten(ctx, "topics", state));
+  else {
+    let inGoals = false;
+    for (const p3 of paragraphsOf(row2.text)) {
+      const goal = GOAL_LINE.exec(p3);
+      if (goal !== null && !inGoals) lines2.push("", "Goals:");
+      inGoals = goal !== null;
+      const heading2 = TOPIC_HEADING.exec(p3);
+      const exhibit = EXHIBIT_ALONE.exec(p3);
+      if (goal !== null) {
+        const label2 = GOAL_LABELS.get(goal[1]);
+        lines2.push(label2 === void 0 ? gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row2.id }) : `- [ ] ${label2}: ${checkedLine(ctx, state, "topics", row2.id, goal[2])}`);
+      } else if (heading2 !== null) lines2.push("", `## ${heading2[1]}`);
+      else if (exhibit !== null) lines2.push("", ...exhibitSubsection(ctx, state, Number(exhibit[1])));
+      else {
+        const pin = PINPOINT.exec(p3);
+        const wording = pin === null ? p3 : `${p3.slice(0, pin.index)} (${pin[1]})`;
+        lines2.push("", `- [ ] ${++n3}. ${checkedLine(ctx, state, "topics", row2.id, wording)}`);
+      }
+    }
+    lines2 = withReview(ctx, "topics", row2.id, lines2);
+  }
+  lines2.push("", "## Closing questions", ...CLOSING_QUESTIONS.flatMap((q3) => ["", `- [ ] ${++n3}. ${q3}`]));
+  state.paragraph = n3;
+  return lines2;
+};
+var exhibitsShown = (_ctx, _part, state) => {
+  const shown = state.exhibits ?? [];
+  if (shown.length === 0) return [];
+  return ["## Exhibits shown", "", "| Description | Source | Number |", "|---|---|---|", ...shown.map((e3) => `| ${e3.description} | ${e3.source} | ${e3.number} |`)];
+};
 var BUILT_PROJECTIONS = /* @__PURE__ */ new Map([
   ["addressee", ownLines("addressee")],
   ["sender", ownLines("sender")],
@@ -94108,7 +94424,11 @@ var BUILT_PROJECTIONS = /* @__PURE__ */ new Map([
   ["form-source", formSource],
   ["signature-block", signatureBlock2],
   ["approved-as-to-form", approvedAsToForm],
-  ["terms", terms]
+  ["terms", terms],
+  ["examination-details", examinationDetails],
+  ["examination-preliminaries", examinationPreliminaries],
+  ["examination-topics", examinationTopics],
+  ["exhibits-shown", exhibitsShown]
 ]);
 var UNBUILT_PROJECTIONS = /* @__PURE__ */ new Map([
   ["facts", "no phase yet: no type file declares it before Phase 20"],
@@ -96299,151 +96619,6 @@ function renderApplicationResponse(ctx) {
   return lines2.join("\n").trimEnd() + "\n";
 }
 
-// src/submission/forms/render-bcsc-affidavit.ts
-var EXHIBIT_TOKEN = /\{exhibit:(\d+)\}/g;
-function placedDocumentIds(text12) {
-  return [...text12.matchAll(EXHIBIT_TOKEN)].map((m3) => Number(m3[1]));
-}
-function letterFor(index) {
-  let out = "";
-  for (let n3 = index + 1; n3 > 0; n3 = Math.floor((n3 - 1) / 26)) out = String.fromCharCode(65 + (n3 - 1) % 26) + out;
-  return out;
-}
-function exhibitLetters(paragraphTexts) {
-  const letters = /* @__PURE__ */ new Map();
-  for (const text12 of paragraphTexts) {
-    for (const id of placedDocumentIds(text12)) if (!letters.has(id)) letters.set(id, letterFor(letters.size));
-  }
-  return letters;
-}
-function withExhibitLetters(text12, letters) {
-  return text12.replace(EXHIBIT_TOKEN, (_3, id) => `**Exhibit "${letters.get(Number(id))}"**`);
-}
-function fetchAffidavits(dbPath, filingId) {
-  return rows(
-    dbPath,
-    `SELECT d.id, d.deponent AS witness_id, w.name AS deponent_name, d.execution, d.signed_at, d.label, d.affidavit_number
-     FROM filing_documents fd
-     JOIN documents d ON d.id = fd.document_id
-     LEFT JOIN witnesses w ON w.id = d.deponent
-     WHERE fd.filing_id = ? AND fd.role = 'affidavit' AND d.instrument = 'affidavit'
-     ORDER BY fd.ordinal`,
-    [filingId]
-  );
-}
-function affidavitFileName(a3) {
-  return `${a3.label.replace(/[\\/:*?"<>|]/g, "_").trim()}.md`;
-}
-function fetchParagraphLinks(dbPath, paragraphIds) {
-  if (paragraphIds.length === 0) return [];
-  const placeholders = paragraphIds.map(() => "?").join(",");
-  return rows(
-    dbPath,
-    `SELECT psof.statement_paragraph_id, psof.statement_of_fact_id, sof.fact_id, sof.exhibit_id
-     FROM paragraph_statements_of_fact psof
-     JOIN statements_of_fact sof ON sof.id = psof.statement_of_fact_id
-     WHERE psof.statement_paragraph_id IN (${placeholders})
-     ORDER BY sof.id`,
-    paragraphIds
-  );
-}
-function fetchPlacedInProceeding(dbPath, proceedingId) {
-  const texts = rows(
-    dbPath,
-    `SELECT sp.text FROM statement_paragraphs sp
-     JOIN documents d ON d.id = sp.document_id
-     WHERE d.proceeding_id = ? AND d.instrument = 'affidavit'`,
-    [proceedingId]
-  );
-  return new Set(texts.flatMap((t3) => placedDocumentIds(t3.text)));
-}
-function frontmatterFor(ctx) {
-  const fields2 = {
-    clientName: ctx.clientName,
-    clientNo: ctx.clientNo,
-    matterNo: ctx.matterNo,
-    matterDescription: ctx.matterDescription,
-    venue: ctx.proceeding.court_or_centre ?? captionHeadingFor(ctx.filing, ctx.proceeding).display_label,
-    proceedingFileNo: ctx.proceeding.file_number ?? "",
-    documentType: "Affidavit",
-    documentName: ctx.filing.title,
-    documentDate: BLANK_UNDERLINE,
-    revision: ctx.revision,
-    rendered: ctx.rendered
-  };
-  return frontmatterHeader(fields2);
-}
-function renderAffidavit(ctx, a3) {
-  const paragraphs = rows(ctx.dbPath, `SELECT id, text FROM statement_paragraphs WHERE document_id = ? ORDER BY ordinal`, [a3.id]);
-  const links = fetchParagraphLinks(
-    ctx.dbPath,
-    paragraphs.map((p3) => p3.id)
-  );
-  const letters = exhibitLetters(paragraphs.map((p3) => p3.text));
-  const placedInProceeding = fetchPlacedInProceeding(ctx.dbPath, ctx.proceeding.id);
-  const labels = fetchDocumentLabels(ctx.dbPath, [.../* @__PURE__ */ new Set([...letters.keys(), ...links.flatMap((l3) => l3.exhibit_id === null ? [] : [l3.exhibit_id])])]);
-  const labelOf = (id) => labels.get(id) ?? `document ${id}`;
-  const captionParties2 = ctx.parties.map((p3) => ({ name: p3.name, role: p3.role, ordinal: p3.ordinal }));
-  const deponent = a3.deponent_name ?? "________________";
-  const lines2 = [];
-  lines2.push(frontmatterFor(ctx));
-  lines2.push("");
-  lines2.push(`This is Affidavit #${a3.affidavit_number ?? "____"} of ${deponent} in this case and was made on ${a3.execution ?? "________________"}.`);
-  lines2.push("");
-  lines2.push(
-    styleOfProceedingCaption(captionParties2, {
-      heading: captionHeadingFor(ctx.filing, ctx.proceeding),
-      registry: ctx.proceeding.registry,
-      fileNumber: ctx.proceeding.file_number,
-      titleLine: "AFFIDAVIT"
-    })
-  );
-  lines2.push("");
-  lines2.push(`I, ${deponent}, swear (or affirm) that:`);
-  lines2.push("");
-  const affidavitGaps = [
-    ...a3.deponent_name === null ? [{ text: "no deponent recorded", what: "deponent" }] : [],
-    ...paragraphs.length === 0 && a3.execution === null ? [{ text: "no paragraphs drafted", what: "paragraphs" }] : []
-  ];
-  for (const gap2 of affidavitGaps) {
-    const line = mockupMessage(gapMarker("gap"), gap2.text);
-    recordCriterionGlyphs(ctx.inventory, line, ["\u{1F9E9}"], { table: "documents", id: a3.id, item: `${a3.label}: ${gap2.what}` });
-    lines2.push(line);
-  }
-  paragraphs.forEach((p3, i3) => {
-    const n3 = i3 + 1;
-    const own = links.filter((l3) => l3.statement_paragraph_id === p3.id);
-    const tag = own.length > 0 ? ` [facts ${own.map((l3) => `F${l3.fact_id}`).join(", ")}]` : ` ${gapMarker("gap")} [GAP -- no fact linked]`;
-    recordCriterionGlyphs(ctx.inventory, tag, ["\u{1F9E9}"], { table: "statement_paragraphs", id: p3.id, item: `${a3.label}, paragraph ${n3}: linked fact` });
-    lines2.push(`${n3}. ${withExhibitLetters(p3.text, letters)}${tag} <!-- statement_paragraph ${n3} -->`);
-    if (own.length === 0) return;
-    const tendered = new Set(own.map((l3) => l3.exhibit_id));
-    for (const id of new Set(placedDocumentIds(p3.text))) {
-      if (tendered.has(id)) continue;
-      const line = mockupMessage(gapMarker("gap"), `Exhibit "${letters.get(id)}" (${labelOf(id)}) is attached here, but no statement of fact linked to this paragraph tenders it`);
-      recordCriterionGlyphs(ctx.inventory, line, ["\u{1F9E9}"], { table: "statement_paragraphs", id: p3.id, item: `${a3.label}, paragraph ${n3}: Exhibit "${letters.get(id)}" tendered` });
-      lines2.push(`   ${line}`);
-    }
-    for (const l3 of own) {
-      if (l3.exhibit_id === null || placedInProceeding.has(l3.exhibit_id)) continue;
-      const line = mockupMessage(gapMarker("gap"), `${labelOf(l3.exhibit_id)} is tendered by a statement of fact linked to this paragraph, but no affidavit in this proceeding attaches it`);
-      recordCriterionGlyphs(ctx.inventory, line, ["\u{1F9E9}"], { table: "statements_of_fact", id: l3.statement_of_fact_id, item: `${a3.label}, paragraph ${n3}: ${labelOf(l3.exhibit_id)} attached` });
-      lines2.push(`   ${line}`);
-    }
-  });
-  lines2.push("");
-  const swearMarker = a3.execution === null && links.length > 0 ? "\u2712\uFE0F" : "";
-  recordGlyphs(ctx.inventory, swearMarker, ["\u2712\uFE0F"], { table: "documents", id: a3.id, item: a3.label, witness_id: a3.witness_id ?? void 0 });
-  lines2.push(`SWORN (OR AFFIRMED) BEFORE ME at ${a3.signed_at ?? "________________"}, British Columbia on ${a3.execution ?? "________________"}. ${swearMarker}`.trim());
-  lines2.push("");
-  lines2.push("________________________________");
-  lines2.push("A commissioner for taking affidavits for British Columbia");
-  lines2.push("");
-  lines2.push("________________________________");
-  lines2.push(deponent);
-  return lines2.join("\n").trimEnd() + "\n";
-}
-
 // src/submission/forms/render-requisition.ts
 function fetchAlternatives(dbPath, chosenId) {
   return rows(
@@ -97798,21 +97973,21 @@ async function submissionDataCreateWriting(args, seams = {}) {
       params: [proceeding2.id, proceeding2.id, proceeding2.id]
     });
   }
-  let written;
+  let written2;
   try {
-    written = await submissionDataWriteAll(args.db_path, statements, env);
+    written2 = await submissionDataWriteAll(args.db_path, statements, env);
   } catch (err) {
     if (err instanceof Error && err.message.includes("needs its proceeding's forum")) throw new DataServerError(err.message, "needs_forum");
     throw err;
   }
-  if (!written.ok) {
+  if (!written2.ok) {
     throw new DataServerError(
       `${TOOL3}: proceeding ${proceeding2.id}'s forum changed from ${built.forum} while the Writing was being created; nothing was written`,
       "forum_mismatch"
     );
   }
   return {
-    filing_id: written.results[0].rowid,
+    filing_id: written2.results[0].rowid,
     needs_forum_parts: built.needs_forum_parts,
     layout: built.stored.layout,
     venue: built.stored.venue,
@@ -97820,8 +97995,8 @@ async function submissionDataCreateWriting(args, seams = {}) {
     type_file: built.stored.type_file,
     venue_file: built.stored.venue_file,
     learned: built.learned,
-    attachments_moved: written.results[1]?.changes ?? 0,
-    ...written.warning ? { warning: written.warning } : {}
+    attachments_moved: written2.results[1]?.changes ?? 0,
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -97906,6 +98081,7 @@ function notice(venue, kind, header) {
 }
 var firmOpen = (s3) => s3.item?.status !== "confirmed" && s3.item?.status !== "corrected";
 var STOCK_UNSTRUCTURED = /\/Documents\/unstructured(-[a-z-]+)?\.md$/;
+var EFD_PLAN = /\/Documents\/efd-plan\.md$/;
 function renderGeneral(ctx, stored, cited2) {
   const { layout } = stored;
   const title2 = String(scalarValue(layout.title));
@@ -97920,7 +98096,8 @@ function renderGeneral(ctx, stored, cited2) {
   const state = { paragraph: 0, prose: fetchProse(ctx.dbPath, ctx.filing.id), signer: layout.signer === "party" ? "party" : "lawyer", letterhead: layout.letterhead === true, unwritten: [], part: 0, currency_withheld: [], prose_format: [] };
   const date3 = state.prose.get("date")?.text.trim().replace(/\s+/g, " ") ?? "";
   const lines2 = [];
-  if (!STOCK_UNSTRUCTURED.test(stored.type_file ?? "")) lines2.push("", withTag(`# ${title2}`, tagAt("type", "title")));
+  const efdPlan = EFD_PLAN.test(stored.type_file ?? "");
+  if (!STOCK_UNSTRUCTURED.test(stored.type_file ?? "") && !efdPlan) lines2.push("", withTag(`# ${title2}`, tagAt("type", "title")));
   const body2 = [];
   let numbered = 0;
   layout.parts.forEach((part, i3) => {
@@ -97971,7 +98148,7 @@ function renderGeneral(ctx, stored, cited2) {
     proceedingFileNo: ctx.proceeding.file_number ?? "",
     documentType: generalDocumentName(title2, ctx.filing.title),
     documentName: ctx.filing.title,
-    documentDate: date3 === "" ? BLANK_UNDERLINE : date3,
+    documentDate: efdPlan ? void 0 : date3 === "" ? BLANK_UNDERLINE : date3,
     revision: ctx.revision,
     rendered: ctx.rendered,
     lists: [
@@ -98387,7 +98564,7 @@ async function submissionDataSetBoardGoal(args, env = process.env) {
   const entry4 = `json_object('description', ?, 'statement', ?, 'status', ?, 'approved_at', CASE WHEN ? = 'confirmed' THEN ${now} END, 'session_token', ?, 'updated_at', ${now})`;
   const entryParams = [description, statement, status3, status3, args.session_token];
   const write2 = at !== void 0 ? { sql: `json_set(json(?), '$.merged[${at - 1}]', json_set(${entry4}, '$.from', ?))`, params: [JSON.stringify(prior), ...entryParams, merged[at - 1].from] } : merged.length > 0 ? { sql: `json_set(${entry4}, '$.merged', json(?), '$.consolidated_at', ${now})`, params: [...entryParams, JSON.stringify(merged)] } : { sql: entry4, params: entryParams };
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       { sql: `INSERT OR REPLACE INTO db_meta (key, value) VALUES (?, ${write2.sql})`, params: [key, ...write2.params], expect_changes: 1 },
@@ -98395,7 +98572,7 @@ async function submissionDataSetBoardGoal(args, env = process.env) {
     ],
     env
   );
-  if (!written.ok) throw new DataServerError(`${TOOL4}: the write did not land (statement ${written.failed}); nothing was written`, "write_failed");
+  if (!written2.ok) throw new DataServerError(`${TOOL4}: the write did not land (statement ${written2.failed}); nothing was written`, "write_failed");
   const whole = readStored(args.db_path, key);
   if (whole === null) throw new DataServerError(`${TOOL4}: ${key} is missing after the write`, "write_failed");
   const stored = at === void 0 ? whole : whole.merged[at - 1];
@@ -98413,7 +98590,7 @@ async function submissionDataSetBoardGoal(args, env = process.env) {
     session_wording: status3 === "inferred",
     stale_keys_removed: stale,
     note: framing === null ? note : `${note} ${framing}`,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -98501,7 +98678,7 @@ function cardText(drafting, gate, hearing, deadlines, send3, serve3) {
 var REVIEW_ONLY_TEXT = "Only your review remains. Every other drafting condition holds.";
 var reviewOnly = (drafting) => drafting.every((c3) => c3.state === "met" || c3.id === "counsel-review" && c3.state === "unmet");
 function isInternalWriting(filing) {
-  return filing.layout_snapshot !== null && /\/Documents\/unstructured-internal\.md$/.test(storedLayout(filing).type_file ?? "");
+  return filing.layout_snapshot !== null && /\/Documents\/(unstructured-internal|efd-plan)\.md$/.test(storedLayout(filing).type_file ?? "");
 }
 function internalCardText(drafting, jobs2) {
   if (jobs2 > 0) return null;
@@ -101708,8 +101885,8 @@ function buildCaseBriefsData(dbPath, filingIds, matterDir, proceedingIds) {
       const mtime = found2 !== void 0 ? found2.mtime : modified(path);
       const { key, version: version2 } = versionOf(file);
       const named2 = dateOf(file, savedAt, mtime);
-      const written = savedAt?.slice(0, 10) ?? mtime ?? named2;
-      return { key, own: version2, date: version2 > 1 ? written : named2, written: written ?? "", file, url: pageApiFileUrl(path), path, on_disk: found2 !== void 0 || mtime !== null };
+      const written2 = savedAt?.slice(0, 10) ?? mtime ?? named2;
+      return { key, own: version2, date: version2 > 1 ? written2 : named2, written: written2 ?? "", file, url: pageApiFileUrl(path), path, on_disk: found2 !== void 0 || mtime !== null };
     });
     const stems = /* @__PURE__ */ new Map();
     for (const v4 of versions) {
@@ -102136,16 +102313,16 @@ async function submissionDataRecordViewed(args, env = process.env) {
     const current = new Set(targets.filter((t3) => boardKey(t3.board) === boardKey(board)).map((t3) => t3.key));
     return { key: viewedKey(board), value: JSON.stringify(keys.filter((k3) => current.has(k3))) };
   });
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     rows5.map((r3) => ({ sql: "INSERT OR REPLACE INTO db_meta (key, value) VALUES (?, ?)", params: [r3.key, r3.value], expect_changes: 1 })),
     env
   );
-  if (!written.ok) throw new DataServerError(`${TOOL5}: the write did not land (statement ${written.failed}); nothing was written`, "write_failed");
+  if (!written2.ok) throw new DataServerError(`${TOOL5}: the write did not land (statement ${written2.failed}); nothing was written`, "write_failed");
   return {
     keys: rows5.map((r3) => r3.key),
     note: "Recorded. The Work Board shows the new order the next time its page is written; this call does not rewrite it.",
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -105504,12 +105681,12 @@ function archiveFile(filePath, formLabel, revision) {
   for (let n3 = 2; existsSync39(archivePath); n3++) archivePath = join42(archiveDir, `${name} (${n3})${extname4(filePath)}`);
   renameSync7(filePath, archivePath);
 }
-function archiveDroppedFiles(dbPath, previous, written) {
+function archiveDroppedFiles(dbPath, previous, written2) {
   if (!previous) return;
   const dir = manifestDir(dbPath, previous);
   for (const file of previous.files) {
-    if (written.some((doc) => doc.fileName === file.file_name) || basename9(file.file_name) !== file.file_name) continue;
-    const sameType = written.filter((doc) => doc.documentType === file.document_type);
+    if (written2.some((doc) => doc.fileName === file.file_name) || basename9(file.file_name) !== file.file_name) continue;
+    const sameType = written2.filter((doc) => doc.documentType === file.document_type);
     const single = sameType.length === 1 && previous.files.filter((f3) => f3.document_type === file.document_type).length === 1;
     const renamed = single ? sameType[0] : void 0;
     try {
@@ -105907,35 +106084,35 @@ function submissionFormsRender(dbPath, filingId, client = {}, renderMode = "mock
     onPages?.(pages);
     return { pages, change: recordPagesState(dbPath, todos, section4, sessionToken) };
   };
-  const boardDocument = (section4, written, withSummary) => {
-    const path = written ? pagePathFor(written.pages, section4.meta) : void 0;
+  const boardDocument = (section4, written2, withSummary) => {
+    const path = written2 ? pagePathFor(written2.pages, section4.meta) : void 0;
     return {
       document_type: "Work_board",
       ...path !== void 0 ? { path } : {},
       file_name: path !== void 0 ? basename11(path) : "Work Board.html",
       // On a merged board the summary reads the whole board, as its page draws it.
       ...withSummary ? { board_summary: renderBoardSummary(boardSectionOf(dbPath, section4, client, ctx.rendered, revision, dates), client, todos) } : {},
-      ...written?.change ?? {},
-      pages_written: written !== void 0,
+      ...written2?.change ?? {},
+      pages_written: written2 !== void 0,
       ...section4.meta.ingest_inputs ? { ingest_inputs: section4.meta.ingest_inputs } : {}
     };
   };
-  const pagesReport = (written) => ({
-    ...written ? { view_page_paths: written.pages.view_page_paths, loose_threads_path: written.pages.loose_threads_path } : {},
-    ...written?.pages.moved_to_trash ? { moved_to_trash: written.pages.moved_to_trash } : {},
-    ...written?.pages.trash_skipped ? { trash_skipped: written.pages.trash_skipped } : {}
+  const pagesReport = (written2) => ({
+    ...written2 ? { view_page_paths: written2.pages.view_page_paths, loose_threads_path: written2.pages.loose_threads_path } : {},
+    ...written2?.pages.moved_to_trash ? { moved_to_trash: written2.pages.moved_to_trash } : {},
+    ...written2?.pages.trash_skipped ? { trash_skipped: written2.pages.trash_skipped } : {}
   });
   const deadlines = deadlineCriteria(dates, filingId);
   if (jobOnly) {
     const section4 = timed(timings, "board_section", () => buildWorkBoardData(ctx));
     selectDocuments([{ document_type: "Work_board" }], documentTypes2);
-    const written = writePages(section4);
+    const written2 = writePages(section4);
     return {
       filing_id: filingId,
       revision,
       milestone_only: true,
-      documents: [boardDocument(section4, written, true)],
-      ...pagesReport(written),
+      documents: [boardDocument(section4, written2, true)],
+      ...pagesReport(written2),
       ...movedReport,
       ...filing.retired_on ? {
         filing_retired: true,
@@ -105949,12 +106126,12 @@ function submissionFormsRender(dbPath, filingId, client = {}, renderMode = "mock
   if (retiredMockup) {
     const section4 = timed(timings, "board_section", () => buildWorkBoardData(ctx, deadlines));
     if (pagesDir) selectDocuments([{ document_type: "Work_board" }], documentTypes2);
-    const written = writePages(section4);
+    const written2 = writePages(section4);
     return {
       filing_id: filingId,
       filing_retired: true,
-      documents: [boardDocument(section4, written, true)],
-      ...pagesReport(written),
+      documents: [boardDocument(section4, written2, true)],
+      ...pagesReport(written2),
       ...movedReport,
       note: `"${filing.title}" was retired on ${filing.retired_on}` + (filing.retirement_reason ? ` (${filing.retirement_reason})` : "") + `. Nothing was rendered and no mockup was written -- a retired Writing's mockups stay as they were at retirement. Recover the Writing before rendering it again.`,
       timings: withTotal(timings, started)
@@ -105996,9 +106173,9 @@ function submissionFormsRender(dbPath, filingId, client = {}, renderMode = "mock
       selectDocuments([...documents2, { document_type: "Work_board" }], documentTypes2);
       refuseForeignMatterPages(pagesDir, dbPath);
       const projected = listDocuments(documents2, documentTypes2);
-      const written = writePages(section4);
-      const board = boardDocument(section4, written, documentTypes2?.includes("Work_board") ?? false);
-      return { filing_id: filingId, revision, documents: [...projected, board].map(withholdHearing), ...pagesReport(written), ...tail, timings: withTotal(timings, started) };
+      const written2 = writePages(section4);
+      const board = boardDocument(section4, written2, documentTypes2?.includes("Work_board") ?? false);
+      return { filing_id: filingId, revision, documents: [...projected, board].map(withholdHearing), ...pagesReport(written2), ...tail, timings: withTotal(timings, started) };
     }
     const inline2 = [...documents2, boardDocument(section4, void 0, documentTypes2?.includes("Work_board") ?? false)];
     return { filing_id: filingId, revision, documents: selectDocuments(inline2, documentTypes2).map(withholdHearing), ...tail, timings: withTotal(timings, started) };
@@ -109117,7 +109294,7 @@ async function client_details_apply(store, args) {
   const plan2 = loadPlan(store.env, args.plan_id);
   if (Date.now() - Date.parse(plan2.created_at) > PLAN_MAX_AGE_MS) throw new DataServerError(`Plan ${plan2.plan_id} is more than a week old. Scan again.`, "plan_stale");
   const approved = readApprovals(args.groups, plan2);
-  const written = [];
+  const written2 = [];
   const refused5 = [];
   const already = [];
   const leftOut = [];
@@ -109138,7 +109315,7 @@ async function client_details_apply(store, args) {
       group.state = "done";
       group.written = built.ids;
       delete group.question;
-      written.push({ group_id: group.group_id, name: group.members[0].name, contact_ids: built.ids, ops: built.ops.length });
+      written2.push({ group_id: group.group_id, name: group.members[0].name, contact_ids: built.ids, ops: built.ops.length });
     } catch (err) {
       if (!(err instanceof DataServerError && err.code === "refused")) {
         savePlan(store.env, plan2);
@@ -109152,7 +109329,7 @@ async function client_details_apply(store, args) {
   }
   const open = plan2.groups.filter((group) => group.state !== "done" && group.state !== "left_out");
   return {
-    written,
+    written: written2,
     refused: refused5,
     already_written: already,
     left_out: leftOut,
@@ -116771,7 +116948,7 @@ function writesElsewhere(matterDir, own, since) {
 }
 function takeClaims(matterDir, own, started, files, env) {
   const holders = otherHolders(matterDir, own, env);
-  const written = new Set(writesElsewhere(matterDir, own, started).map((w3) => w3.file_hash));
+  const written2 = new Set(writesElsewhere(matterDir, own, started).map((w3) => w3.file_hash));
   const granted = /* @__PURE__ */ new Set();
   const leftOut = [];
   const report = [];
@@ -116784,7 +116961,7 @@ function takeClaims(matterDir, own, started, files, env) {
       report.push(LEFT_OUT(name));
       continue;
     }
-    if (hashes.some((hash) => written.has(hash))) {
+    if (hashes.some((hash) => written2.has(hash))) {
       leftOut.push(file.file_path);
       report.push(JUST_HELD(name));
       continue;
@@ -117136,7 +117313,7 @@ async function runForWrite(matterRoot, runId, document2, contract, resultIds, en
     }
     const dispatched = [...new Set(events.filter((e3) => e3.event === "dispatch" && e3.contract === contract).map((e3) => e3.ref))];
     const itemRef = document2.ref !== void 0 && dispatched.includes(document2.ref) ? document2.ref : null;
-    const written = resultIds.filter((id) => events.some((e3) => e3.event === "write" && (e3.outcome === "written" || e3.outcome === "already_written") && (e3.result_ids ?? []).includes(id)));
+    const written2 = resultIds.filter((id) => events.some((e3) => e3.event === "write" && (e3.outcome === "written" || e3.outcome === "already_written") && (e3.result_ids ?? []).includes(id)));
     const settled2 = resultIds.filter((id) => {
       const at = events.findIndex((e3) => e3.event === "ack" && e3.ok === true && e3.result_id === id);
       return at >= 0 && events.slice(at + 1).some((e3) => e3.event === "ack" && e3.ok === false && e3.ref === events[at].ref);
@@ -117161,7 +117338,7 @@ async function runForWrite(matterRoot, runId, document2, contract, resultIds, en
       acked,
       itemRef,
       dispatched,
-      written,
+      written: written2,
       settled: settled2,
       started: held2.started,
       readRevision: reads.length > 0 ? reads[reads.length - 1].revision : null,
@@ -118908,7 +119085,7 @@ async function submissionDataCreateMilestone(args, env = process.env) {
   }
   const title2 = args.title.trim();
   const proceeding2 = fetchProceeding(args.db_path, args.proceeding_id);
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       {
@@ -118920,17 +119097,17 @@ async function submissionDataCreateMilestone(args, env = process.env) {
     ],
     env
   );
-  if (!written.ok) {
+  if (!written2.ok) {
     throw new DataServerError(
       `${TOOL6}: proceeding ${proceeding2.id} has no Writing, so its own Work Board already holds jobs with no Writing; nothing was written. Outline the work on that board (render it by proceeding_id)`,
       "no_writing"
     );
   }
   return {
-    filing_id: written.results[0].rowid,
+    filing_id: written2.results[0].rowid,
     proceeding_id: proceeding2.id,
     title: title2,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -119001,7 +119178,7 @@ async function submissionDataMergeMilestones(args, env = process.env) {
   const now = nowMinuteSql();
   const stamps = statement === void 0 ? `json_set(json(?), '$.approved_at', json('null'), '$.updated_at', ${now})` : `json_set(json(?), '$.approved_at', ${now}, '$.updated_at', ${now}, '$.consolidated_at', ${now})`;
   const value2 = JSON.stringify({ filing_id: survivor.filing_id, proceeding_id: survivor.proceeding_id });
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       // A row read as no row because it names a research Writing (BoardIndex) gives way. Any other row stays and
@@ -119014,7 +119191,7 @@ async function submissionDataMergeMilestones(args, env = process.env) {
     ],
     env
   );
-  if (!written.ok) throw new DataServerError(`${TOOL7}: the write did not land (statement ${written.failed}); nothing was written`, "write_failed");
+  if (!written2.ok) throw new DataServerError(`${TOOL7}: the write did not land (statement ${written2.failed}); nothing was written`, "write_failed");
   let threadsNote = "";
   if (survivor.filing_id !== null) {
     const from = new Set([absorbed, ...index.membersOf(absorbed).map(boardOfKey)].flatMap((b4) => b4.filing_id === null ? [] : [b4.filing_id]));
@@ -119032,7 +119209,7 @@ async function submissionDataMergeMilestones(args, env = process.env) {
     absorbed,
     goal_status: goalStatus,
     note: `${label(absorbed)} is merged into ${label(survivor)}. ${goalNote} Re-render to draw the merged page.${threadsNote}${framing === null ? "" : ` ${framing}`}`,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -119318,12 +119495,12 @@ ${unlisted} more not listed.` : "") + "\nCorrect the stored text to what was sen
       { sql: `UPDATE tickets SET status = 'completed', completed_at = ${nowMinuteSql()}, locked_by = NULL, locked_at = NULL WHERE id = ? AND ${live}`, params: [deliverId] }
     );
   }
-  const written = await submissionDataWriteAll(args.db_path, statements, env);
-  if (!written.ok) {
-    if (written.failed === 0) {
+  const written2 = await submissionDataWriteAll(args.db_path, statements, env);
+  if (!written2.ok) {
+    if (written2.failed === 0) {
       throw refused2(`"${filing.title}" changed while it was being recorded; render first, then record it as sent again`, "render_first");
     }
-    if (written.failed <= recordedAt) throw refused2(`"${filing.title}" was sent or retired while it was being recorded; nothing was written`, "already_sent");
+    if (written2.failed <= recordedAt) throw refused2(`"${filing.title}" was sent or retired while it was being recorded; nothing was written`, "already_sent");
     throw gateChanged(filing);
   }
   const gateJob = gate.job === null ? null : gate.live ?? rows(args.db_path, "SELECT id FROM tickets WHERE filing_id = ? AND title = ? ORDER BY id DESC LIMIT 1", [filing.id, PRE_SEND_TITLE])[0].id;
@@ -119339,9 +119516,9 @@ ${unlisted} more not listed.` : "") + "\nCorrect the stored text to what was sen
     signer_snapshot: signer,
     pre_send_gate: gateJob === null ? null : { ticket_id: gateJob, waived },
     // Null when another session finished the job between the read and the write.
-    deliver: deliverId === null || written.results[written.results.length - 1].changes === 0 ? null : { ticket_id: deliverId },
+    deliver: deliverId === null || written2.results[written2.results.length - 1].changes === 0 ? null : { ticket_id: deliverId },
     note: `"${filing.title}" recorded as sent on ${args.sent_on}; its exhibits are frozen.` + (comparison.note ? ` ${comparison.note}.` : "") + unused,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -119369,7 +119546,7 @@ async function submissionDataRecordFiled(args, env = process.env) {
   const revision = fetchRevision(args.db_path);
   if (revision !== args.expect_revision) throw revisionMoved(filing.title, args.expect_revision, revision);
   const snapshot = partiesSnapshotStatements(args.db_path, filing, TOOL9, env);
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       // The revision guard: nothing has moved since the party rows were read.
@@ -119380,8 +119557,8 @@ async function submissionDataRecordFiled(args, env = process.env) {
     ],
     env
   );
-  if (!written.ok) {
-    if (written.failed === 0) {
+  if (!written2.ok) {
+    if (written2.failed === 0) {
       throw refused3(`"${filing.title}" changed while it was being recorded; nothing was written. Record it as filed again`, "revision_moved");
     }
     throw refused3(`"${filing.title}" was filed, sent or retired while it was being recorded; nothing was written`, "already_filed");
@@ -119392,7 +119569,7 @@ async function submissionDataRecordFiled(args, env = process.env) {
     parties_snapshot_rows: snapshot.length,
     revision: fetchRevision(args.db_path),
     note: `"${filing.title}" recorded as filed on ${args.filed_on}; its exhibits are frozen. ` + (snapshot.length > 0 ? `The details of the ${snapshot.length} part(ies) it was filed with were saved from the case records.` : "Its parties' details stand as they were, or its proceeding has no party."),
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -119421,7 +119598,7 @@ async function submissionDataRecordServed(args, env = process.env) {
   const revision = fetchRevision(args.db_path);
   if (revision !== args.expect_revision) throw revisionMoved(filing.title, args.expect_revision, revision);
   const snapshot = partiesSnapshotStatements(args.db_path, filing, TOOL10, env);
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       // The revision guard: nothing has moved since the party rows were read.
@@ -119442,8 +119619,8 @@ async function submissionDataRecordServed(args, env = process.env) {
     ],
     env
   );
-  if (!written.ok) {
-    if (written.failed === 0) {
+  if (!written2.ok) {
+    if (written2.failed === 0) {
       throw refused4(`"${filing.title}" changed while it was being recorded; nothing was written. Record it as served again`, "revision_moved");
     }
     throw refused4(`"${filing.title}" was served, filed or retired while it was being recorded; nothing was written`, "already_filed");
@@ -119456,7 +119633,7 @@ async function submissionDataRecordServed(args, env = process.env) {
     parties_snapshot_rows: snapshot.length,
     revision: fetchRevision(args.db_path),
     note: `"${filing.title}" recorded as served on ${args.served_on}; it is frozen as served. ` + (snapshot.length > 0 ? `The details of the ${snapshot.length} part(ies) it was served with were saved from the case records.` : "Its parties' details stand as they were, or its proceeding has no party."),
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -119492,7 +119669,7 @@ async function submissionDataAssignJob(args, env = process.env) {
   const kv = hasTable(args.db_path, "kv_store");
   const record2 = kv && (reopen || !takeover) ? [{ sql: reopen ? recordReopenSql(guard2) : recordLapseSql(`id = ? AND status = 'wip' AND ${guard2}`), params: [args.ticket_id, ...guardParams] }] : [];
   const claim = kv ? [{ sql: nextClaimSql(guard2), params: [args.ticket_id, ...guardParams] }] : [];
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       ...record2,
@@ -119503,8 +119680,8 @@ async function submissionDataAssignJob(args, env = process.env) {
     ],
     env
   );
-  const changes = written.ok ? written.results[record2.length + claim.length].changes : written.changes;
-  const tookLapsed = !reopen && written.ok && record2.length === 1 && written.results[0].changes === 1;
+  const changes = written2.ok ? written2.results[record2.length + claim.length].changes : written2.changes;
+  const tookLapsed = !reopen && written2.ok && record2.length === 1 && written2.results[0].changes === 1;
   const columns = `locked_by, locked_at, status, rejected_at, ${lapsed} AS lapsed, ${last} AS last_activity${kv ? `, ${claimSql()} AS claim_no` : ""}${deletedAtHeld(args.db_path) ? ", deleted_at" : ""}${creatorHeld ? ", created_by" : ""}${bfHeld ? `, bf_on, NOT ${arrived} AS before_bf` : ""}`;
   const [read3] = submissionDataQuery(args.db_path, `SELECT ${columns} FROM tickets WHERE id = ?`, [args.ticket_id]).rows;
   if (read3 === void 0) throw new NotFoundError(`${TOOL11}: no job ${args.ticket_id} in ${args.db_path}`, "not_found");
@@ -119547,7 +119724,7 @@ async function submissionDataAssignJob(args, env = process.env) {
     bf_on: read3.bf_on ?? null,
     claim_no: outcome === "assigned" ? read3.claim_no ?? null : null,
     note,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 function createdAny(dbPath, sessionToken) {
@@ -119890,14 +120067,14 @@ async function submissionDataCreateJob(args, env = process.env) {
     statements.push(...children(c3, at));
     if (c3.blocked_by_lead) statements.push({ sql: "INSERT INTO ticket_blocks (blocker_id, blocked_id) VALUES (?, ?)", params: [lead, { $rowid: at }] });
   }
-  const written = await submissionDataWriteAll(args.db_path, statements, env);
-  const warning = written.warning ? { warning: written.warning } : {};
-  if (!written.ok) {
-    if (written.failed !== 0) throw new DataServerError(`${TOOL13}: statement ${written.failed} changed ${written.changes} rows; nothing was written`);
+  const written2 = await submissionDataWriteAll(args.db_path, statements, env);
+  const warning = written2.warning ? { warning: written2.warning } : {};
+  if (!written2.ok) {
+    if (written2.failed !== 0) throw new DataServerError(`${TOOL13}: statement ${written2.failed} changed ${written2.changes} rows; nothing was written`);
     return { outcome: "guarded", ...guardedReport(args, holder), ...warning };
   }
-  const ticketId = written.results[0].rowid;
-  const companionIds = companionAt.map((at) => written.results[at].rowid);
+  const ticketId = written2.results[0].rowid;
+  const companionIds = companionAt.map((at) => written2.results[at].rowid);
   const [row2] = submissionDataQuery(args.db_path, "SELECT priority FROM tickets WHERE id = ?", [ticketId]).rows;
   const all = [ticketId, ...companionIds].map((id) => `Job ${id}`).join(" and ");
   let threadNotConsumed;
@@ -119993,8 +120170,8 @@ async function submissionDataSetStep(args, env = process.env) {
     sql: `UPDATE ticket_steps SET ${text12.sql}status = ?, wait_until = ${minutes === null ? "NULL" : nowMinuteSql(minutes)}, status_note = ? ${guard2}`,
     params: [...text12.params, status3 === "open" ? null : status3, owesWords ? words2 : null, id, ordinal, id, ...held2.params]
   };
-  const written = await submissionDataWriteAll(args.db_path, [write2, ...touchStatements(args.db_path, id, held2)], env);
-  const changes = written.ok ? written.results[0].changes : written.changes;
+  const written2 = await submissionDataWriteAll(args.db_path, [write2, ...touchStatements(args.db_path, id, held2)], env);
+  const changes = written2.ok ? written2.results[0].changes : written2.changes;
   const columns = statusHeld ? "done_at, status, wait_until, status_note" : "done_at, NULL AS status, NULL AS wait_until, NULL AS status_note";
   const [step2] = submissionDataQuery(args.db_path, `SELECT ${columns} FROM ticket_steps WHERE ticket_id = ? AND ordinal = ?`, [id, ordinal]).rows;
   const [job] = submissionDataQuery(args.db_path, "SELECT locked_by FROM tickets WHERE id = ?", [id]).rows;
@@ -120027,7 +120204,7 @@ async function submissionDataSetStep(args, env = process.env) {
     status_note: step2?.status_note ?? null,
     locked_by: job.locked_by,
     note,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -120099,7 +120276,7 @@ async function submissionDataRewriteJob(args, env = process.env) {
     statements.push({ sql: `UPDATE tickets SET title = ?${intent.sql} WHERE id = ? AND ${guard2}`, params: [args.title, ...intent.params, id, ...guardParams], expect_changes: 1 });
   }
   if (held2) statements.push(...touchStatements(args.db_path, id, holds2));
-  const written = await submissionDataWriteAll(args.db_path, statements, env);
+  const written2 = await submissionDataWriteAll(args.db_path, statements, env);
   const [job] = submissionDataQuery(
     args.db_path,
     `SELECT title, intent, status, locked_by, rejected_at, plan_approved_at, ${deleted ? "deleted_at" : "NULL AS deleted_at"} FROM tickets WHERE id = ?`,
@@ -120109,7 +120286,7 @@ async function submissionDataRewriteJob(args, env = process.env) {
   const anyDone = steps.some((s3) => s3.done_at !== null);
   let outcome;
   let note;
-  if (written.ok) {
+  if (written2.ok) {
     outcome = "rewritten";
     note = `Job ${id} now reads as written${held2 ? "; every done step kept its row, words and stamp" : ""}. Read the card again before announcing it.`;
   } else if (held2) {
@@ -120142,7 +120319,7 @@ async function submissionDataRewriteJob(args, env = process.env) {
     rejected_at: job.rejected_at,
     plan_approved_at: job.plan_approved_at,
     note,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -120244,7 +120421,7 @@ async function submissionDataCompleteJob(args, client = {}, todos, dates, env = 
   if (open !== null) return open;
   const noMemo = researchMemoRefusal(args, token);
   if (noMemo !== null) return noMemo;
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       {
@@ -120259,8 +120436,8 @@ async function submissionDataCompleteJob(args, client = {}, todos, dates, env = 
     ],
     env
   );
-  const superseded = written.ok ? written.results[0].changes : 0;
-  const changes = written.ok ? written.results[1].changes : 0;
+  const superseded = written2.ok ? written2.results[0].changes : 0;
+  const changes = written2.ok ? written2.results[1].changes : 0;
   const [read3] = submissionDataQuery(
     args.db_path,
     "SELECT status, completed_at, locked_by, rejected_at, proceeding_id, filing_id FROM tickets WHERE id = ?",
@@ -120294,7 +120471,7 @@ async function submissionDataCompleteJob(args, client = {}, todos, dates, env = 
     rejected_at: read3.rejected_at,
     ...pages,
     note,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -120356,7 +120533,7 @@ async function submissionDataAttachToBoard(args, client = {}, todos, dates, env 
   }
   const noProceeding = fetchAllProceedings(args.db_path).length === 0;
   const board = noProceeding ? void 0 : chooseBoard(args, boardsOf(args.db_path));
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       // ADR 0018: a proceeding with no forum yet. The WHERE re-checks inside the transaction, so of two sessions attaching at once one creates it and both land on it.
@@ -120369,7 +120546,7 @@ async function submissionDataAttachToBoard(args, client = {}, todos, dates, env 
     ],
     env
   );
-  if (!written.ok) throw new DataServerError(`${TOOL17}: the write did not land (statement ${written.failed}); nothing was written`, "write_failed");
+  if (!written2.ok) throw new DataServerError(`${TOOL17}: the write did not land (statement ${written2.failed}); nothing was written`, "write_failed");
   const row2 = attachment();
   if (row2 === void 0) throw new DataServerError(`${TOOL17}: the write reported success but no row holds ${stored}`, "write_failed");
   return {
@@ -120379,7 +120556,7 @@ async function submissionDataAttachToBoard(args, client = {}, todos, dates, env 
     path: stored,
     ...noProceeding ? { proceeding_created: true } : {},
     ...pagesOf(row2),
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -120395,12 +120572,12 @@ async function submissionDataReleaseJob(args, env = process.env) {
   }
   const holder = args.expected_holder === void 0 ? null : args.expected_holder.trim();
   const guard2 = holder === null ? heldBy(args.db_path, args.session_token, checkClaim(TOOL18, args.db_path, args.ticket_id, args.session_token, args.claim_no)) : { sql: "substr(locked_by, -8) = ? AND rejected_at IS NULL", params: [holder] };
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [{ sql: `UPDATE tickets SET ${RELEASE_SET} WHERE id = ? AND status = 'wip' AND ${guard2.sql}`, params: [args.ticket_id, ...guard2.params] }],
     env
   );
-  const changes = written.ok ? written.results[0].changes : written.changes;
+  const changes = written2.ok ? written2.results[0].changes : written2.changes;
   const [read3] = submissionDataQuery(args.db_path, "SELECT locked_by, locked_at, status, rejected_at FROM tickets WHERE id = ?", [args.ticket_id]).rows;
   if (read3 === void 0) throw new NotFoundError(`${TOOL18}: no job ${args.ticket_id} in ${args.db_path}`, "not_found");
   const id = args.ticket_id;
@@ -120432,7 +120609,7 @@ async function submissionDataReleaseJob(args, env = process.env) {
     status: read3.status,
     rejected_at: read3.rejected_at,
     note,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -120451,7 +120628,7 @@ async function submissionDataDeleteJob(args, env = process.env) {
   const held2 = heldBy(args.db_path, args.session_token, claims[0]);
   const lapsed = lapsedClause(args.db_path);
   const record2 = hasTable(args.db_path, "kv_store");
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     ids.flatMap((id) => [
       ...record2 ? [{ sql: recordLapseSql(`id = ? AND deleted_at IS NULL AND ${lapsed} AND locked_by IS NOT ?`), params: [id, args.session_token] }] : [],
@@ -120461,7 +120638,7 @@ async function submissionDataDeleteJob(args, env = process.env) {
   );
   const per = record2 ? 2 : 1;
   const jobs2 = ids.map((id, i3) => {
-    const changes = written.ok ? written.results[i3 * per + per - 1].changes : 0;
+    const changes = written2.ok ? written2.results[i3 * per + per - 1].changes : 0;
     const [read3] = submissionDataQuery(args.db_path, "SELECT status, locked_by, locked_at, rejected_at, deleted_at FROM tickets WHERE id = ?", [id]).rows;
     if (read3 === void 0) {
       return { ticket_id: id, outcome: "not_found", changes, status: null, locked_at: null, rejected_at: null, deleted_at: null, note: `No job ${id} in this database, so nothing was written for it.` };
@@ -120483,7 +120660,7 @@ async function submissionDataDeleteJob(args, env = process.env) {
     }
     return { ticket_id: id, outcome, changes, status: read3.status, locked_at: read3.locked_at, rejected_at: read3.rejected_at, deleted_at: read3.deleted_at, note };
   });
-  return { jobs: jobs2, ...written.warning ? { warning: written.warning } : {} };
+  return { jobs: jobs2, ...written2.warning ? { warning: written2.warning } : {} };
 }
 
 // src/submission/forms/merge-jobs.ts
@@ -120559,7 +120736,7 @@ async function submissionDataMergeJobs(args, env = process.env) {
   const lapsedJob = `id IN (?, ?) AND ${lapsedClause(args.db_path)} AND locked_by IS NOT ? AND ${g3}`;
   const record2 = hasTable(args.db_path, "kv_store") ? [{ sql: recordLapseSql(lapsedJob), params: [s3, a3, token, ...gp] }] : [];
   const first = record2.length;
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     args.db_path,
     [
       ...record2,
@@ -120589,7 +120766,7 @@ async function submissionDataMergeJobs(args, env = process.env) {
     ],
     env
   );
-  const changes = (i3) => written.ok ? written.results[first + i3].changes : 0;
+  const changes = (i3) => written2.ok ? written2.results[first + i3].changes : 0;
   const [confirm] = submissionDataQuery(args.db_path, "SELECT status, superseded_by FROM tickets WHERE id = ?", [a3]).rows;
   const merged = confirm.status === "superseded" && confirm.superseded_by === s3 && changes(7) === 1;
   const counts3 = merged ? { steps_added: changes(0), scope_added: changes(1), keys_added: changes(2), blocks_moved: changes(3) } : {};
@@ -120600,7 +120777,7 @@ async function submissionDataMergeJobs(args, env = process.env) {
     absorbed_status: confirm.status,
     superseded_by: confirm.superseded_by,
     note: merged ? `Job ${a3} is merged into Job ${s3} and superseded by it: ${changes(0)} steps appended after Job ${s3}'s own, whose done steps keep their stamps. Job ${s3}'s plan approval is cleared when steps were added. Re-render.` : `Nothing was merged and nothing was written: a job changed between the read and the write (Job ${a3} is now ${confirm.status}). Re-render and read both cards again; never re-run blind.`,
-    ...written.warning ? { warning: written.warning } : {}
+    ...written2.warning ? { warning: written2.warning } : {}
   };
 }
 
@@ -121455,19 +121632,19 @@ async function submissionFormsApplyEdit(args) {
   if (jobs2.length > 0) {
     return { applied: false, filing_id: stored.filing_id, refused: "foreign_job", foreign_jobs: jobs2, note: `Refused: ${jobs2.map((j3) => `Job #${j3.id}: ${j3.title}`).join("; ")} is in progress in another session over a row this edit touches. Nothing was written.` };
   }
-  let written;
+  let written2;
   try {
-    written = await submissionDataWriteAll(db, stored.statements);
+    written2 = await submissionDataWriteAll(db, stored.statements);
   } catch (err) {
     return { applied: false, filing_id: stored.filing_id, refused: "guard_refused", note: `A guard refused the edit, verbatim: ${err.message}. Nothing was written.` };
   }
-  if (!written.ok) {
-    const label2 = stored.labels[written.failed] ?? `statement ${written.failed}`;
-    return { applied: false, filing_id: stored.filing_id, refused: "stale_preview", stale_rows: [label2], note: `Refused: "${label2}" matched ${written.changes} rows instead of one, so a touched row changed since the preview. Nothing was written. Render, present and preview again.` };
+  if (!written2.ok) {
+    const label2 = stored.labels[written2.failed] ?? `statement ${written2.failed}`;
+    return { applied: false, filing_id: stored.filing_id, refused: "stale_preview", stale_rows: [label2], note: `Refused: "${label2}" matched ${written2.changes} rows instead of one, so a touched row changed since the preview. Nothing was written. Render, present and preview again.` };
   }
   const revision = fetchRevision(db);
-  const log = appendLog(db, stored, written.results, revision);
-  return { applied: true, filing_id: stored.filing_id, revision, audit_log: log.file, audit_lines: log.lines, note: `Applied${written.warning ? ` (${written.warning})` : ""}.` };
+  const log = appendLog(db, stored, written2.results, revision);
+  return { applied: true, filing_id: stored.filing_id, revision, audit_log: log.file, audit_lines: log.lines, note: `Applied${written2.warning ? ` (${written2.warning})` : ""}.` };
 }
 function logFile(db, filingId) {
   return join62(recordsDir(db), `quick-edits-${filingId}.jsonl`);
@@ -121586,10 +121763,10 @@ var MATTER_TOKEN = /^\s*((?:\d+\.)?[A-Za-z]?\d+(?:[A-Za-z0-9.-]*[A-Za-z0-9])?)[.
 function matterToken(matterRoot) {
   return MATTER_TOKEN.exec(basename18(matterRoot))?.[1] ?? null;
 }
-function trashReport(written) {
+function trashReport(written2) {
   return {
-    ...written.moved_to_trash ? { moved_to_trash: written.moved_to_trash } : {},
-    ...written.trash_skipped ? { trash_skipped: written.trash_skipped } : {}
+    ...written2.moved_to_trash ? { moved_to_trash: written2.moved_to_trash } : {},
+    ...written2.trash_skipped ? { trash_skipped: written2.trash_skipped } : {}
   };
 }
 function openBoard(dbPath, draftDir, client, todos, dates, listed, filingId, timings) {
@@ -121601,9 +121778,9 @@ function openBoard(dbPath, draftDir, client, todos, dates, listed, filingId, tim
   let refused5;
   try {
     if (target2 !== void 0) {
-      const written = {};
+      const written2 = {};
       const rendered = submissionFormsRender(dbPath, target2, client, "mockup", ["Work_board"], void 0, void 0, void 0, listed.session_token, draftDir, todos, dates, (pages2) => {
-        written.pages = pages2;
+        written2.pages = pages2;
       });
       phases(rendered.timings);
       const board = rendered.documents.find((d3) => d3.document_type === "Work_board");
@@ -121620,7 +121797,7 @@ function openBoard(dbPath, draftDir, client, todos, dates, listed, filingId, tim
         },
         matter_board_path: join64(draftDir, MATTER_BOARD_FILE),
         milestone_path: board.path,
-        ...written.pages ? { milestone_paths: written.pages.milestone_paths, view_page_paths: written.pages.view_page_paths, loose_threads_path: written.pages.loose_threads_path } : {},
+        ...written2.pages ? { milestone_paths: written2.pages.milestone_paths, view_page_paths: written2.pages.view_page_paths, loose_threads_path: written2.pages.loose_threads_path } : {},
         // ADR 0038: the render read the opened filing's form currency; it is not read twice.
         ...rendered.form_currency ? { form_currency: rendered.form_currency } : {},
         ...trashReport(rendered)
@@ -121771,7 +121948,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
       if (!(err instanceof DataServerError && err.code === "counsel_not_reconciled")) throw err;
       migrationRefused = err.message;
     }
-    const written = [...backups(dbPath)].filter((name) => !before.has(name)).sort();
+    const written2 = [...backups(dbPath)].filter((name) => !before.has(name)).sort();
     const from = result.schema_version;
     const target2 = result.current_schema_version;
     if (migrationRefused === void 0 || result.migration_required) {
@@ -121780,7 +121957,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
     }
     const to2 = migrationRefused === void 0 ? target2 : result.schema_version;
     if (to2 !== null && to2 !== from) {
-      migrated = { from, to: to2, backup: written.length > 0 ? join64(dirname42(dbPath), written[0]) : null };
+      migrated = { from, to: to2, backup: written2.length > 0 ? join64(dirname42(dbPath), written2[0]) : null };
       if (migrateWarnings.length > 0) migrated.warnings = migrateWarnings;
     }
   }
@@ -121789,7 +121966,7 @@ async function openSession(matterRoot, practiceDb2, client = {}, unattended = fa
   const threadsMoved = refused5 ? null : await phase("loose_threads", () => moveSeedsOnce(dbPath));
   const opening = draftDir === void 0 || todos === void 0 || dates === void 0 || refused5 ? {} : openBoard(dbPath, draftDir, identity, todos, dates, result, filingId, timings);
   const matterNo = identity.matterNo;
-  const cast = opening.matter_board_path === void 0 || matterNo === void 0 ? void 0 : await phase("cast_of_characters", () => writeCastPage(practiceDb2, root, matterNo, nowStamp(), fetchRevision(dbPath)).then((written) => ({ cast_of_characters_path: written.cast_of_characters_path })).catch((err) => ({ cast_of_characters_note: `The Cast of Characters page was not written: ${err.message}` })));
+  const cast = opening.matter_board_path === void 0 || matterNo === void 0 ? void 0 : await phase("cast_of_characters", () => writeCastPage(practiceDb2, root, matterNo, nowStamp(), fetchRevision(dbPath)).then((written2) => ({ cast_of_characters_path: written2.cast_of_characters_path })).catch((err) => ({ cast_of_characters_note: `The Cast of Characters page was not written: ${err.message}` })));
   const drift = await phase("parties_drift", () => matterPartiesDrift(dbPath));
   const offers = await phase("counsel_offers", () => counselOffers(dbPath));
   const courtFile = await phase(
@@ -124187,8 +124364,8 @@ function save2(args, root) {
     throw new ValidationError(`name must follow the firm's grammar, "YYYY-MM-DD CODE Recipient re Subject" (e.g. an ET or LET code): ${name}`);
   }
   const dir = draftFolder2(root);
-  const written = writeNextFree(dir, name, ".md", text12);
-  return { success: true, path: written.path, version: written.version };
+  const written2 = writeNextFree(dir, name, ".md", text12);
+  return { success: true, path: written2.path, version: written2.version };
 }
 function exportDocx(args, root) {
   const given = args.path;
@@ -124203,13 +124380,13 @@ function exportDocx(args, root) {
   if (extname10(source).toLowerCase() !== ".md") throw new ValidationError(`path must be a saved .md draft: ${given}`);
   const stem3 = basename19(source, extname10(source));
   const docx = markdownToDocx(readFileSync55(source, "utf-8"));
-  const written = writeNextFree(dir, stem3, ".docx", docx);
+  const written2 = writeNextFree(dir, stem3, ".docx", docx);
   const wanted2 = pathWin3227.join(dir, `${stem3}.docx`);
   return {
     success: true,
-    path: written.path,
+    path: written2.path,
     source,
-    ...written.path.toLowerCase() !== wanted2.toLowerCase() ? { versioned_from: wanted2 } : {}
+    ...written2.path.toLowerCase() !== wanted2.toLowerCase() ? { versioned_from: wanted2 } : {}
   };
 }
 function replyDraft(args) {
@@ -125051,8 +125228,8 @@ async function logServed(dbPath, token, path, sent2, env) {
     params: [rule.id, rule.node, path.join(" "), token]
   }));
   try {
-    const written = await submissionDataWriteAll(dbPath, statements, env);
-    return written.ok ? null : `the serve log was not written: statement ${written.failed} changed ${written.changes} rows`;
+    const written2 = await submissionDataWriteAll(dbPath, statements, env);
+    return written2.ok ? null : `the serve log was not written: statement ${written2.failed} changed ${written2.changes} rows`;
   } catch (err) {
     return `the serve log was not written: ${err instanceof Error ? err.message : String(err)}`;
   }
@@ -125159,7 +125336,7 @@ async function rulesMove(args, env = process.env) {
   if (job !== null && entersOutOfBounds) {
     statements.push({ sql: OUT_OF_BOUNDS_JOB_POSITION, params: [job, (current ?? [skill]).join(" ")] });
   }
-  const written = await submissionDataWriteAll(dbPath, statements, env);
+  const written2 = await submissionDataWriteAll(dbPath, statements, env);
   const logError = await logServed(dbPath, token, path, served.sent, env);
   const head = [];
   if (takeover !== null) {
@@ -125180,7 +125357,7 @@ async function rulesMove(args, env = process.env) {
     full,
     left: sideways ? stored : void 0,
     head,
-    warning: written.warning,
+    warning: written2.warning,
     logError
   });
 }
@@ -125233,7 +125410,7 @@ async function rulesProvisional(args, env = process.env) {
   if (visit.provisional_rules !== null) {
     throw new ValidationError(`${tool}: visit ${visit.id} already has its provisional rules; a new set needs a new visit (leave and rules__move to out_of_bounds again)`);
   }
-  const written = await submissionDataWriteAll(
+  const written2 = await submissionDataWriteAll(
     dbPath,
     [{
       sql: "UPDATE out_of_bounds_visit SET turn_summary = ?, provisional_rules = ? WHERE id = ? AND provisional_rules IS NULL",
@@ -125242,12 +125419,12 @@ async function rulesProvisional(args, env = process.env) {
     }],
     env
   );
-  if (!written.ok) throw new DataServerError(`${tool}: visit ${visit.id} was not updated (statement ${written.failed} changed ${written.changes} rows)`, "write_failed");
+  if (!written2.ok) throw new DataServerError(`${tool}: visit ${visit.id} was not updated (statement ${written2.failed} changed ${written2.changes} rows)`, "write_failed");
   const lines2 = [
     `<rules position="${xmlAttr(at)}" branch="${MAIN}" serve="provisional" visit="${visit.id}">`,
     `  <position path="${xmlAttr(main.path.join(" "))}"/>`
   ];
-  if (written.warning) lines2.push(`  <warning message="${xmlAttr(written.warning)}"/>`);
+  if (written2.warning) lines2.push(`  <warning message="${xmlAttr(written2.warning)}"/>`);
   for (const r3 of rules) {
     lines2.push(
       `  <rule id="${xmlAttr(r3.id)}" provisional="true" by="rules-improviser" door="${r3.door}" act="${xmlAttr(r3.act)}">`,
@@ -125303,13 +125480,13 @@ async function rulesBranch(args, env = process.env) {
       }
     ];
   }
-  const written = await submissionDataWriteAll(dbPath, statements, env);
+  const written2 = await submissionDataWriteAll(dbPath, statements, env);
   const logError = await logServed(dbPath, token, path, served.sent, env);
   return block(dag, composed, served, {
     branch: args.action === "open" ? label2 : MAIN,
     job,
     full: false,
-    warning: written.warning,
+    warning: written2.warning,
     logError
   });
 }
@@ -131283,7 +131460,7 @@ var SECTION_LINE = /^(\d+(?:-\d+)?(?:\.\d+)?)\s+\S/;
 var RULE_HEADING = /^Rule\s+(\d+-\d+)(?![\d(-])/i;
 var PART_HEADING = /^(Part|Division)\s+\d+(?:\.\d+)?(?!\d)/i;
 var SUBSECTION_LINE = /^(?:\d+(?:-\d+)?(?:\.\d+)?\s+)?\((\d+(?:\.\d+)?)\)(?=\s|$)/;
-var PINPOINT = /^\s*(?:(?:rule|r\.?)\s*(\d+-\d+)|(?:section|sec\.?|ss?\.?)\s*(\d+(?:\.\d+)?)|(\d+(?:-\d+)?(?:\.\d+)?))\s*(?:\(\s*(\d+(?:\.\d+)?)\s*\))?\s*$/i;
+var PINPOINT2 = /^\s*(?:(?:rule|r\.?)\s*(\d+-\d+)|(?:section|sec\.?|ss?\.?)\s*(\d+(?:\.\d+)?)|(\d+(?:-\d+)?(?:\.\d+)?))\s*(?:\(\s*(\d+(?:\.\d+)?)\s*\))?\s*$/i;
 var MAX_SECTION_JUMP = 50;
 var MAX_HEADING_CHARS = 120;
 var CHUNK_LINES = 40;
@@ -131412,7 +131589,7 @@ function checkRegex(regex) {
 }
 function checkPinpoint(pinpoint) {
   if (pinpoint === void 0) return null;
-  const m3 = typeof pinpoint === "string" ? PINPOINT.exec(pinpoint) : null;
+  const m3 = typeof pinpoint === "string" ? PINPOINT2.exec(pinpoint) : null;
   if (m3 === null) {
     throw new DataServerError(
       `pinpoint must read like "Rule 4-2", "Rule 4-2(6)", "s 3" or "s 3(2)": ${String(pinpoint)}`,
@@ -131957,9 +132134,9 @@ function pageText2(lib2, page2) {
     const bytes = (count2 + 1) * 2;
     const ptr = lib2.pdfium.wasmExports.malloc(bytes);
     try {
-      const written = lib2.FPDFText_GetText(textPage, 0, count2, ptr);
+      const written2 = lib2.FPDFText_GetText(textPage, 0, count2, ptr);
       const heap = lib2.pdfium.HEAPU8;
-      return Buffer.from(heap.subarray(ptr, ptr + Math.max(0, written - 1) * 2)).toString("utf16le");
+      return Buffer.from(heap.subarray(ptr, ptr + Math.max(0, written2 - 1) * 2)).toString("utf16le");
     } finally {
       lib2.pdfium.wasmExports.free(ptr);
     }
@@ -132038,10 +132215,10 @@ async function saveAnswerTool(args, env = process.env) {
     );
   }
   const saved = saveAnswer(args.destination_dir, args.filename, args.text, args.from_scratch, args.from_render);
-  let written;
+  let written2;
   const file = lawRelativePath(saved.path);
   try {
-    written = await submissionDataWriteAll(
+    written2 = await submissionDataWriteAll(
       dbPath,
       [
         // A same-day save replaces its file, so the job lists it once, at its latest save.
@@ -132054,8 +132231,8 @@ async function saveAnswerTool(args, env = process.env) {
   } catch (err) {
     throw new DataServerError(`The answer was saved at ${saved.path}, but recording it against job ${id} failed: ${err.message}. Do not save it again.`, "record_failed");
   }
-  const warning = written.warning ? { warning: written.warning } : {};
-  if (written.ok && written.results[1].changes === 1) {
+  const warning = written2.warning ? { warning: written2.warning } : {};
+  if (written2.ok && written2.results[1].changes === 1) {
     return { ...saved, job: { ticket_id: id, recorded: true, note: `Recorded against job ${id}: its card lists the answer.` }, ...warning };
   }
   const [row2] = submissionDataQuery(dbPath, "SELECT locked_by, status, rejected_at FROM tickets WHERE id = ?", [id]).rows;
