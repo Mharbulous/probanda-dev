@@ -20,9 +20,7 @@ after(() => {
   rmSync(STATE_DIR, { recursive: true, force: true });
 });
 
-const dispatch = await import("../build/contacts-calendars-email-dispatch.js");
-const { approved } = await import("./approved-call.mjs");
-const callTool = approved(dispatch.callContactsCalendarsEmailTool);
+const { callContactsCalendarsEmailTool: callTool } = await import("../build/contacts-calendars-email-dispatch.js");
 
 const MESSAGE = Buffer.from([
   "Message-ID: <wire@example.test>",
@@ -39,9 +37,10 @@ const ENVELOPE = '("Mon, 02 Nov 2026 10:00:00 +0000" "Wire" NIL NIL NIL NIL NIL 
 const SPACED = "1. OPEN FILES/Example v. Sample L000 (old)";
 const NON_ASCII = ["Résumé", "R&AOk-sum&AOk-"];
 const TRASH = "Deleted Messages";
+const DUP = "Duplicates";
 
 function server(capabilities) {
-  const boxes = new Map([[SPACED, new Set([5, 6])], [NON_ASCII[1], new Set([7, 8])], [TRASH, new Set()]]);
+  const boxes = new Map([[SPACED, new Set([5, 6])], [NON_ASCII[1], new Set([7, 8])], [TRASH, new Set()], [DUP, new Set()]]);
   return imapServer({ capabilities, boxes, trash: TRASH, messageOf: () => ({ raw: MESSAGE, envelope: ENVELOPE }) });
 }
 
@@ -54,23 +53,22 @@ test("folder names reach the server quoted and encoded, on the read-only scan an
   while (scan.status === "scanning") scan = await callTool(context, "mail__dedupe_scan", { scan_id: scan.scan_id });
   assert.equal(scan.status, "done");
   assert.deepEqual(scan.folders.map((f) => [f.folder, f.messages, f.copies]), [[SPACED, 2, 1], [NON_ASCII[0], 2, 1]]);
-  assert.equal(scan.trash_folder, TRASH);
   assert.ok(wire.some((l) => l.endsWith(`EXAMINE "${SPACED}"`)), wire.join("\n"));
   assert.ok(wire.some((l) => new RegExp(`EXAMINE "?${NON_ASCII[1].replace(/[&-]/g, "\\$&")}"?$`).test(l)), wire.join("\n"));
   assert.equal(wire.some((l) => /\b(SELECT|UID MOVE|STORE|EXPUNGE|CLOSE)\b/i.test(l)), false, "the scan changes nothing");
 
-  let reply = await callTool(context, "mail__dedupe_apply", { plan_id: scan.tier1.plan_id, expected_count: 2 });
-  while (reply.status !== "done") reply = await callTool(context, "mail__dedupe_apply_continue", { plan_id: scan.tier1.plan_id });
+  let reply = await callTool(context, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 2 });
+  while (reply.status !== "done") reply = await callTool(context, "mail__dedupe_apply_continue", { plan_id: scan.plan_id });
   assert.equal(reply.moved, 2);
   assert.ok(wire.some((l) => l.endsWith(`SELECT "${SPACED}"`)), wire.join("\n"));
-  assert.ok(wire.some((l) => /UID MOVE 5 "Deleted Messages"$/.test(l)), wire.join("\n"));
-  assert.ok(wire.some((l) => /UID MOVE 7 "Deleted Messages"$/.test(l)), wire.join("\n"));
+  assert.ok(wire.some((l) => /UID MOVE 5 "?Duplicates"?$/.test(l)), wire.join("\n"));
+  assert.ok(wire.some((l) => /UID MOVE 7 "?Duplicates"?$/.test(l)), wire.join("\n"));
   assert.deepEqual([...boxes.get(SPACED)], [6]);
   assert.deepEqual([...boxes.get(NON_ASCII[1])], [8]);
-  assert.equal(wire.some((l) => /\b(STORE|EXPUNGE|COPY)\b/i.test(l)), false, "only MOVE is used");
+  assert.equal(wire.some((l) => /\b(STORE|EXPUNGE|COPY)\b/i.test(l) || l.includes(TRASH)), false, "only MOVE is used, never to Trash");
 });
 
-test("on a server with UIDPLUS and no MOVE, like iCloud, the scan finishes with nothing but reads on the wire", async (t) => {
+test("on a server with UIDPLUS and no MOVE, like iCloud, the scan reads only, and the apply copies to Duplicates and removes only its own UIDs", async (t) => {
   const { server: listener, wire, boxes, port } = await server("IMAP4rev1 UIDPLUS");
   t.after(() => listener.close());
   const context = { practiceDb: {}, mail: { credential: { host: "127.0.0.1", port, secure: false, username: "someone", password: "fake-password-0000-not-real" } } };
@@ -78,14 +76,20 @@ test("on a server with UIDPLUS and no MOVE, like iCloud, the scan finishes with 
   let scan = await callTool(context, "mail__dedupe_scan", { folders: [SPACED, NON_ASCII[0]] });
   while (scan.status === "scanning") scan = await callTool(context, "mail__dedupe_scan", { scan_id: scan.scan_id });
   assert.equal(scan.status, "done");
-  assert.equal(scan.can_move, false);
-  assert.equal(scan.trash_folder, TRASH);
-  assert.equal(scan.tier1.plan_id, null);
-  assert.equal(scan.tier1.copies, 2);
+  assert.equal(scan.expected_count, 2);
   assert.ok(wire.some((l) => l.endsWith(`EXAMINE "${SPACED}"`)), wire.join("\n"));
   assert.equal(wire.some((l) => /\b(SELECT|COPY|STORE|EXPUNGE|MOVE)\b/i.test(l)), false, wire.join("\n"));
-  assert.deepEqual([...boxes.get(SPACED)], [5, 6]);
-  assert.deepEqual([...boxes.get(NON_ASCII[1])], [7, 8]);
+
+  let reply = await callTool(context, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 2 });
+  while (reply.status !== "done") reply = await callTool(context, "mail__dedupe_apply_continue", { plan_id: scan.plan_id });
+  assert.equal(reply.moved, 2);
+  assert.equal(reply.destination, DUP);
+  assert.deepEqual([...boxes.get(SPACED)], [6]);
+  assert.deepEqual([...boxes.get(NON_ASCII[1])], [8]);
+  assert.deepEqual([...boxes.get(DUP)], [105, 107]);
+  const steps = [/UID COPY 5 "?Duplicates"?$/, /UID STORE 5 \+FLAGS/, /UID EXPUNGE 5$/].map((step) => wire.findIndex((l) => step.test(l)));
+  assert.ok(steps.every((at, i) => at >= 0 && (i === 0 || at > steps[i - 1])), wire.join("\n"));
+  assert.equal(wire.some((l) => /^\S+ EXPUNGE\b/i.test(l) || /\bUID MOVE\b/i.test(l) || l.includes(TRASH)), false, wire.join("\n"));
 });
 
 test("a move without MOVE copies, flags and removes only its own UIDs, and never sends a bare EXPUNGE", async (t) => {

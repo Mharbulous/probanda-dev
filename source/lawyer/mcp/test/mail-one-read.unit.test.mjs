@@ -22,12 +22,10 @@ after(() => {
   rmSync(STATE_DIR, { recursive: true, force: true });
 });
 
-const server = await import("../build/contacts-calendars-email-dispatch.js");
-const { approved } = await import("./approved-call.mjs");
-const callTool = approved(server.callContactsCalendarsEmailTool);
-const dispatchTool = approved(server.dispatchContactsCalendarsEmailTool);
+const { callContactsCalendarsEmailTool: callTool, dispatchContactsCalendarsEmailTool: dispatchTool } = await import("../build/contacts-calendars-email-dispatch.js");
 
 const TRASH = "Deleted Messages";
+const DUP = "Duplicates";
 const DRAFTS = "Drafts";
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -61,7 +59,7 @@ const entry = (raw, flags = "") => {
 
 // Each folder maps a UID to the entry of one message.
 async function mailbox(t, folders, capabilities = "IMAP4rev1 MOVE UIDPLUS") {
-  const all = { [TRASH]: {}, ...folders };
+  const all = { [TRASH]: {}, [DUP]: {}, ...folders };
   const boxes = new Map(Object.entries(all).map(([name, msgs]) => [name, new Set(Object.keys(msgs).map(Number))]));
   const running = await imapServer({ capabilities, boxes, trash: TRASH, drafts: DRAFTS, messageOf: (uid, folder) => all[folder][uid] });
   t.after(() => running.server.close());
@@ -347,51 +345,13 @@ test("the verdicts view says when a kept draft differs from what was sent", asyn
   assert.deepEqual(shown.remove, []);
 });
 
-test("plan_tier2 builds from the verdicts, moves exactly their copies, and refuses a group with no verdict or nothing to move", async (t) => {
-  const a = entry(message({ id: "plan@example-llp.test", body: "One" }));
-  const b = entry(message({ id: "plan@example-llp.test", body: "Two" }));
-  const c = entry(message({ id: "other@example-llp.test", body: "Three" }));
-  const d = entry(message({ id: "other@example-llp.test", body: "Four" }));
-  const box = await mailbox(t, { Matter: { 1: a, 2: b, 3: c, 4: d } });
-  const ctx = box.context();
-  const scan = await scanToEnd(ctx, { folders: ["Matter"] });
-  const { items } = await callTool(ctx, "mail__dedupe_read_comparison", { scan_id: scan.scan_id });
-  const [plan, other] = [items.find((g) => g.message_id.includes("plan@")), items.find((g) => g.message_id.includes("other@"))];
-  const plans = (args) => errorOf(ctx, "mail__dedupe_plan_tier2", { scan_id: scan.scan_id, ...args });
-
-  assert.equal((await plans({ from_verdicts: true, groups: [plan.group_id] })).code, "dedupe_no_verdict");
-  assert.equal((await plans({ from_verdicts: true, groups: ["g99"] })).code, "dedupe_not_in_comparison");
-  for (const args of [{}, { from_verdicts: true }, { groups: [plan.group_id] }, { from_verdicts: true, groups: [plan.group_id], approved: [{ group_id: plan.group_id, remove: ["x"] }] }]) {
-    assert.match((await plans(args)).message, /either approved, or from_verdicts/);
-  }
-
-  const [keeper, goner] = [plan.copies.find((x) => x.uid === 2).copy_id, plan.copies.find((x) => x.uid === 1).copy_id];
-  const [o1, o2] = other.copies.map((x) => x.copy_id);
-  await callTool(ctx, "mail__dedupe_record_verdicts", {
-    scan_id: scan.scan_id,
-    verdicts: [
-      verdictOn(plan, { keep: [keeper], remove: [goner], roles: { [keeper]: "record", [goner]: "duplicate" } }),
-      verdictOn(other, { keep: [o1, o2], remove: [], roles: { [o1]: "record", [o2]: "extra" } }),
-    ],
-  });
-  assert.equal((await plans({ from_verdicts: true, groups: [other.group_id] })).code, "dedupe_nothing_to_move");
-
-  const made = await callTool(ctx, "mail__dedupe_plan_tier2", { scan_id: scan.scan_id, from_verdicts: true, groups: [plan.group_id, other.group_id] });
-  assert.equal(made.expected_count, 1);
-  assert.equal(made.groups, 1);
-  let moved = await callTool(ctx, "mail__dedupe_apply", { plan_id: made.plan_id, expected_count: 1 });
-  while (moved.status !== "done") moved = await callTool(ctx, "mail__dedupe_apply_continue", { plan_id: made.plan_id });
-  assert.deepEqual([...box.boxes.get("Matter")].sort(), [2, 3, 4]);
-  assert.ok(box.wire.some((l) => /UID MOVE 1 "Deleted Messages"$/.test(l)), box.wire.join("\n"));
-});
-
-test("on a server with no MOVE, like iCloud, verdicts are kept and listed, no plan is made and nothing changes (T15)", async (t) => {
+test("on a server with no MOVE, like iCloud, a verdict on copies whose bodies differ moves nothing: the scan plans none of them (T15)", async (t) => {
   const { box, ctx, scan, group } = await judged(t, { Matter: { 1: entry(message({ id: "icloud@example-llp.test", body: "One" })), 2: entry(message({ id: "icloud@example-llp.test", body: "Two" })) } }, "IMAP4rev1 UIDPLUS");
-  assert.equal(scan.can_move, false);
+  assert.equal(scan.plan_id, null);
+  assert.equal(scan.tier2.kept_differing, 1);
   await callTool(ctx, "mail__dedupe_record_verdicts", { scan_id: scan.scan_id, verdicts: [verdictOn(group)] });
   const { items: [shown] } = await callTool(ctx, "mail__dedupe_read_comparison", { scan_id: scan.scan_id, view: "verdicts" });
   assert.equal(shown.remove.length, 1);
-  assert.equal((await errorOf(ctx, "mail__dedupe_plan_tier2", { scan_id: scan.scan_id, from_verdicts: true, groups: [group.group_id] })).code, "mail_move_unsupported");
   assert.deepEqual([...box.boxes.get("Matter")].sort(), [1, 2]);
   assert.equal(box.wire.some((l) => /\b(SELECT|COPY|STORE|EXPUNGE|MOVE)\b/i.test(l)), false, box.wire.join("\n"));
 });
@@ -553,7 +513,7 @@ test("a new scan removes only this server's scan folders with nothing written fo
 
   const recent = scanFolder("11111111-1111-1111-1111-111111111111", 5);
   const planWritten = scanFolder("22222222-2222-2222-2222-222222222222", 9);
-  writeFileSync(join(planWritten, "tier2-plan.json"), "{}");
+  writeFileSync(join(planWritten, "plan.json"), "{}");
   aged(planWritten, 9);
   const other = scanFolder("keep me", 30);
   const looseOlderScan = join(STATE_DIR, "Coclerk", "mail", "dedupe", "scan.json");
@@ -604,15 +564,18 @@ test("a header list removes only its own page files older than 7 days, and keeps
   rmSync(foreign);
 });
 
-test("a server with no MOVE scans with no tier 1 plan, so identical copies are only listed", async (t) => {
+test("a server with no MOVE plans identical copies, and the apply copies the extra to Duplicates before removing it", async (t) => {
   const same = message({ id: "list@example-llp.test" });
   const box = await mailbox(t, { Matter: { 1: entry(same), 2: entry(same) } }, "IMAP4rev1 UIDPLUS");
-  const scan = await scanToEnd(box.context(), { folders: ["Matter"] });
-  assert.equal(scan.can_move, false);
-  assert.equal(scan.tier1.plan_id, null);
+  const ctx = box.context();
+  const scan = await scanToEnd(ctx, { folders: ["Matter"] });
   assert.equal(scan.tier1.copies, 1);
-  assert.ok(existsSync(scan.tier1.list_path));
-  assert.deepEqual([...box.boxes.get("Matter")].sort(), [1, 2]);
+  assert.equal(scan.expected_count, 1);
+  let moved = await callTool(ctx, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 1 });
+  while (moved.status !== "done") moved = await callTool(ctx, "mail__dedupe_apply_continue", { plan_id: scan.plan_id });
+  assert.deepEqual([...box.boxes.get("Matter")], [2]);
+  assert.deepEqual([...box.boxes.get(DUP)], [101]);
+  assert.equal(box.wire.some((l) => l.includes(TRASH) && /\b(COPY|MOVE)\b/i.test(l)), false, box.wire.join("\n"));
 });
 
 // --- mail__save_message --------------------------------------------------------------------------

@@ -25,7 +25,6 @@ const LABELLED = {
   mail__download_attachment: "email attachment",
   mail__dedupe_scan: "email",
   mail__dedupe_read_comparison: "email",
-  mail__dedupe_plan_tier2: "email",
   calendar__list_events: "calendar",
   calendar__get_event: "calendar",
   contacts__search: "contacts",

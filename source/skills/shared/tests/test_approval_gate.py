@@ -3,9 +3,11 @@ practitioner's pasted approval block, read from transcript fixtures (plan
 docs/Plans/2026-10-28_untrusted-content-and-approvals.md, change 2b)."""
 from __future__ import annotations
 
+import io
 import json
 import re
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import pytest
@@ -69,16 +71,24 @@ class Session:
             self.add({"type": "user", "message": {"role": "user", "content": [
                 {"type": "tool_result", "tool_use_id": tool_id, "content": result, "is_error": is_error}]}})
 
-    def gate(self, name=TOOL, tool_input=ARGS, plugin="lawyer", **extra):
-        """Run the hook on a call. The refused call goes into the transcript with the refusal as its result;
-        a passed call goes in with an ok result unless `answered` is False. A pass that changes the call's
-        input leaves the new input in `self.allowed`."""
+    def gate(self, name=TOOL, tool_input=ARGS, plugin="lawyer", inproc=False, **extra):
+        """Run the hook on a call, or with `inproc` the gate in this process, so a patched module applies.
+        The refused call goes into the transcript with the refusal as its result; a passed call goes in
+        with an ok result unless `answered` is False. A pass that changes the call's input leaves the new
+        input in `self.allowed`."""
         answered = extra.pop("answered", True)
         payload = {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": tool_input,
                    "transcript_path": str(self.path), **extra}
-        result = run_hook(HOOKS[plugin], payload)
-        assert result.returncode == 0, result.stderr
-        output = json.loads(result.stdout)["hookSpecificOutput"] if result.stdout else {}
+        if inproc:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                assert approval_gate.check(payload) == 0
+            stdout = out.getvalue()
+        else:
+            result = run_hook(HOOKS[plugin], payload)
+            assert result.returncode == 0, result.stderr
+            stdout = result.stdout
+        output = json.loads(stdout)["hookSpecificOutput"] if stdout else {}
         self.allowed = output.get("updatedInput")
         if output.get("permissionDecision", "allow") == "allow":
             if answered:
@@ -151,10 +161,6 @@ SAMPLES = {
                                                              'symptom "s1", cause "c1", fix "f1"'),
     "mcp__remote-devices__plugin_researcher_commons__troubleshoot__record": ("researcher", {
         "symptom": "s1", "cause": "c1", "fix": "f1"}, 'symptom "s1", cause "c1", fix "f1"'),
-    "mcp__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply": ("lawyer", {"plan_id": "abc", "expected_count": 3},
-                                                                        "move 3 duplicate email copies, listed in plan abc, to Trash"),
-    "mcp__remote-devices__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply": (
-        "lawyer", {"plan_id": "abc", "expected_count": 3}, "move 3 duplicate email copies, listed in plan abc, to Trash"),
 }
 
 
@@ -302,70 +308,72 @@ def test_a_troubleshooting_entry_goes_to_the_store_only_on_the_pasted_block(tmp_
     assert s.gate(name=name, tool_input=entry, plugin="researcher") is None
 
 
-DEDUPE = "mcp__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply"
-DEDUPE_CALL = {"plan_id": "abc", "expected_count": 3}
+# No shipped tool is undoable or checks its own approval since mail__dedupe_apply left the gate
+# (2026-11-30), so these tests patch in a stand-in and run the gate in this process.
+STAND_IN = "mcp__plugin_lawyer_x__demo__undoable"
+STAND_IN_CALL = {"plan_id": "abc", "expected_count": 3}
 
 
-def test_a_dedupe_move_says_trash_and_recoverable_never_one_way(tmp_path):
+@pytest.fixture
+def stand_in(monkeypatch):
+    monkeypatch.setitem(approval_gate.ACTS, "undoable", "move {expected_count} things, listed in plan {plan_id}, to the bin")
+    monkeypatch.setitem(approval_gate.REVERSIBLE, "undoable", {
+        "understand": "They can be taken back out of the bin.",
+        "warning": "**This step moves things to the bin: they can be taken back out.**"})
+    monkeypatch.setattr(approval_gate, "CHECKS_OWN_APPROVAL", ("demo__undoable",))
+
+
+def test_a_reversible_act_says_recoverable_never_one_way(tmp_path, stand_in):
     s = Session(tmp_path)
-    s.say("Remove the duplicates.")
-    reason = s.gate(name=DEDUPE, tool_input=DEDUPE_CALL)
+    s.say("Move them.")
+    reason = s.gate(name=STAND_IN, tool_input=STAND_IN_CALL, inproc=True)
     block = block_of(reason)
-    assert ("this step: move 3 duplicate email copies, listed in plan abc, to Trash. They can be recovered from "
-            "Trash, but the mail server may empty Trash on its own schedule.") in block
-    assert "**This step moves email to Trash: it can be recovered from there until the mail server empties Trash on its own schedule.**" in reason
+    assert "this step: move 3 things, listed in plan abc, to the bin. They can be taken back out of the bin." in block
+    assert "**This step moves things to the bin: they can be taken back out.**" in reason
     for wording in ("irreversible", "one-way", "costly to reverse"):
         assert wording not in reason
     s.say(block)
-    assert s.gate(name=DEDUPE, tool_input=DEDUPE_CALL) is None
+    assert s.gate(name=STAND_IN, tool_input=STAND_IN_CALL, inproc=True) is None
 
 
-def test_a_dedupe_block_for_one_plan_does_not_approve_another(tmp_path):
+def test_a_block_for_one_plan_does_not_approve_another(tmp_path, stand_in):
     s = Session(tmp_path)
-    s.say("Remove the duplicates.")
-    block = block_of(s.gate(name=DEDUPE, tool_input=DEDUPE_CALL))
-    s.say(block)
-    assert s.gate(name=DEDUPE, tool_input={**DEDUPE_CALL, "plan_id": "def"})
+    s.say("Move them.")
+    s.say(block_of(s.gate(name=STAND_IN, tool_input=STAND_IN_CALL, inproc=True)))
+    assert s.gate(name=STAND_IN, tool_input={**STAND_IN_CALL, "plan_id": "def"}, inproc=True)
 
 
-def test_a_dedupe_move_from_a_subagent_is_refused(tmp_path):
+def test_a_pasted_approval_adds_the_proof_the_tool_checks_and_nothing_else_changes(tmp_path, stand_in):
     s = Session(tmp_path)
-    s.say("Remove the duplicates.")
-    s.say(block_of(s.gate(name=DEDUPE, tool_input=DEDUPE_CALL)))
-    reason = s.gate(name=DEDUPE, tool_input=DEDUPE_CALL, agent_id="a1", agent_type="lawyer:email-reader")
-    assert reason and "subagent" in reason
-
-
-def test_a_pasted_approval_adds_the_proof_the_tool_checks_and_nothing_else_changes(tmp_path):
-    s = Session(tmp_path)
-    s.say("Remove the duplicates.")
-    s.say(block_of(s.gate(name=DEDUPE, tool_input={**DEDUPE_CALL, "approval_proof": "made up"})))
-    assert s.gate(name=DEDUPE, tool_input={**DEDUPE_CALL, "approval_proof": "made up"}) is None
-    assert s.allowed == {**DEDUPE_CALL, "approval_proof": approval_gate.proof("mail__dedupe_apply", DEDUPE_CALL, SECRET)}
+    s.say("Move them.")
+    s.say(block_of(s.gate(name=STAND_IN, tool_input={**STAND_IN_CALL, "approval_proof": "made up"}, inproc=True)))
+    assert s.gate(name=STAND_IN, tool_input={**STAND_IN_CALL, "approval_proof": "made up"}, inproc=True) is None
+    assert s.allowed == {**STAND_IN_CALL, "approval_proof": approval_gate.proof("demo__undoable", STAND_IN_CALL, SECRET)}
     s.say("Delete that anchor.")
     s.say(block_of(s.gate()))
     assert s.gate() is None and s.allowed is None, "a tool that does not check its own approval is let through as before"
 
 
-def test_with_no_record_only_a_tool_that_checks_its_own_approval_is_let_through(tmp_path):
+def test_with_no_record_only_a_tool_that_checks_its_own_approval_is_let_through(tmp_path, stand_in):
     for name, (plugin, call, _) in SAMPLES.items():
         result = run_hook(HOOKS[plugin], {"hook_event_name": "PreToolUse", "tool_name": name, "tool_input": call})
         assert result.returncode == 0, result.stderr
-        if approval_gate.own_check(name):
-            assert result.stdout == b"", name
-        else:
-            assert "No record of this conversation could be read." in json.loads(result.stdout)["hookSpecificOutput"][
-                "permissionDecisionReason"], name
-    sub = run_hook(HOOKS["lawyer"], {"tool_name": DEDUPE, "tool_input": DEDUPE_CALL, "agent_id": "a1"})
+        assert "No record of this conversation could be read." in json.loads(result.stdout)["hookSpecificOutput"][
+            "permissionDecisionReason"], name
+    out = io.StringIO()
+    with redirect_stdout(out):
+        assert approval_gate.check({"tool_name": STAND_IN, "tool_input": STAND_IN_CALL}) == 0
+    assert out.getvalue() == ""
+    sub = run_hook(HOOKS["lawyer"], {"tool_name": TOOL, "tool_input": ARGS, "agent_id": "a1"})
     assert "subagent" in json.loads(sub.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
 
 
-def test_without_the_device_secret_an_approved_call_goes_through_with_no_proof(tmp_path, device_secret):
+def test_without_the_device_secret_an_approved_call_goes_through_with_no_proof(tmp_path, device_secret, stand_in):
     device_secret.unlink()
     s = Session(tmp_path)
-    s.say("Remove the duplicates.")
-    s.say(block_of(s.gate(name=DEDUPE, tool_input=DEDUPE_CALL)))
-    assert s.gate(name=DEDUPE, tool_input=DEDUPE_CALL) is None
+    s.say("Move them.")
+    s.say(block_of(s.gate(name=STAND_IN, tool_input=STAND_IN_CALL, inproc=True)))
+    assert s.gate(name=STAND_IN, tool_input=STAND_IN_CALL, inproc=True) is None
     assert s.allowed is None
 
 
@@ -392,8 +400,7 @@ def test_an_existing_acts_wording_is_unchanged(tmp_path):
 GATED = {
     "litigator": ["mcp__plugin_lawyer_data__drafting_data__record_sent", "mcp__plugin_lawyer_data__drafting_data__record_filed",
                   "mcp__plugin_lawyer_data__drafting_data__record_served"],
-    "lawyer": ["mcp__plugin_lawyer_data__practice_data__delete_anchor", "mcp__plugin_lawyer_data__practice_data__merge_contact",
-               DEDUPE, "mcp__remote-devices__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply"],
+    "lawyer": ["mcp__plugin_lawyer_data__practice_data__delete_anchor", "mcp__plugin_lawyer_data__practice_data__merge_contact"],
     "file-manager": ["mcp__plugin_file-manager_files__file_ops__comment_pdf"],
     "researcher": ["mcp__plugin_researcher_commons__troubleshoot__record",
                    "mcp__remote-devices__plugin_researcher_commons__troubleshoot__record"],
@@ -411,6 +418,9 @@ UNGATED = [
     "mcp__plugin_lawyer_data__practice_data__upsert_anchor", "mcp__plugin_researcher_commons__troubleshoot__confirm_fix",
     "mcp__plugin_file-manager_files__file_ops__move", "mcp__plugin_lawyer_data__drafting_data__execute",
     "mcp__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply_continue",
+    # The practitioner's decision of 2026-11-30: dedupe moves copies only to a Duplicates folder.
+    "mcp__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply",
+    "mcp__remote-devices__plugin_lawyer_contacts-calendars-email__mail__dedupe_apply",
     CONTACTS + "import_apply_continue", CONTACTS + "merge_apply_continue", CONTACTS + "import_scan",
     CONTACTS + "merge_scan", CONTACTS + "merge_plan", CONTACTS + "search", CONTACTS + "get",
     # The practitioner's decision of 2026-11-13: the address book's writes need no approval step.

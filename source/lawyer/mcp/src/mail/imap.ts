@@ -34,7 +34,7 @@ export interface CopyResult {
 // The part of imapflow's ImapFlow the mail tools use. A read opens its folder
 // read-only, so the server never sets \Seen as a side effect. Only
 // mail__move_messages and the move step of mail__dedupe_apply and
-// mail__dedupe_apply_continue open a folder writable.
+// mail__dedupe_apply_continue open a folder writable, and only they move or remove a message.
 export interface ImapClientLike {
   capabilities: Map<string, boolean | number>;
   connect(): Promise<void>;
@@ -206,3 +206,34 @@ export async function namingFolder<T>(client: ImapClientLike, folder: string, ac
 
 export const openReadOnly = (client: ImapClientLike, folder: string) =>
   namingFolder(client, folder, () => client.mailboxOpen(folder, { readOnly: true }));
+
+/** Refuses a server with neither MOVE nor UIDPLUS: there, removing an original could purge other messages. */
+export function requireMove(client: ImapClientLike): void {
+  if (client.capabilities.has("MOVE") || client.capabilities.has("UIDPLUS")) return;
+  throw new DataServerError(
+    "this mail server offers neither MOVE nor UIDPLUS, so messages cannot be moved without risking other messages; nothing was changed",
+    "mail_move_unsupported"
+  );
+}
+
+// The move on a server without MOVE, after requireMove: without UIDPLUS, imapflow's messageDelete
+// would purge every message flagged deleted, not just these UIDs. An original is removed only after
+// the server's COPYUID reply confirms its copy.
+async function copyThenRemove(client: ImapClientLike, uids: number[], target: string): Promise<CopyResult> {
+  const range = uids.join(",");
+  const copied = await client.messageCopy(range, target, { uid: true });
+  if (!copied) throw new DataServerError(`the server refused to copy the messages to "${target}"; nothing was removed`, "mail_error");
+  if (uids.some((u) => !copied.uidMap?.has(u))) {
+    throw new DataServerError(`the server did not confirm every copy in "${target}", so the originals were left in place; copies may also be in "${target}"`, "mail_error");
+  }
+  await client.messageDelete(range, { uid: true });
+  return copied;
+}
+
+/**
+ * Moves these UIDs of the open folder to `target`, after requireMove: by the server's MOVE when it
+ * offers one, else copy then remove. imapflow's messageMove, on a server without MOVE, removes the
+ * originals even when its copy failed, so it runs only when MOVE is offered.
+ */
+export const moveUids = (client: ImapClientLike, uids: number[], target: string): Promise<CopyResult | false> =>
+  client.capabilities.has("MOVE") ? client.messageMove(uids.join(","), target, { uid: true }) : copyThenRemove(client, uids, target);

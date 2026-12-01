@@ -1,7 +1,6 @@
-// What the approval page says about each tool that checks its own approval (gate.ts). For a tool
-// the approval hook also gates (approval_gate.py's CHECKS_OWN_APPROVAL), the sentences are copies of
-// its ACTS and REVERSIBLE, which stay their source: test/approval.unit.test.mjs fails when a copy
-// differs. drafting_data__merge_milestones is approved on the page alone.
+// What the approval page says about each tool that checks its own approval (gate.ts). A tool the
+// approval hook also gates (approval_gate.py's CHECKS_OWN_APPROVAL) would copy its ACTS and
+// REVERSIBLE sentences here. None does now: drafting_data__merge_milestones is approved on the page alone.
 
 type Fields = Record<string, unknown>;
 
@@ -17,12 +16,6 @@ const PREFIX = "By cutting and pasting this message I approve";
 const v = (value: unknown): string => (typeof value === "string" ? value.split(/\s+/).filter(Boolean).join(" ") : String(value));
 
 const ACTS: Record<string, Act> = {
-  "mail__dedupe_apply": {
-    act: (f) => `move ${v(f.expected_count)} duplicate email copies, listed in plan ${v(f.plan_id)}, to Trash`,
-    understand: "They can be recovered from Trash, but the mail server may empty Trash on its own schedule.",
-    warning: "**This step moves email to Trash: it can be recovered from there until the mail server empties " +
-      "Trash on its own schedule.**",
-  },
   "drafting_data__merge_milestones": {
     act: (f) => {
       const boards = (Array.isArray(f.boards) ? f.boards : []).map((b: Fields) =>

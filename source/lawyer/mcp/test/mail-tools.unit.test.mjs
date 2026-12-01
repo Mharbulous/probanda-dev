@@ -695,20 +695,17 @@ test("no file under src/mail/, src/dav/, src/calendar/ or src/contacts/ deletes 
   assert.ok(opens >= 5, `only ${opens} mailboxOpen calls found`);
   assert.ok(literals >= 30, `only ${literals} template literals found`);
   assert.equal(writable, 2, "only mail__move_messages and the one move step behind mail__dedupe_apply and mail__dedupe_apply_continue open a folder writable");
-  for (const name of ["mailboxCreate", "mailboxRename", "messageCopy", "messageDelete"]) {
-    assert.equal(calls[name].length, 1, `${name} is called ${calls[name].length} times`);
-    assert.ok(calls[name][0].file.endsWith("tools.ts"), `${name} is called outside tools.ts`);
-  }
-  assert.deepEqual(calls.messageMove.map((c) => basename(c.file)).sort(), ["dedupe.ts", "tools.ts"], "messageMove is called once each in tools.ts and dedupe.ts");
-  // Each move follows its own MOVE check, so imapflow never falls back to copy and remove.
-  for (const move of calls.messageMove) {
-    const fn = move.text.slice(move.text.lastIndexOf("function ", move.index), move.index);
-    assert.match(fn, basename(move.file) === "tools.ts" ? /capabilities\.has\("MOVE"\)\s*\?\s*await client$/ : /if \(!client\.capabilities\.has\("MOVE"\)\)/, move.file);
-  }
+  const where = (name) => calls[name].map((c) => basename(c.file)).sort();
+  assert.deepEqual(where("mailboxRename"), ["tools.ts"]);
+  assert.deepEqual(where("mailboxCreate"), ["dedupe.ts", "tools.ts"], "mail__create_folder and the dedupe's Duplicates folder");
+  for (const name of ["messageMove", "messageCopy", "messageDelete"]) assert.deepEqual(where(name), ["imap.ts"], `${name} is called once, in imap.ts's moveUids`);
+  // The move follows its own MOVE check, so imapflow never falls back to copy and remove.
+  const [move] = calls.messageMove;
+  assert.match(move.text.slice(0, move.index), /capabilities\.has\("MOVE"\)\s*\?\s*client$/);
   for (const t of buildContactsCalendarsEmailToolDefinitions()) assert.doesNotMatch(t.name, /delete|expunge|purge/i);
 });
 
-test("the contacts-calendars-email server lists the twenty-two mail tools and the five calendar and contacts tools, and the data and files servers none", () => {
+test("the contacts-calendars-email server lists the twenty-one mail tools and the five calendar and contacts tools, and the data and files servers none", () => {
   const mail = buildContactsCalendarsEmailToolDefinitions().map((t) => t.name).filter((n) => n.startsWith("mail__")).sort();
   assert.deepEqual(mail, [
     "mail__configure_credential",
@@ -716,7 +713,6 @@ test("the contacts-calendars-email server lists the twenty-two mail tools and th
     "mail__create_folder",
     "mail__dedupe_apply",
     "mail__dedupe_apply_continue",
-    "mail__dedupe_plan_tier2",
     "mail__dedupe_read_comparison",
     "mail__dedupe_record_verdicts",
     "mail__dedupe_scan",
@@ -763,11 +759,9 @@ test("the contacts-calendars-email server lists the twenty-two mail tools and th
     "contacts__merge_apply", "contacts__merge_apply_continue", "contacts__restore_card",
   ];
   for (const t of dav) assert.equal(t.annotations?.readOnlyHint === true, !writers.includes(t.name), t.name);
-  assert.equal(buildContactsCalendarsEmailToolDefinitions().length, 37);
-  // Only the tool that checks its own approval takes the proof the approval hook adds.
-  for (const t of buildContactsCalendarsEmailToolDefinitions()) {
-    assert.equal(t.inputSchema.properties?.approval_proof !== undefined, t.name === "mail__dedupe_apply", t.name);
-  }
+  assert.equal(buildContactsCalendarsEmailToolDefinitions().length, 36);
+  // No tool on this server checks its own approval since mail__dedupe_apply stopped (2026-11-30).
+  for (const t of buildContactsCalendarsEmailToolDefinitions()) assert.equal(t.inputSchema.properties?.approval_proof, undefined, t.name);
   assert.deepEqual(buildToolDefinitions().filter((t) => /^(mail|calendar|contacts)__/.test(t.name)), []);
   assert.deepEqual(buildFileManagerToolDefinitions().filter((t) => /^(mail|calendar|contacts)__/.test(t.name)), []);
 });

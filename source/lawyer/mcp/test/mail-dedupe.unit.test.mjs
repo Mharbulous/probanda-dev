@@ -18,11 +18,11 @@ after(() => {
 });
 
 const server = await import("../build/contacts-calendars-email-dispatch.js");
-const { approved } = await import("./approved-call.mjs");
-const callTool = approved(server.callContactsCalendarsEmailTool);
-const dispatchTool = approved(server.dispatchContactsCalendarsEmailTool);
+const callTool = server.callContactsCalendarsEmailTool;
+const dispatchTool = server.dispatchContactsCalendarsEmailTool;
 
 const TRASH = "Deleted Messages";
+const DUP = "Duplicates";
 const FAKE = { host: "imap.example.test", port: 993, secure: true, username: "someone", password: "fake-password-0000-not-real" };
 const SECRET_BODY = "Synthetic body text that must never be returned";
 
@@ -55,11 +55,27 @@ function envelopeOf(raw) {
 }
 
 // A mailbox that behaves as a server would: folders of UID to bytes, and one open folder. A method
-// imapflow has and this lacks throws when called, so a stray write cannot pass unseen.
-function mailbox(folders, { caps = ["MOVE"], flags = {}, trashFlag = true, failMoveOn = [] } = {}) {
+// imapflow has and this lacks throws when called, so a stray write cannot pass unseen. `noCopyUid`
+// lists UIDs whose copy the server makes but does not confirm.
+function mailbox(folders, { caps = ["MOVE"], flags = {}, trashFlag = true, failMoveOn = [], noCopyUid = [] } = {}) {
   const boxes = Object.fromEntries(Object.entries(folders).map(([name, msgs]) => [name, { uidValidity: 7n, msgs: new Map(Object.entries(msgs).map(([u, raw]) => [Number(u), raw])) }]));
   const calls = [];
   let open;
+  const writable = () => assert.equal(calls.filter((c) => c.name === "mailboxOpen").at(-1).readOnly, false, "a write needs a writable open");
+  const transfer = (range, destination, remove) => {
+    writable();
+    const uids = String(range).split(",").map(Number);
+    if (uids.some((u) => failMoveOn.includes(u))) throw new Error("server refused");
+    const uidMap = new Map();
+    for (const uid of uids) {
+      const target = boxes[destination].msgs;
+      const next = Math.max(0, ...target.keys()) + 1;
+      target.set(next, boxes[open].msgs.get(uid));
+      if (remove) boxes[open].msgs.delete(uid);
+      uidMap.set(uid, next);
+    }
+    return uidMap;
+  };
   const client = {
     calls,
     boxes,
@@ -80,6 +96,11 @@ function mailbox(folders, { caps = ["MOVE"], flags = {}, trashFlag = true, failM
       open = path;
       return { exists: boxes[path].msgs.size, uidValidity: boxes[path].uidValidity };
     },
+    async mailboxCreate(path) {
+      calls.push({ name: "mailboxCreate", path });
+      boxes[path] = { uidValidity: 7n, msgs: new Map() };
+      return { path, created: true };
+    },
     async search(query) {
       const have = [...boxes[open].msgs.keys()];
       return query.all ? have : String(query.uid).split(",").map(Number).filter((u) => boxes[open].msgs.has(u));
@@ -91,19 +112,19 @@ function mailbox(folders, { caps = ["MOVE"], flags = {}, trashFlag = true, failM
     },
     async messageMove(range, destination, options) {
       calls.push({ name: "messageMove", from: open, range, destination, options });
-      assert.equal(calls.filter((c) => c.name === "mailboxOpen").at(-1).readOnly, false, "a move needs a writable open");
-      const uids = String(range).split(",").map(Number);
-      const bad = uids.find((u) => failMoveOn.includes(u));
-      if (bad !== undefined) throw new Error("server refused");
-      const uidMap = new Map();
-      for (const uid of uids) {
-        const target = boxes[destination].msgs;
-        const next = Math.max(0, ...target.keys()) + 1;
-        target.set(next, boxes[open].msgs.get(uid));
-        boxes[open].msgs.delete(uid);
-        uidMap.set(uid, next);
-      }
+      return { destination, uidMap: transfer(range, destination, true) };
+    },
+    async messageCopy(range, destination, options) {
+      calls.push({ name: "messageCopy", from: open, range, destination, options });
+      const uidMap = transfer(range, destination, false);
+      for (const uid of noCopyUid) uidMap.delete(uid);
       return { destination, uidMap };
+    },
+    async messageDelete(range, options) {
+      calls.push({ name: "messageDelete", from: open, range, options });
+      writable();
+      for (const uid of String(range).split(",").map(Number)) boxes[open].msgs.delete(uid);
+      return true;
     },
   };
   return client;
@@ -112,6 +133,8 @@ function mailbox(folders, { caps = ["MOVE"], flags = {}, trashFlag = true, failM
 const context = (client, extra = {}) => ({ practiceDb: {}, mail: { credential: { ...FAKE } }, imapFactory: () => client, ...extra });
 const uidsIn = (client, folder) => [...client.boxes[folder].msgs.keys()].sort((a, b) => a - b);
 const moves = (client) => client.calls.filter((c) => c.name === "messageMove");
+const WRITES = ["messageMove", "messageCopy", "messageDelete", "mailboxCreate"];
+const writes = (client) => client.calls.filter((c) => WRITES.includes(c.name));
 
 async function errorOf(ctx, name, args) {
   const result = await dispatchTool(ctx, name, args);
@@ -144,9 +167,9 @@ test("tier 1 groups byte-identical copies, keeps the highest UID, opens read-onl
   const reply = await scanToEnd(context(client), { folders: ["INBOX"] });
   assert.equal(reply.tier1.groups, 1);
   assert.equal(reply.tier1.copies, 2);
-  assert.equal(reply.tier1.expected_count, 2);
+  assert.equal(reply.expected_count, 2);
   assert.deepEqual(uidsIn(client, "INBOX"), [3, 5, 9, 12]);
-  assert.equal(moves(client).length, 0);
+  assert.equal(writes(client).length, 0);
   assert.ok(client.calls.filter((c) => c.name === "mailboxOpen").every((c) => c.readOnly === true));
   const rows = await comparison(context(client), reply.scan_id, "tier1_copies");
   assert.deepEqual(rows.map((r) => r.uid).sort((a, b) => a - b), [3, 5]);
@@ -175,109 +198,91 @@ test("each folder stands alone by default, and across folders keeps the copy in 
   const across = mailbox({ A: { 50: raw }, B: { 60: raw, 70: raw }, [TRASH]: {} });
   const ctx = context(across);
   const reply = await scanToEnd(ctx, { folders: ["A", "B"], across_folders: true });
-  await applyToEnd(ctx, reply.tier1.plan_id, 2);
+  await applyToEnd(ctx, reply.plan_id, 2);
   assert.deepEqual(uidsIn(across, "A"), [50]);
   assert.deepEqual(uidsIn(across, "B"), []);
 
   const reversed = mailbox({ A: { 50: raw }, B: { 60: raw }, [TRASH]: {} });
   const ctx2 = context(reversed);
   const second = await scanToEnd(ctx2, { folders: ["B", "A"], across_folders: true });
-  await applyToEnd(ctx2, second.tier1.plan_id, 1);
+  await applyToEnd(ctx2, second.plan_id, 1);
   assert.deepEqual(uidsIn(reversed, "B"), [60]);
   assert.deepEqual(uidsIn(reversed, "A"), []);
 });
 
-test("the whole mailbox skips Trash and folder-only entries, and naming Trash or an unknown folder is refused", async () => {
-  const client = mailbox({ INBOX: {}, Parent: {}, [TRASH]: { 1: mail(), 2: mail() } }, { flags: { Parent: ["\\Noselect"] } });
+test("the whole mailbox skips Trash, the Duplicates folder and folder-only entries, and naming any of them or an unknown folder is refused", async () => {
+  const client = mailbox({ INBOX: {}, Parent: {}, [TRASH]: { 1: mail(), 2: mail() }, [DUP]: { 1: mail(), 2: mail() } }, { flags: { Parent: ["\\Noselect"] } });
   const reply = await scanToEnd(context(client), { all: true });
   assert.deepEqual(reply.folders.map((f) => f.folder), ["INBOX"]);
-  assert.equal(reply.trash_folder, TRASH);
   assert.match((await errorOf(context(client), "mail__dedupe_scan", { folders: [TRASH] })).message, /Trash folder/);
+  assert.match((await errorOf(context(client), "mail__dedupe_scan", { folders: [DUP] })).message, /folder duplicates are moved to/);
   assert.equal((await errorOf(context(client), "mail__dedupe_scan", { folders: ["Nope"] })).code, "mail_not_found");
   assert.equal((await errorOf(context(client), "mail__dedupe_scan", { folders: ["Parent"] })).code, "mail_not_selectable");
   assert.match((await errorOf(context(client), "mail__dedupe_scan", { all: true, across_folders: true })).message, /across_folders needs listed folders/);
   assert.match((await errorOf(context(client), "mail__dedupe_scan", {})).message, /either folders or all/);
 });
 
-test("Trash is found by its role under any name and by a provider's name when unflagged", async () => {
-  const unflagged = mailbox({ INBOX: {}, [TRASH]: {} }, { trashFlag: false });
-  const reply = await scanToEnd(context(unflagged), { folders: ["INBOX"] });
-  assert.equal(reply.trash_folder, TRASH);
-  assert.equal(reply.can_move, true);
+test("Trash is found by a provider's name when unflagged, and still skipped", async () => {
+  const unflagged = mailbox({ INBOX: {}, [TRASH]: { 1: mail(), 2: mail() } }, { trashFlag: false });
+  const reply = await scanToEnd(context(unflagged), { all: true });
+  assert.deepEqual(reply.folders.map((f) => f.folder), ["INBOX"]);
 });
 
-test("with no MOVE or no Trash the scan finishes and lists the copies, but writes no plan and changes nothing", async () => {
+test("a server with neither MOVE nor UIDPLUS is refused before the scan reads anything", async () => {
+  const client = mailbox({ INBOX: { 1: mail(), 2: mail() } }, { caps: [] });
+  assert.equal((await errorOf(context(client), "mail__dedupe_scan", { folders: ["INBOX"] })).code, "mail_move_unsupported");
+  assert.equal(client.calls.filter((c) => c.name === "fetchOne").length, 0);
+  assert.equal(writes(client).length, 0);
+});
+
+test("without MOVE, apply copies each batch to a new Duplicates folder, then removes only those originals", async () => {
   const raw = mail();
-  const conflicting = { 3: mail({ messageId: "<b@example.test>" }), 4: mail({ messageId: "<b@example.test>", headers: ["X-Mailer: Two"] }) };
-  for (const [what, folders, options, trashName] of [
-    ["no MOVE", { INBOX: { 1: raw, 2: raw, ...conflicting }, [TRASH]: {} }, { caps: ["UIDPLUS"] }, TRASH],
-    ["no Trash", { INBOX: { 1: raw, 2: raw, ...conflicting } }, {}, null],
-  ]) {
-    const client = mailbox(folders, options);
-    const ctx = context(client);
-    const reply = await scanToEnd(ctx, { folders: ["INBOX"] });
-    assert.equal(reply.can_move, false, what);
-    assert.equal(reply.trash_folder, trashName, what);
-    assert.equal(reply.tier1.plan_id, null, what);
-    assert.equal(reply.tier1.copies, 1, what);
-    assert.equal(reply.tier1.expected_count, 1, what);
-    assert.equal(reply.tier2.groups, 1, what);
-    assert.match(readFileSync(reply.tier1.list_path, "utf-8"), /INBOX\t.*\tHello\t\d+\t1/, what);
-    assert.equal((await comparison(ctx, reply.scan_id, "tier1_copies")).length, 1, what);
-
-    assert.equal(existsSync(scanFile(reply.scan_id, "tier1-plan.json")), false, what);
-    const refused = await errorOf(ctx, "mail__dedupe_plan_tier2", { scan_id: reply.scan_id, approved: [{ group_id: "g1", remove: ["g1-2"] }] });
-    assert.equal(refused.code, "mail_move_unsupported", what);
-    assert.equal(existsSync(scanFile(reply.scan_id, "tier2-plan.json")), false, what);
-
-    const emptyPlanId = createHash("sha256").update("").digest("hex");
-    for (const plan_id of [emptyPlanId, "0".repeat(64)]) {
-      assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id, expected_count: 1 })).code, "dedupe_plan_not_found", what);
-    }
-    assert.equal(moves(client).length, 0, what);
-    assert.ok(client.calls.filter((c) => c.name === "mailboxOpen").every((c) => c.readOnly === true), what);
-    assert.deepEqual(uidsIn(client, "INBOX"), [1, 2, 3, 4], what);
-  }
+  const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: raw }, "Archive/Duplicates": {} }, { caps: ["UIDPLUS"] });
+  const ctx = context(client);
+  const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
+  assert.equal(scan.expected_count, 2);
+  const reply = await applyToEnd(ctx, scan.plan_id, 2);
+  assert.equal(reply.status, "done");
+  assert.equal(reply.moved, 2);
+  assert.equal(reply.destination, DUP);
+  assert.deepEqual(uidsIn(client, "INBOX"), [3]);
+  assert.equal(client.boxes[DUP].msgs.size, 2);
+  assert.equal(client.boxes["Archive/Duplicates"].msgs.size, 0, "a folder named Duplicates under another is not the destination");
+  assert.deepEqual(writes(client).map((c) => [c.name, c.destination ?? c.path ?? c.from]), [
+    ["mailboxCreate", DUP], ["messageCopy", DUP], ["messageDelete", "INBOX"],
+  ]);
+  assert.equal(writes(client)[2].range, writes(client)[1].range);
 });
 
-test("an earlier plan is refused once the server no longer offers MOVE, whatever a later scan found", async () => {
+test("when the server does not confirm a copy, every original stays and the plan stops", async () => {
+  const raw = mail();
+  const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: raw } }, { caps: ["UIDPLUS"], noCopyUid: [1] });
+  const ctx = context(client);
+  const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
+  const error = await errorOf(ctx, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 2 });
+  assert.match(error.message, /did not confirm every copy/);
+  assert.deepEqual(error.details.moved, []);
+  assert.deepEqual(uidsIn(client, "INBOX"), [1, 2, 3]);
+  assert.equal(client.calls.filter((c) => c.name === "messageDelete").length, 0);
+  assert.equal((await errorOf(ctx, "mail__dedupe_apply_continue", { plan_id: scan.plan_id })).code, "dedupe_stopped");
+});
+
+test("a Duplicates folder in any case is used, and none is created", async () => {
+  const raw = mail();
+  const client = mailbox({ INBOX: { 1: raw, 2: raw }, duplicates: {} });
+  const ctx = context(client);
+  const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
+  const reply = await applyToEnd(ctx, scan.plan_id, 1);
+  assert.equal(reply.destination, "duplicates");
+  assert.equal(client.boxes.duplicates.msgs.size, 1);
+  assert.equal(client.calls.filter((c) => c.name === "mailboxCreate").length, 0);
+});
+
+test("an earlier plan is refused once the server offers neither MOVE nor UIDPLUS", async () => {
   const { ctx, planId, client } = await scannedPlan();
-  client.capabilities.delete("MOVE");
-  const reply = await scanToEnd(ctx, { folders: ["INBOX"] });
-  assert.equal(reply.can_move, false);
+  client.capabilities.clear();
   assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 2 })).code, "mail_move_unsupported");
-  assert.equal(moves(client).length, 0);
-});
-
-test("a scan saved by an older copy has no can_move and still plans and groups, and a saved can_move: false is still refused", async () => {
-  const raw = mail();
-  const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: mail({ messageId: "<b@example.test>" }), 4: mail({ messageId: "<b@example.test>", headers: ["X-Mailer: Two"] }) }, [TRASH]: {} });
-  const sliced = context(client, { mailSliceMs: 0 });
-
-  const first = await callTool(sliced, "mail__dedupe_scan", { folders: ["INBOX"] });
-  assert.equal(first.status, "scanning");
-  const scanPath = scanFile(first.scan_id, "scan.json");
-  const edit = (change) => {
-    const saved = JSON.parse(readFileSync(scanPath, "utf-8"));
-    change(saved);
-    writeFileSync(scanPath, JSON.stringify(saved));
-  };
-  edit((saved) => { delete saved.can_move; });
-  const done = await scanToEnd(sliced, { scan_id: first.scan_id });
-  assert.equal(done.can_move, true);
-  assert.equal(typeof done.tier1.plan_id, "string");
-  assert.equal(done.tier2.groups, 1);
-
-  edit((saved) => { delete saved.can_move; });
-  assert.equal((await callTool(sliced, "mail__dedupe_scan", { scan_id: first.scan_id })).can_move, true);
-  const [group] = await comparison(sliced, first.scan_id);
-  const approved = [{ group_id: group.group_id, remove: [group.copies[0].copy_id] }];
-  assert.equal((await callTool(sliced, "mail__dedupe_plan_tier2", { scan_id: first.scan_id, approved })).expected_count, 1);
-
-  edit((saved) => { saved.can_move = false; });
-  assert.equal((await callTool(sliced, "mail__dedupe_scan", { scan_id: first.scan_id })).can_move, false);
-  assert.equal((await errorOf(sliced, "mail__dedupe_plan_tier2", { scan_id: first.scan_id, approved })).code, "mail_move_unsupported");
-  assert.equal(moves(client).length, 0);
+  assert.equal(writes(client).length, 0);
 });
 
 test("a message with no Message-ID is counted and left alone by both tiers", async () => {
@@ -286,7 +291,7 @@ test("a message with no Message-ID is counted and left alone by both tiers", asy
   const reply = await scanToEnd(context(client), { folders: ["INBOX"] });
   assert.equal(reply.folders[0].without_message_id, 3);
   assert.equal(reply.tier1.copies, 0);
-  assert.equal(reply.tier1.plan_id, null);
+  assert.equal(reply.plan_id, null);
   assert.equal(reply.tier2.groups, 0);
 });
 
@@ -305,7 +310,7 @@ test("a scan cut at every slice boundary gives the same result as one run straig
   assert.equal(first.status, "scanning");
   assert.equal(first.messages_read, 1);
   const done = await scanToEnd(sliced, { scan_id: first.scan_id });
-  const same = ({ folders: f, tier1, tier2 }) => ({ f, tier1: { ...tier1, plan_id: null, list_path: null }, tier2 });
+  const same = ({ folders: f, expected_count, tier1, tier2 }) => ({ f, expected_count, tier1: { ...tier1, list_path: null }, tier2 });
   assert.deepEqual(same(done), same(straight));
   assert.ok(client.calls.filter((c) => c.name === "connect").length > 5);
 });
@@ -332,29 +337,32 @@ async function scannedPlan() {
   const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: raw, 4: mail({ messageId: "<b@example.test>" }) }, Other: { 1: raw }, [TRASH]: {} });
   const ctx = context(client);
   const reply = await scanToEnd(ctx, { folders: ["INBOX", "Other"] });
-  return { client, ctx, reply, planId: reply.tier1.plan_id };
+  return { client, ctx, reply, planId: reply.plan_id };
 }
 
-test("apply moves only the plan's copies, only to Trash, only by a writable open and the server's MOVE", async () => {
+test("apply moves only the plan's copies, only to Duplicates and never to Trash, by a writable open and the server's MOVE", async () => {
   const { client, ctx, planId } = await scannedPlan();
   const reply = await applyToEnd(ctx, planId, 2);
   assert.equal(reply.status, "done");
   assert.equal(reply.moved, 2);
   assert.equal(reply.remaining, 0);
+  assert.equal(reply.destination, DUP);
   assert.deepEqual(reply.moved_by_folder, [{ folder: "INBOX", count: 2 }]);
   assert.deepEqual(uidsIn(client, "INBOX"), [3, 4]);
   assert.deepEqual(uidsIn(client, "Other"), [1]);
-  assert.equal(client.boxes[TRASH].msgs.size, 2);
-  assert.deepEqual(moves(client).map((m) => m.destination), [TRASH]);
+  assert.equal(client.boxes[DUP].msgs.size, 2);
+  assert.equal(client.boxes[TRASH].msgs.size, 0);
+  assert.deepEqual(moves(client).map((m) => m.destination), [DUP]);
   assert.deepEqual(moves(client)[0].options, { uid: true });
+  assert.ok(writes(client).every((c) => c.destination !== TRASH && c.path !== TRASH && c.name !== "messageDelete"));
 });
 
-test("apply takes no UID, and a plan changed on disk to add one is refused", async () => {
+test("apply takes no UID and no approval, and a plan changed on disk to add one is refused", async () => {
   const { client, ctx, planId, reply } = await scannedPlan();
-  const unknown = await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 2, uids: [4] });
-  assert.match(unknown.message, /unknown field "uids"/);
+  assert.match((await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 2, uids: [4] })).message, /unknown field "uids"/);
+  assert.match((await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 2, approval_proof: "x" })).message, /unknown field "approval_proof"/);
 
-  const path = scanFile(reply.scan_id, "tier1-plan.json");
+  const path = scanFile(reply.scan_id, "plan.json");
   const plan = JSON.parse(readFileSync(path, "utf-8"));
   plan.remove.push({ ...plan.remove[0], uid: 4 });
   writeFileSync(path, JSON.stringify(plan));
@@ -363,7 +371,7 @@ test("apply takes no UID, and a plan changed on disk to add one is refused", asy
   // Even under the altered plan's own hash the count must match, and the UID it added fails the hash check.
   assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: altered, expected_count: 2 })).code, "dedupe_count_mismatch");
   assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: altered, expected_count: 3 })).code, "dedupe_stale");
-  assert.equal(moves(client).length, 0);
+  assert.equal(writes(client).length, 0);
   assert.deepEqual(uidsIn(client, "INBOX"), [1, 2, 3, 4]);
 });
 
@@ -380,24 +388,18 @@ test("a changed UIDVALIDITY, a changed message or a changed kept copy stops the 
     const error = await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 2 });
     assert.equal(error.code, "dedupe_stale", String(change));
     assert.deepEqual(error.details.moved, [], String(change));
-    assert.equal(moves(client).length, 0, String(change));
+    assert.equal(writes(client).length, 0, String(change));
     assert.equal((await errorOf(ctx, "mail__dedupe_apply_continue", { plan_id: planId })).code, "dedupe_stopped");
   }
 });
 
-test("apply refuses a wrong count, a plan already used, an unknown plan and a server that dropped MOVE", async () => {
+test("apply refuses a wrong count, a plan already used and an unknown plan", async () => {
   const { client, ctx, planId } = await scannedPlan();
   assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 3 })).code, "dedupe_count_mismatch");
   assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: "0".repeat(64), expected_count: 2 })).code, "dedupe_plan_not_found");
   await applyToEnd(ctx, planId, 2);
   assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: planId, expected_count: 2 })).code, "dedupe_plan_used");
   assert.equal(moves(client).length, 1);
-
-  const second = await scannedPlan();
-  second.client.capabilities.delete("MOVE");
-  const error = await errorOf(second.ctx, "mail__dedupe_apply", { plan_id: second.planId, expected_count: 2 });
-  assert.equal(error.code, "mail_move_unsupported");
-  assert.equal(moves(second.client).length, 0);
 });
 
 test("a second scan does not disturb the first scan's results or its plan, whose copies are still checked before any move", async () => {
@@ -405,14 +407,14 @@ test("a second scan does not disturb the first scan's results or its plan, whose
   const second = await scanToEnd(ctx, { folders: ["INBOX"] });
   assert.notEqual(second.scan_id, first.scan_id);
   assert.equal((await comparison(ctx, first.scan_id, "tier1_copies")).length, 2);
-  assert.equal((await callTool(ctx, "mail__dedupe_scan", { scan_id: first.scan_id })).tier1.plan_id, planId);
+  assert.equal((await callTool(ctx, "mail__dedupe_scan", { scan_id: first.scan_id })).plan_id, planId);
   assert.ok(existsSync(first.tier1.list_path));
   const moved = await applyToEnd(ctx, planId, 2);
   assert.equal(moved.moved, 2);
   assert.deepEqual(uidsIn(client, "INBOX"), [3, 4]);
 
   // The second scan's plan names copies now gone, so it stops before moving anything.
-  const stale = await errorOf(ctx, "mail__dedupe_apply", { plan_id: second.tier1.plan_id, expected_count: 2 });
+  const stale = await errorOf(ctx, "mail__dedupe_apply", { plan_id: second.plan_id, expected_count: 2 });
   assert.equal(stale.code, "dedupe_stale");
   assert.equal(moves(client).length, 1);
 });
@@ -422,10 +424,10 @@ test("a plan an ended session left moving holds back its own scan's next plan an
   const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: raw }, [TRASH]: {} });
   const sliced = context(client, { mailSliceMs: 0 });
   const first = await scanToEnd(sliced, { folders: ["INBOX"] });
-  const started = await callTool(sliced, "mail__dedupe_apply", { plan_id: first.tier1.plan_id, expected_count: 2 });
+  const started = await callTool(sliced, "mail__dedupe_apply", { plan_id: first.plan_id, expected_count: 2 });
   assert.notEqual(started.status, "done");
   const second = await scanToEnd(sliced, { folders: ["INBOX"] });
-  const reply = await applyToEnd(sliced, second.tier1.plan_id, 2);
+  const reply = await applyToEnd(sliced, second.plan_id, 2);
   assert.equal(reply.moved, 2);
   assert.deepEqual(uidsIn(client, "INBOX"), [3]);
 });
@@ -443,19 +445,18 @@ test("a scan an older copy saved directly under dedupe/ still resumes, reads, pl
   const saved = JSON.parse(readFileSync(scanFile(first.scan_id, "scan.json"), "utf-8"));
   delete saved.own_folder;
   delete saved.drafts;
-  delete saved.can_move;
   writeFileSync(join(older, "scan.json"), JSON.stringify(saved));
   rmSync(join(older, first.scan_id), { recursive: true });
 
   const done = await scanToEnd(sliced, { scan_id: first.scan_id });
-  assert.equal(done.can_move, true);
   assert.equal(done.tier1.list_path, join(older, "tier1-copies.txt"));
   assert.equal(existsSync(join(older, first.scan_id)), false);
   const [group] = await comparison(sliced, first.scan_id);
   assert.equal(group.copies.length, 2);
-  const made = await callTool(sliced, "mail__dedupe_plan_tier2", { scan_id: first.scan_id, approved: [{ group_id: group.group_id, remove: [group.copies[0].copy_id] }] });
-  assert.ok(existsSync(join(older, "tier2-plan.json")));
-  assert.equal((await applyToEnd(sliced, made.plan_id, 1)).moved, 1);
+  assert.equal(done.expected_count, 2);
+  assert.ok(existsSync(join(older, "plan.json")));
+  assert.equal((await applyToEnd(sliced, done.plan_id, 2)).moved, 2);
+  assert.deepEqual(uidsIn(client, "INBOX"), [2, 4]);
 });
 
 test("continue refuses a plan apply never started, then carries a started plan through its slices", async () => {
@@ -463,13 +464,13 @@ test("continue refuses a plan apply never started, then carries a started plan t
   const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: raw }, [TRASH]: {} });
   const sliced = context(client, { mailSliceMs: 0 });
   const scan = await scanToEnd(sliced, { folders: ["INBOX"] });
-  const planId = scan.tier1.plan_id;
+  const planId = scan.plan_id;
   assert.equal((await errorOf(sliced, "mail__dedupe_apply_continue", { plan_id: planId })).code, "dedupe_not_started");
-  assert.equal(moves(client).length, 0);
+  assert.equal(writes(client).length, 0);
 
   const first = await callTool(sliced, "mail__dedupe_apply", { plan_id: planId, expected_count: 2 });
   assert.equal(first.status, "verifying");
-  assert.equal(moves(client).length, 0);
+  assert.equal(writes(client).length, 0);
   let reply = first;
   for (let i = 0; reply.status !== "done" && i < 20; i += 1) reply = await callTool(sliced, "mail__dedupe_apply_continue", { plan_id: planId });
   assert.equal(reply.status, "done");
@@ -484,13 +485,13 @@ test("a large plan moves in batches, and an error stops it and reports exactly w
   const client = mailbox({ INBOX: copies, [TRASH]: {} }, { failMoveOn: [60] });
   const ctx = context(client);
   const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
-  const error = await errorOf(ctx, "mail__dedupe_apply", { plan_id: scan.tier1.plan_id, expected_count: 120 });
+  const error = await errorOf(ctx, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 120 });
   assert.equal(moves(client).length, 2);
   assert.deepEqual(error.details.moved, [{ folder: "INBOX", uids: Array.from({ length: 50 }, (_, i) => i + 1) }]);
   assert.equal(error.details.not_moved, 70);
   assert.match(error.message, /server refused/);
-  assert.equal(client.boxes[TRASH].msgs.size, 50);
-  const later = await errorOf(ctx, "mail__dedupe_apply_continue", { plan_id: scan.tier1.plan_id });
+  assert.equal(client.boxes[DUP].msgs.size, 50);
+  const later = await errorOf(ctx, "mail__dedupe_apply_continue", { plan_id: scan.plan_id });
   assert.equal(later.code, "dedupe_stopped");
   assert.equal(later.details.not_moved, 70);
   assert.equal(moves(client).length, 2);
@@ -501,11 +502,11 @@ test("a copy gone between the check and the move is reported as gone, not as mov
   const client = mailbox({ INBOX: { 1: raw, 2: raw, 3: raw }, [TRASH]: {} });
   const sliced = context(client, { mailSliceMs: 0 });
   const scan = await scanToEnd(sliced, { folders: ["INBOX"] });
-  let reply = await callTool(sliced, "mail__dedupe_apply", { plan_id: scan.tier1.plan_id, expected_count: 2 });
-  for (let i = 0; reply.status === "verifying" && i < 20; i += 1) reply = await callTool(sliced, "mail__dedupe_apply_continue", { plan_id: scan.tier1.plan_id });
+  let reply = await callTool(sliced, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 2 });
+  for (let i = 0; reply.status === "verifying" && i < 20; i += 1) reply = await callTool(sliced, "mail__dedupe_apply_continue", { plan_id: scan.plan_id });
   assert.equal(moves(client).length, 0);
   client.boxes.INBOX.msgs.delete(1);
-  for (let i = 0; reply.status !== "done" && i < 20; i += 1) reply = await callTool(sliced, "mail__dedupe_apply_continue", { plan_id: scan.tier1.plan_id });
+  for (let i = 0; reply.status !== "done" && i < 20; i += 1) reply = await callTool(sliced, "mail__dedupe_apply_continue", { plan_id: scan.plan_id });
   assert.equal(reply.moved, 1);
   assert.equal(reply.already_gone, 1);
 });
@@ -526,6 +527,8 @@ test("same-Message-ID copies with different bytes survive tier 1 and reach the c
   const reply = await scanToEnd(ctx, { folders: ["INBOX"] });
   assert.equal(reply.tier1.copies, 0);
   assert.equal(reply.tier2.groups, 1);
+  assert.equal(reply.tier2.kept_differing, 1);
+  assert.equal(reply.plan_id, null);
   const [group] = await comparison(ctx, reply.scan_id);
   assert.equal(group.message_id, "<a@example.test>");
   const [first, second] = [group.copies.find((c) => c.uid === 1), group.copies.find((c) => c.uid === 2)];
@@ -544,7 +547,7 @@ test("same-Message-ID copies with different bytes survive tier 1 and reach the c
   assert.match(diff.diff, /^\+Line three$/m);
   assert.match(diff.diff, /^@@ -1,2 \+1,3 @@$/m);
   assert.equal(diff.truncated, false);
-  assert.equal(moves(client).length, 0);
+  assert.equal(writes(client).length, 0);
 });
 
 test("the comparison normalizes whitespace, reads an HTML-only body as text, and shows parts it can only hash", async () => {
@@ -567,6 +570,9 @@ test("the comparison normalizes whitespace, reads an HTML-only body as text, and
   assert.equal(plainCopy.body_sha256, partsCopy.body_sha256);
   assert.deepEqual(partsCopy.other_parts.map((p) => p.type), ["text/plain"]);
   assert.deepEqual(plainCopy.other_parts, []);
+  // Only A has the same content: B's HTML copy holds formatting the plain one lacks, and C has an extra part.
+  assert.deepEqual(groups.filter((g) => g.same_content).map((g) => g.copies[0].folder), ["A"]);
+  assert.equal(reply.expected_count, 1);
 });
 
 test("a long diff is capped and says so, and survivors of tier 1 only reach tier 2", async () => {
@@ -620,38 +626,52 @@ test("the comparison pages, stays short and gives its groups as a short list too
   assert.equal((await errorOf(ctx, "mail__dedupe_read_comparison", { scan_id: "nope" })).code, "dedupe_scan_replaced");
 });
 
-test("plan_tier2 refuses a group or copy not in the comparison and a plan that leaves no copy, and its plan moves exactly what was approved", async () => {
-  const { client } = tierTwoMailbox();
-  const ctx = context(client);
-  const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
-  const [group] = await comparison(ctx, scan.scan_id);
-  const plain = group.copies.find((c) => c.uid === 1).copy_id;
-  const fuller = group.copies.find((c) => c.uid === 2).copy_id;
-  const plan = (approved) => errorOf(ctx, "mail__dedupe_plan_tier2", { scan_id: scan.scan_id, approved });
-  assert.equal((await plan([{ group_id: "g99", remove: [plain] }])).code, "dedupe_not_in_comparison");
-  assert.equal((await plan([{ group_id: group.group_id, remove: ["g99-1"] }])).code, "dedupe_not_in_comparison");
-  assert.equal((await plan([{ group_id: group.group_id, remove: [plain, fuller] }])).code, "dedupe_no_copy_left");
-  assert.equal(moves(client).length, 0);
-
-  const made = await callTool(ctx, "mail__dedupe_plan_tier2", { scan_id: scan.scan_id, approved: [{ group_id: group.group_id, remove: [plain] }] });
-  assert.equal(made.expected_count, 1);
-  assert.equal(made.groups, 1);
-  assert.equal(JSON.stringify(made).includes(SECRET_BODY), false);
-  assert.equal(moves(client).length, 0);
-  const reply = await applyToEnd(ctx, made.plan_id, 1);
-  assert.equal(reply.moved, 1);
-  assert.deepEqual(uidsIn(client, "INBOX"), [2]);
-  assert.deepEqual(moves(client).map((m) => m.destination), [TRASH]);
+const transitOnly = () => ({
+  1: mail({ headers: ["Received: from a.example.test by b.example.test", "X-Mailer: One", "DKIM-Signature: v=1; a"] }),
+  2: mail({ headers: ["Received: from c.example.test by d.example.test", "X-Mailer: Two", "DKIM-Signature: v=1; b"] }),
 });
 
-test("a tier 2 plan stops if the copy it keeps changed", async () => {
-  const { client } = tierTwoMailbox();
+test("a group whose copies differ only in transit headers is planned with the scan, and one copy stays in its folder", async () => {
+  const client = mailbox({ INBOX: transitOnly() });
   const ctx = context(client);
   const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
-  const [group] = await comparison(ctx, scan.scan_id);
-  const made = await callTool(ctx, "mail__dedupe_plan_tier2", { scan_id: scan.scan_id, approved: [{ group_id: group.group_id, remove: [group.copies.find((c) => c.uid === 1).copy_id] }] });
+  assert.equal(scan.tier1.copies, 0);
+  assert.equal(scan.tier2.same_content, 1);
+  assert.equal(scan.tier2.kept_differing, 0);
+  assert.equal(scan.expected_count, 1);
+  assert.deepEqual(await comparison(ctx, scan.scan_id, "group_list"), []);
+  const reply = await applyToEnd(ctx, scan.plan_id, 1);
+  assert.equal(reply.moved, 1);
+  assert.deepEqual(uidsIn(client, "INBOX"), [2]);
+  assert.equal(client.boxes[DUP].msgs.size, 1);
+});
+
+test("a group with a body, attachment, subject or bcc difference, a draft or an unsent copy is kept, counted and listed", async () => {
+  const client = mailbox({
+    Body: { 1: mail({ body: "a\r\n" }), 2: mail({ body: "b\r\n" }) },
+    Attachment: { 1: mail({ attachments: [["x.pdf", "1"]] }), 2: mail({ attachments: [["x.pdf", "2"]] }) },
+    Subject: { 1: mail({ subject: "One" }), 2: mail({ subject: "Two" }) },
+    Bcc: { 1: mail(), 2: mail({ headers: ["Bcc: hidden@example.test"] }) },
+    Draft: { 1: mail(), 2: mail({ headers: ["X-Unsent: 1"] }) },
+    Unsent: { 1: mail({ headers: ["Received: from a.example.test"] }), 2: mail() },
+  });
+  const ctx = context(client);
+  const scan = await scanToEnd(ctx, { all: true });
+  assert.equal(scan.tier2.groups, 6);
+  assert.equal(scan.tier2.same_content, 0);
+  assert.equal(scan.tier2.kept_differing, 6);
+  assert.equal(scan.plan_id, null);
+  assert.equal(scan.expected_count, 0);
+  assert.equal((await comparison(ctx, scan.scan_id, "group_list")).length, 6);
+  assert.equal(writes(client).length, 0);
+});
+
+test("a same-content plan stops if the copy it keeps changed", async () => {
+  const client = mailbox({ INBOX: transitOnly() });
+  const ctx = context(client);
+  const scan = await scanToEnd(ctx, { folders: ["INBOX"] });
   client.boxes.INBOX.msgs.delete(2);
-  assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: made.plan_id, expected_count: 1 })).code, "dedupe_stale");
+  assert.equal((await errorOf(ctx, "mail__dedupe_apply", { plan_id: scan.plan_id, expected_count: 1 })).code, "dedupe_stale");
   assert.deepEqual(uidsIn(client, "INBOX"), [1]);
 });
 
@@ -662,14 +682,15 @@ test("a copy that cannot be read as a message leaves its whole group alone", asy
   const reply = await scanToEnd(ctx, { folders: ["INBOX"] });
   assert.equal(reply.tier2.groups, 0);
   assert.equal(reply.tier2.unreadable_groups, 1);
+  assert.equal(reply.plan_id, null);
   assert.deepEqual(await comparison(ctx, reply.scan_id), []);
 });
 
 test("the state files stay under the mail state folder, and a scan with no copies writes no plan", async () => {
   const client = mailbox({ INBOX: { 1: mail() }, [TRASH]: {} });
   const reply = await scanToEnd(context(client), { folders: ["INBOX"] });
-  assert.equal(reply.tier1.plan_id, null);
-  assert.equal(existsSync(scanFile(reply.scan_id, "tier1-plan.json")), false);
+  assert.equal(reply.plan_id, null);
+  assert.equal(existsSync(scanFile(reply.scan_id, "plan.json")), false);
   assert.ok(reply.tier1.list_path.startsWith(join(STATE_DIR, "Coclerk", "mail", "dedupe", reply.scan_id)));
   assert.ok(existsSync(reply.tier1.list_path));
 });

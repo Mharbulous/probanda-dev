@@ -1,13 +1,12 @@
-// The mail__dedupe_* tools: find duplicate emails and move an approved plan's copies to Trash.
-// Tier 1 is copies byte-for-byte the same. Tier 2 is copies that share a Message-ID but differ,
-// compared here and judged by the email-reader agent. Nothing but plan copies moves, only by
-// the server's MOVE, and only to Trash. A server without MOVE or a Trash folder is still scanned,
-// but gets no plan, so the scan only lists its copies.
+// The mail__dedupe_* tools: find duplicate emails and move a scan's plan of extra copies to the
+// Duplicates folder, never to Trash. Tier 1 is copies byte-for-byte the same. Tier 2 is copies that
+// share a Message-ID but differ in bytes. A tier 2 group joins the plan only when its copies have
+// the same content (sameContent); any other group keeps every copy and is reported. One copy of each
+// group stays in its folder. Moves use the server's MOVE, else copy then remove (imap.ts, moveUids).
 //
 // A call may not outlast a tool call's time limit and hashing a folder takes far longer, so the
-// scan and the apply work in time-limited slices and save their progress between calls. The
-// approval gate allows one successful mail__dedupe_apply per approval, so a later slice goes
-// through mail__dedupe_apply_continue, which can continue a started plan and start nothing.
+// scan and the apply work in time-limited slices and save their progress between calls. A later
+// slice goes through mail__dedupe_apply_continue, which can continue a started plan and start nothing.
 //
 // A scan's files live under dedupe/<scan_id>/ in the mail state folder, so a new scan leaves every
 // other scan and its plans alone. A scan saved by an older copy sits directly under dedupe/ and
@@ -27,7 +26,19 @@ import { defaultStateDir } from "../../../../mcp-shared/dpapi-store.js";
 import { decodeWords, parseMime, type MimeParts } from "../correspondence/eml.js";
 import { DataServerError, ValidationError } from "../errors.js";
 import { isoDate, renderBody, stripBrackets, type BodyOptions } from "./body.js";
-import { defaultImapFactory, draftsFolder, findFolder, folderMissing, requireCredential, trashFolder, withImap, type ImapClientLike } from "./imap.js";
+import {
+  defaultImapFactory,
+  draftsFolder,
+  findFolder,
+  folderMissing,
+  moveUids,
+  requireCredential,
+  requireMove,
+  trashFolder,
+  withImap,
+  type FolderEntry,
+  type ImapClientLike,
+} from "./imap.js";
 import type { MailContext } from "./tools.js";
 
 type Args = Record<string, unknown>;
@@ -52,6 +63,11 @@ const STATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 // Bump with the version in shared/mail-judging.md, the rules the reader agent judges by: a verdict
 // made under older rules is ignored.
 const RULES_VERSION = 1;
+const DUPLICATES = "Duplicates";
+// Headers a same-content group's copies may differ in: added in transit or by how the copy was stored.
+const TRANSIT_HEADER = /^(received|x-.*|content-type|mime-version|dkim-signature|arc-.*|authentication-results|return-path|delivered-to)$/;
+
+const isDuplicates = (f: FolderEntry): boolean => f.path.toLowerCase() === DUPLICATES.toLowerCase();
 
 // --- state ---------------------------------------------------------------------------------
 
@@ -63,9 +79,7 @@ interface PlanCopy {
 }
 
 interface Plan {
-  tier: 1 | 2;
   scan_id: string;
-  trash: string;
   remove: PlanCopy[];
   keep: PlanCopy[];
 }
@@ -130,6 +144,7 @@ interface ComparedGroup {
   copies: ComparedCopy[];
   body_diffs: { from: string; to: string; diff: string; truncated: boolean }[];
   suggested_base?: string;
+  same_content?: boolean;
 }
 
 interface Verdict {
@@ -144,9 +159,6 @@ interface Verdict {
 interface ScanState {
   scan_id: string;
   across: boolean;
-  trash: string | null;
-  // Absent from a scan saved by an older copy, which only began with MOVE and Trash confirmed.
-  can_move?: boolean;
   // Absent from a scan saved by an older copy, whose files sit directly under dedupe/.
   own_folder?: boolean;
   drafts?: string | null;
@@ -155,7 +167,11 @@ interface ScanState {
   entries: Entry[];
   tallies: FolderTally[];
   rows: TierOneRow[];
-  tier1: { groups: number; copies: number; bytes: number; plan_id: string | null };
+  tier1: { groups: number; copies: number; bytes: number };
+  // The plan as the scan builds it, until compareGroups writes it and sets plan_id and planned.
+  plan?: { remove: PlanCopy[]; keep: PlanCopy[] };
+  plan_id?: string | null;
+  planned?: number;
   pending: { group_id: string; message_id: string; subject?: string; copies: Entry[] }[];
   nextGroup: number;
   compared: ComparedGroup[];
@@ -172,6 +188,7 @@ interface ApplyState {
   queue: PlanCopy[];
   moved: { folder: string; uid: number; new_uid?: number }[];
   gone: { folder: string; uid: number }[];
+  destination?: string;
   error?: string;
 }
 
@@ -215,7 +232,7 @@ export const sha256 = (data: string | Buffer): string => createHash("sha256").up
 /** Writes a plan as its own hash's preimage, so a plan changed on disk no longer has its id. */
 function writePlan(plan: Plan, dir: string): string {
   const text = JSON.stringify(plan);
-  writeState(dir, `tier${plan.tier}-plan.json`, text);
+  writeState(dir, "plan.json", text);
   return sha256(text);
 }
 
@@ -230,10 +247,8 @@ function scanFolders(): string[] {
 
 function readPlan(planId: string): Plan | undefined {
   for (const dir of [dedupeDir(), ...scanFolders()]) {
-    for (const tier of [1, 2]) {
-      const text = readState(dir, `tier${tier}-plan.json`);
-      if (text && sha256(text) === planId) return JSON.parse(text) as Plan;
-    }
+    const text = readState(dir, "plan.json");
+    if (text && sha256(text) === planId) return JSON.parse(text) as Plan;
   }
   return undefined;
 }
@@ -321,18 +336,6 @@ export function sliceClock(context: MailContext): { tick: () => void; spent: () 
 
 const stale = (message: string): DataServerError => new DataServerError(message, "dedupe_stale");
 
-async function requireTrashAndMove(client: ImapClientLike): Promise<string> {
-  if (!client.capabilities.has("MOVE")) {
-    throw new DataServerError(
-      "duplicate removal moves copies only by the server's MOVE, which this mail server does not offer; nothing was changed",
-      "mail_move_unsupported"
-    );
-  }
-  const trash = await trashFolder(client);
-  if (!trash) throw new DataServerError("no Trash folder was found, so nothing can be moved; nothing was changed", "mail_no_trash");
-  return trash;
-}
-
 async function openReadOnly(client: ImapClientLike, folder: string): Promise<string> {
   const box = await client.mailboxOpen(folder, { readOnly: true });
   if (box.uidValidity === undefined) throw stale(`"${folder}" did not report its UIDVALIDITY, so its messages cannot be identified`);
@@ -360,7 +363,8 @@ export async function dedupeScan(context: MailContext, args: Args): Promise<unkn
     throw new ValidationError("mail__dedupe_scan.across_folders needs listed folders, because the first one listed is the one kept");
   }
   return connect(context, "scanning for duplicate emails", async (client) => {
-    const trash = (await trashFolder(client)) ?? null;
+    requireMove(client);
+    const trash = await trashFolder(client);
     const list = await client.list();
     let targets: string[];
     if (folders) {
@@ -370,16 +374,15 @@ export async function dedupeScan(context: MailContext, args: Args): Promise<unkn
         if (!entry) throw folderMissing(name);
         if (entry.flags?.has("\\Noselect")) throw new DataServerError(`"${name}" holds only folders, not messages`, "mail_not_selectable");
         if (entry.path === trash) throw new ValidationError(`"${name}" is the Trash folder, which is never deduplicated`);
+        if (isDuplicates(entry)) throw new ValidationError(`"${name}" is the folder duplicates are moved to, which is never deduplicated`);
         if (!targets.includes(entry.path)) targets.push(entry.path);
       }
     } else {
-      targets = list.filter((f) => !f.flags?.has("\\Noselect") && f.path !== trash).map((f) => f.path);
+      targets = list.filter((f) => !f.flags?.has("\\Noselect") && f.path !== trash && !isDuplicates(f)).map((f) => f.path);
     }
     const state: ScanState = {
       scan_id: randomUUID(),
       across: args.across_folders === true,
-      trash,
-      can_move: client.capabilities.has("MOVE") && trash !== null,
       own_folder: true,
       drafts: (await draftsFolder(client)) ?? null,
       phase: "hashing",
@@ -387,7 +390,7 @@ export async function dedupeScan(context: MailContext, args: Args): Promise<unkn
       entries: [],
       tallies: targets.map((folder) => ({ folder, messages: 0, without_message_id: 0, groups: 0, copies: 0 })),
       rows: [],
-      tier1: { groups: 0, copies: 0, bytes: 0, plan_id: null },
+      tier1: { groups: 0, copies: 0, bytes: 0 },
       pending: [],
       nextGroup: 0,
       compared: [],
@@ -500,9 +503,7 @@ function groupEntries(state: ScanState): void {
       (tally.get(e.folder) as FolderTally).copies += 1;
     }
   }
-  if (state.can_move !== false && remove.length > 0) {
-    state.tier1.plan_id = writePlan({ tier: 1, scan_id: state.scan_id, trash: state.trash as string, remove, keep }, scanDir(state));
-  }
+  state.plan = { remove, keep };
   writeState(scanDir(state), "tier1-copies.txt", listText(state.rows));
 
   const sharing = new Map<string, Entry[]>();
@@ -581,9 +582,21 @@ async function compareGroups(client: ImapClientLike, state: ScanState, clock: Re
     if (unreadable) {
       state.unreadableGroups += 1;
       state.unreadable_message_ids = [...(state.unreadable_message_ids ?? []), group.message_id];
-    } else if (read.length > 1) state.compared.push(compareCopies(state, group, read));
+    } else if (read.length > 1) {
+      const compared = compareCopies(state, group, read);
+      state.compared.push(compared);
+      if (compared.same_content && state.plan) {
+        const [kept, ...others] = compared.copies.map(({ folder, uid, uidvalidity, sha256: hash }) => ({ folder, uid, uidvalidity, sha256: hash }));
+        state.plan.keep.push(kept);
+        state.plan.remove.push(...others);
+      }
+    }
   }
   writeState(scanDir(state), "comparison.json", JSON.stringify(state.compared));
+  const plan = state.plan ?? { remove: [], keep: [] };
+  state.plan_id = plan.remove.length > 0 ? writePlan({ scan_id: state.scan_id, ...plan }, scanDir(state)) : null;
+  state.planned = plan.remove.length;
+  delete state.plan;
   state.compared = [];
   state.pending = [];
   state.phase = "done";
@@ -624,7 +637,7 @@ function compareCopies(state: ScanState, group: ScanState["pending"][number], re
       in_drafts_folder: entry.folder === state.drafts,
       auto_submitted: autoSubmitted(parts.headers),
     };
-    return { copy, body };
+    return { copy, body, html: parts.html === undefined ? null : sha256(parts.html) };
   });
   // Every copy is compared with the longest body, the one most likely to hold all the others.
   const base = copies.reduce((best, c) => (c.body.length > best.body.length ? c : best));
@@ -636,7 +649,26 @@ function compareCopies(state: ScanState, group: ScanState["pending"][number], re
   const onlyHere = (i: number): number => [...lines[i]].filter((line) => !lines.some((other, j) => j !== i && other.has(line))).length;
   const ranked = copies.map((c, i) => ({ copy: c.copy, only: onlyHere(i) }));
   const suggested = ranked.reduce((best, r) => (r.only > best.only || (r.only === best.only && r.copy.uid > best.copy.uid) ? r : best));
-  return { group_id: group.group_id, message_id: group.message_id, subject: group.subject, copies: copies.map((c) => c.copy), body_diffs, suggested_base: suggested.copy.copy_id };
+  const all = copies.map((c) => c.copy);
+  return { group_id: group.group_id, message_id: group.message_id, subject: group.subject, copies: all, body_diffs, suggested_base: suggested.copy.copy_id,
+    same_content: sameContent(differing, all, copies.map((c) => c.html)) };
+}
+
+/**
+ * True when every copy holds the same body, HTML part (`html`, its hash per copy), attachments and
+ * parts, the headers differ only in transit headers, and no copy is a draft or lacks the Received
+ * header another copy has (an unsent version).
+ */
+function sameContent(differing: string[], copies: ComparedCopy[], html: (string | null)[]): boolean {
+  if (!differing.every((name) => TRANSIT_HEADER.test(name))) return false;
+  if (copies.some((c) => c.x_unsent || c.draft_flag || c.in_drafts_folder || c.differing_headers.received === null)) return false;
+  const content = (c: ComparedCopy, i: number): string => JSON.stringify([
+    c.body_sha256,
+    html[i],
+    c.attachments.map((a) => `${a.filename}\0${a.sha256}`).sort(),
+    c.other_parts.map((p) => `${p.type}\0${p.sha256}`).sort(),
+  ]);
+  return new Set(copies.map(content)).size === 1;
 }
 
 /** A unified diff of two line lists, capped in length. Too long a stretch of change to diff comes back empty and truncated. */
@@ -708,20 +740,20 @@ function summary(context: MailContext, state: ScanState): unknown {
   return {
     status: "done",
     scan_id: state.scan_id,
-    can_move: state.can_move !== false,
-    trash_folder: state.trash,
+    plan_id: state.plan_id ?? null,
+    expected_count: state.planned ?? 0,
     folders: state.tallies,
     tier1: {
       groups: state.tier1.groups,
       copies: state.tier1.copies,
       bytes: state.tier1.bytes,
-      plan_id: state.tier1.plan_id,
-      expected_count: state.tier1.copies,
       samples: state.rows.slice(0, SAMPLE_COUNT).map(({ folder, date, subject }) => ({ folder, date, subject })),
       list_path: join(scanDir(state), "tier1-copies.txt"),
     },
     tier2: {
       groups: state.groupCount - state.unreadableGroups,
+      same_content: groups.filter((g) => g.same_content).length,
+      kept_differing: groups.filter((g) => !g.same_content).length,
       unreadable_groups: state.unreadableGroups,
       unreadable_message_ids: state.unreadable_message_ids ?? [],
       groups_without_verdict: groups.filter((g) => !ledger[verdictKey(account, g)]).length,
@@ -745,7 +777,7 @@ export function dedupeReadComparison(context: MailContext, args: Args): unknown 
   const items: unknown[] = view === "tier1_copies"
     ? state.rows
     : view === "group_list"
-      ? groups.map((g) => ({
+      ? groups.filter((g) => !g.same_content).map((g) => ({
           group_id: g.group_id,
           subject: g.subject,
           date: g.copies[0]?.date,
@@ -833,57 +865,6 @@ export function dedupeRecordVerdicts(context: MailContext, args: Args): unknown 
   return { recorded: entries.length };
 }
 
-/** The copies each named group's verdict removes. A group whose verdict removes none adds nothing to the plan. */
-function verdictRemovals(context: MailContext, groups: Map<string, ComparedGroup>, named: string[]): { group_id: string; remove: string[] }[] {
-  const ledger = loadLedger();
-  const account = ledgerAccount(context);
-  return named.flatMap((group_id) => {
-    const group = groups.get(group_id);
-    if (!group) throw new DataServerError(`group ${group_id} is not in the comparison`, "dedupe_not_in_comparison");
-    const verdict = ledger[verdictKey(account, group)];
-    if (!verdict) throw new DataServerError(`group ${group_id} has no verdict`, "dedupe_no_verdict");
-    const remove = copyIds(group, verdict.mailbox.remove);
-    return remove.length ? [{ group_id, remove }] : [];
-  });
-}
-
-export function dedupePlanTier2(context: MailContext, args: Args): unknown {
-  const state = finishedScan(args.scan_id);
-  if (state.can_move === false) {
-    throw new DataServerError("this mail server offers no MOVE or has no Trash folder, so no plan can be made; nothing was changed", "mail_move_unsupported");
-  }
-  const fromVerdicts = args.from_verdicts === true;
-  if (fromVerdicts !== (args.groups !== undefined) || fromVerdicts === (args.approved !== undefined)) {
-    throw new ValidationError("mail__dedupe_plan_tier2 needs either approved, or from_verdicts: true with groups");
-  }
-  const groups = new Map((loadJson<ComparedGroup[]>(scanDir(state), "comparison.json") ?? []).map((g) => [g.group_id, g]));
-  const notIn = (what: string): DataServerError => new DataServerError(`${what} is not in the comparison`, "dedupe_not_in_comparison");
-  const remove: PlanCopy[] = [];
-  const keep: PlanCopy[] = [];
-  const samples: unknown[] = [];
-  const seen = new Set<string>();
-  const planCopy = ({ folder, uid, uidvalidity, sha256: hash }: ComparedCopy): PlanCopy => ({ folder, uid, uidvalidity, sha256: hash });
-  const approved = fromVerdicts ? verdictRemovals(context, groups, args.groups as string[]) : (args.approved as { group_id: string; remove: string[] }[]);
-  for (const { group_id, remove: wanted } of approved) {
-    const group = groups.get(group_id);
-    if (!group) throw notIn(`group ${group_id}`);
-    if (seen.has(group_id)) throw new ValidationError(`mail__dedupe_plan_tier2.approved names group ${group_id} twice`);
-    seen.add(group_id);
-    const ids = new Set(wanted);
-    for (const id of ids) if (!group.copies.some((c) => c.copy_id === id)) throw notIn(`copy ${id} of group ${group_id}`);
-    const kept = group.copies.filter((c) => !ids.has(c.copy_id));
-    if (kept.length === 0) throw new DataServerError(`the plan would leave group ${group_id} with no copy`, "dedupe_no_copy_left");
-    keep.push(...kept.map(planCopy));
-    for (const copy of group.copies.filter((c) => ids.has(c.copy_id))) {
-      remove.push(planCopy(copy));
-      if (samples.length < SAMPLE_COUNT) samples.push({ folder: copy.folder, date: copy.date, subject: group.subject });
-    }
-  }
-  if (remove.length === 0) throw new DataServerError("the verdicts on those groups remove no copy, so there is nothing to plan", "dedupe_nothing_to_move");
-  const plan_id = writePlan({ tier: 2, scan_id: state.scan_id, trash: state.trash as string, remove, keep }, scanDir(state));
-  return { plan_id, expected_count: remove.length, groups: seen.size, samples };
-}
-
 // --- apply ---------------------------------------------------------------------------------
 
 const moveReport = (state: ApplyState): Record<string, unknown> => {
@@ -895,7 +876,7 @@ const moveReport = (state: ApplyState): Record<string, unknown> => {
   return { moved: byFolder(state.moved), already_gone: byFolder(state.gone), not_moved: state.queue.length };
 };
 
-function reply(state: ApplyState, trash: string): unknown {
+function reply(state: ApplyState): unknown {
   const counts = new Map<string, number>();
   for (const { folder } of state.moved) counts.set(folder, (counts.get(folder) ?? 0) + 1);
   return {
@@ -904,7 +885,7 @@ function reply(state: ApplyState, trash: string): unknown {
     moved: state.moved.length,
     remaining: state.queue.length,
     already_gone: state.gone.length,
-    trash_folder: trash,
+    destination: state.destination ?? null,
     moved_by_folder: [...counts].map(([folder, count]) => ({ folder, count })),
   };
 }
@@ -916,7 +897,6 @@ export function dedupeApply(context: MailContext, args: Args): Promise<unknown> 
   if (args.expected_count !== plan.remove.length) {
     throw new DataServerError(`the plan moves ${plan.remove.length} copies, not ${String(args.expected_count)}; nothing was changed`, "dedupe_count_mismatch");
   }
-  if (plan.remove.some((c) => c.folder === plan.trash)) throw stale("the plan names a copy in the Trash folder; nothing was changed");
   const last = loadJson<ApplyState>(dedupeDir(), "apply.json");
   if (last?.plan_id === planId) throw new DataServerError(`that plan was already started and is ${last.phase}`, "dedupe_plan_used");
   // Only a plan of the same scan holds this one back, so a move an ended session left unfinished
@@ -935,7 +915,7 @@ export function dedupeApply(context: MailContext, args: Args): Promise<unknown> 
     gone: [],
   };
   saveApply(state);
-  return advance(context, plan, state);
+  return advance(context, state);
 }
 
 export function dedupeApplyContinue(context: MailContext, args: Args): Promise<unknown> {
@@ -947,21 +927,29 @@ export function dedupeApplyContinue(context: MailContext, args: Args): Promise<u
   }
   const plan = readPlan(planId);
   if (!plan) throw new DataServerError("no saved plan has that id, or it was altered", "dedupe_plan_not_found", moveReport(state));
-  if (state.phase === "done") return Promise.resolve(reply(state, plan.trash));
-  return advance(context, plan, state);
+  if (state.phase === "done") return Promise.resolve(reply(state));
+  return advance(context, state);
+}
+
+/** The Duplicates folder, matched by its whole name in any case, made when the mailbox has none. */
+async function duplicatesFolder(client: ImapClientLike): Promise<string> {
+  const found = (await client.list()).find(isDuplicates);
+  return found ? found.path : (await client.mailboxCreate(DUPLICATES)).path;
 }
 
 /** One slice of a started plan. Any failure stops the plan and reports exactly what moved. */
-function advance(context: MailContext, plan: Plan, state: ApplyState): Promise<unknown> {
-  return connect(context, "moving duplicate emails to Trash", async (client) => {
+function advance(context: MailContext, state: ApplyState): Promise<unknown> {
+  return connect(context, "moving duplicate emails to the Duplicates folder", async (client) => {
     try {
-      const trash = await requireTrashAndMove(client);
-      if (trash !== plan.trash) throw stale(`the Trash folder is now "${trash}", not "${plan.trash}", so run a new scan`);
+      requireMove(client);
       const clock = sliceClock(context);
       if (state.phase === "verifying" && (await verifyCopies(client, state, clock))) state.phase = "moving";
-      if (state.phase === "moving" && (await moveCopies(client, state, trash, clock))) state.phase = "done";
+      if (state.phase === "moving") {
+        state.destination = await duplicatesFolder(client);
+        if (await moveCopies(client, state, state.destination, clock)) state.phase = "done";
+      }
       saveApply(state);
-      return reply(state, trash);
+      return reply(state);
     } catch (error) {
       state.phase = "stopped";
       state.error = (error instanceof Error ? error.message : String(error)).split("\n")[0];
@@ -996,7 +984,7 @@ async function verifyCopies(client: ImapClientLike, state: ApplyState, clock: Re
 }
 
 /** Moves the queue a batch at a time, recording each batch before the next. False when the slice ran out. */
-async function moveCopies(client: ImapClientLike, state: ApplyState, trash: string, clock: ReturnType<typeof sliceClock>): Promise<boolean> {
+async function moveCopies(client: ImapClientLike, state: ApplyState, destination: string, clock: ReturnType<typeof sliceClock>): Promise<boolean> {
   let open: string | undefined;
   while (state.queue.length > 0) {
     if (clock.spent()) return false;
@@ -1009,7 +997,7 @@ async function moveCopies(client: ImapClientLike, state: ApplyState, trash: stri
     const end = state.queue.findIndex((c, i) => i >= MOVE_BATCH || c.folder !== folder);
     const batch = state.queue.slice(0, end < 0 ? state.queue.length : end).map((c) => c.uid);
     try {
-      await moveBatch(client, state, folder, batch, trash);
+      await moveBatch(client, state, folder, batch, destination);
     } finally {
       saveApply(state);
     }
@@ -1018,10 +1006,9 @@ async function moveCopies(client: ImapClientLike, state: ApplyState, trash: stri
   return true;
 }
 
-// Moves only by the server's MOVE. imapflow, on a server without MOVE, copies and then permanently
-// removes the originals, so the check comes right before the call. What actually left the folder
-// is read back from the server, including after a failed call.
-async function moveBatch(client: ImapClientLike, state: ApplyState, folder: string, uids: number[], trash: string): Promise<void> {
+// Moves by moveUids, after advance's requireMove. What actually left the folder is read back from
+// the server, including after a failed call.
+async function moveBatch(client: ImapClientLike, state: ApplyState, folder: string, uids: number[], destination: string): Promise<void> {
   const range = uids.join(",");
   const present = new Set((await client.search({ uid: range }, { uid: true })) || []);
   const existing = uids.filter((u) => present.has(u));
@@ -1040,13 +1027,9 @@ async function moveBatch(client: ImapClientLike, state: ApplyState, folder: stri
     settle([]);
     return;
   }
-  if (!client.capabilities.has("MOVE")) {
-    settle(existing);
-    throw new DataServerError("this mail server no longer offers MOVE, so the move stopped", "mail_move_unsupported");
-  }
-  let result: Awaited<ReturnType<ImapClientLike["messageMove"]>>;
+  let result: Awaited<ReturnType<typeof moveUids>>;
   try {
-    result = await client.messageMove(existing.join(","), trash, { uid: true });
+    result = await moveUids(client, existing, destination);
   } catch (error) {
     const after = await client.search({ uid: existing.join(",") }, { uid: true }).catch(() => undefined);
     if (after) {
@@ -1054,7 +1037,7 @@ async function moveBatch(client: ImapClientLike, state: ApplyState, folder: stri
       throw error;
     }
     settle(existing);
-    throw new DataServerError(`the connection failed during a move, so up to ${existing.length} more copies from "${folder}" may be in Trash`, "mail_error");
+    throw new DataServerError(`the connection failed during a move, so up to ${existing.length} more copies from "${folder}" may be in "${destination}"`, "mail_error");
   }
   const left = [...((await client.search({ uid: existing.join(",") }, { uid: true })) || [])];
   settle(left, result ? result.uidMap : undefined);
