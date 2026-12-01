@@ -164,8 +164,10 @@ interface Bounds {
   owns_to: string | null;
 }
 
+const startStrOf = (ctx: Ctx, pos: number): string => String(ctx.rows[ctx.anchors[pos].index].start);
+
 function boundsOf(ctx: Ctx, cuts: number[]): Bounds[] {
-  const startStr = (pos: number): string => String(ctx.rows[ctx.anchors[pos].index].start);
+  const startStr = (pos: number): string => startStrOf(ctx, pos);
   return Array.from({ length: cuts.length + 1 }, (_, j) => {
     const from = j === 0 ? 0 : cuts[j - 1];
     const to = j === cuts.length ? ctx.anchors.length : cuts[j];
@@ -186,22 +188,25 @@ function spanServed(row: Info, b: Bounds): boolean {
   return row.startMs === row.endMs ? b.fromMs <= row.startMs && row.startMs < b.toMs : row.startMs < b.toMs && row.endMs > b.fromMs;
 }
 
+/** One chunk's size; `line` is its CHUNK line, null when the day is one chunk. */
+function sizeIn(ctx: Ctx, b: Bounds, line: string | null): { lines: number; chars: number } {
+  let lines = ctx.legend.length + ctx.sharedLines + ctx.preLines[b.to] - ctx.preLines[b.from];
+  let chars = ctx.legendChars + ctx.sharedChars + ctx.preChars[b.to] - ctx.preChars[b.from];
+  if (line !== null) {
+    lines += 1;
+    chars += sizeOf(line);
+  }
+  for (const s of ctx.spans) {
+    if (!spanServed(s, b)) continue;
+    lines += s.lines;
+    chars += s.chars;
+  }
+  return { lines, chars };
+}
+
 function measure(ctx: Ctx, bounds: Bounds[]): { lines: number; chars: number }[] {
   const n = bounds.length;
-  return bounds.map((b, j) => {
-    let lines = ctx.legend.length + ctx.sharedLines + ctx.preLines[b.to] - ctx.preLines[b.from];
-    let chars = ctx.legendChars + ctx.sharedChars + ctx.preChars[b.to] - ctx.preChars[b.from];
-    if (n > 1) {
-      lines += 1;
-      chars += sizeOf(chunkLine(j + 1, n, b));
-    }
-    for (const s of ctx.spans) {
-      if (!spanServed(s, b)) continue;
-      lines += s.lines;
-      chars += s.chars;
-    }
-    return { lines, chars };
-  });
+  return bounds.map((b, j) => sizeIn(ctx, b, n > 1 ? chunkLine(j + 1, n, b) : null));
 }
 
 const continuousIn = (ctx: Ctx, b: Bounds): boolean => b.to - 1 <= b.from || ctx.bigPre[b.to - 1] - ctx.bigPre[b.from] === 0;
@@ -268,9 +273,70 @@ function gapsAcceptable(ctx: Ctx, bounds: Bounds[]): boolean {
   return over.length === 1 && sizes[over[0]].chars <= Y_CHARS && continuousIn(ctx, bounds[over[0]]);
 }
 
+interface Choice {
+  gaps: number[]; // the cut gaps, shortest first
+  cuts: number[];
+}
+
+/** Fewer cuts first; then the longer shortest cut gap, the longer next shortest, and so on; then the earlier cuts. */
+function better(a: Choice, b: Choice): boolean {
+  if (a.cuts.length !== b.cuts.length) return a.cuts.length < b.cuts.length;
+  for (let i = 0; i < a.gaps.length; i += 1) if (a.gaps[i] !== b.gaps[i]) return a.gaps[i] > b.gaps[i];
+  for (let i = 0; i < a.cuts.length; i += 1) if (a.cuts[i] !== b.cuts[i]) return a.cuts[i] < b.cuts[i];
+  return false;
+}
+
+/** The forced cuts inside one stretch over Z (spec section 12 decision 2). Candidates are its gaps at
+ * or above the longest gap length at which cutting them all brings every part to Z or under. From
+ * them, the fewest cuts that still do, at the longest gaps. With no such length, every gap is cut. */
+function stretchCuts(ctx: Ctx, stretch: Bounds): number[] {
+  const partOf = (p: number, q: number): Bounds => ({
+    from: p,
+    to: q,
+    fromMs: p === stretch.from ? stretch.fromMs : ctx.anchors[p].startMs,
+    toMs: q === stretch.to ? stretch.toMs : ctx.anchors[q].startMs,
+    owns_from: p === stretch.from ? stretch.owns_from : startStrOf(ctx, p),
+    owns_to: q === stretch.to ? stretch.owns_to : startStrOf(ctx, q),
+  });
+  // A part's CHUNK line is measured at the highest chunk number a day can have, so a part that fits
+  // here fits under its real number. The plan stays a function of the rows alone.
+  const most = ctx.anchors.length + 1;
+  const fits = (p: number, q: number): boolean => {
+    const b = partOf(p, q);
+    return sizeIn(ctx, b, chunkLine(most, most, b)).chars <= Z_CHARS;
+  };
+  const inside = new Set<number>();
+  for (let i = stretch.from + 1; i < stretch.to; i += 1) if (ctx.gapAt[i] > 0) inside.add(ctx.gapAt[i]);
+  const thresholds = [...inside].sort((x, y) => y - x);
+  let candidates: number[] | null = null;
+  for (const t of thresholds) {
+    const nodes = [stretch.from, ...cutsAtOrOver(ctx, t, stretch.from + 1, stretch.to), stretch.to];
+    if (nodes.slice(1).every((q, k) => fits(nodes[k], q))) {
+      candidates = nodes.slice(1, -1);
+      break;
+    }
+  }
+  if (candidates === null) return thresholds.length ? cutsAtOrOver(ctx, thresholds[thresholds.length - 1], stretch.from + 1, stretch.to) : [];
+
+  // best[k]: the best choice of cuts for the stretch up to nodes[k], with a cut at nodes[k] unless it is the end.
+  const nodes = [stretch.from, ...candidates, stretch.to];
+  const best: (Choice | null)[] = nodes.map((_, k) => (k === 0 ? { gaps: [], cuts: [] } : null));
+  for (let k = 1; k < nodes.length; k += 1) {
+    const q = nodes[k];
+    const last = k === nodes.length - 1;
+    // A part only grows as its start moves earlier, so stop at the first start that no longer fits.
+    for (let i = k - 1; i >= 0 && fits(nodes[i], q); i -= 1) {
+      const prev = best[i];
+      if (prev === null) continue;
+      const next = last ? prev : { gaps: [...prev.gaps, ctx.gapAt[q]].sort((x, y) => x - y), cuts: [...prev.cuts, q] };
+      if (best[k] === null || better(next, best[k] as Choice)) best[k] = next;
+    }
+  }
+  return (best[nodes.length - 1] as Choice).cuts;
+}
+
 function forcedCutsFor(ctx: Ctx, baseCuts: number[]): Set<number> {
   const forced = new Set<number>();
-  const all = (): number[] => [...baseCuts, ...forced].sort((a, b) => a - b);
   const base = boundsOf(ctx, baseCuts);
   const sizes = measure(ctx, base);
   let exception = -1;
@@ -279,22 +345,7 @@ function forcedCutsFor(ctx: Ctx, baseCuts: number[]): Set<number> {
   });
   base.forEach((b, j) => {
     if (j === exception || sizes[j].chars <= Z_CHARS) return;
-    const inside = new Set<number>();
-    for (let i = b.from + 1; i < b.to; i += 1) if (ctx.gapAt[i] > 0) inside.add(ctx.gapAt[i]);
-    const thresholds = [...inside].sort((x, y) => y - x);
-    const added = (t: number): number[] => cutsAtOrOver(ctx, t, b.from + 1, b.to);
-    const parts = (cuts: number[]): boolean => {
-      const trial = [...all(), ...cuts].sort((x, y) => x - y);
-      const tb = boundsOf(ctx, trial);
-      const tsz = measure(ctx, tb);
-      return tb.every((t, k) => t.to <= b.from || t.from >= b.to || tsz[k].chars <= Z_CHARS);
-    };
-    let chosen: number[] = [];
-    for (const t of thresholds) {
-      chosen = added(t);
-      if (parts(chosen)) break;
-    }
-    for (const c of chosen) forced.add(c);
+    for (const c of stretchCuts(ctx, b)) forced.add(c);
   });
   return forced;
 }

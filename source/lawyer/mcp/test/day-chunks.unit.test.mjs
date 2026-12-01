@@ -183,6 +183,51 @@ test("a continuous stretch over Y is forced and the exception goes to the larges
   }
 });
 
+test("a forced stretch is cut the fewest times, each cut at the longest gap its window offers", () => {
+  // One continuous stretch over Y: 24 runs of 100 captures with mixed gaps under the floor, then a
+  // dense run of 3,000 captures with one 20-second gap in its middle. The dense run is over Z, so its
+  // 20-second gap must be cut, and every longer gap becomes a candidate. Fewest: one more cut, in the
+  // runs, where both parts fit; the longest gap there is the 250-second one after run 16.
+  const cycle = [40, 70, 100, 130, 160, 190, 220, 250];
+  const parts = [];
+  for (let r = 0; r < 24; r += 1) parts.push({ rows: 100 }, r < 23 ? cycle[r % cycle.length] : 200);
+  parts.push({ rows: 1500 }, 20, { rows: 1500 });
+  const record = chunkedDayRecord(DAY, lay(`${DAY}T08:00:00Z`, parts));
+  const p = plan(record);
+  assert.equal(p.plan, "forced");
+  assert.equal(p.cut_gap_seconds, null);
+  for (const chunk of p.chunks) assert.ok(chunk.chars <= Z_CHARS, `chunk ${chunk.index} has ${chunk.chars}`);
+
+  const captures = record.rows.filter((r) => r.source === "syncopaid_captures");
+  const startOf = (i) => Date.parse(captures[i].start);
+  const gapBefore = (i) => (startOf(i) - startOf(i - 1)) / 1000;
+  // Two chunks cannot fit: the dense run's middle is the only cut it allows, and everything before it is over Z.
+  const lineSize = new Map(linesFromRows(DAY, record.legend, record.rows, new Set()).filter((l) => l.startsWith("sc\t[")).map((l) => [l.split("\t")[1], size(l)]));
+  const sizeOfCaptures = (from, to) => captures.slice(from, to).reduce((n, row) => n + lineSize.get(`[${row.ids[0]}]`), 0);
+  assert.ok(sizeOfCaptures(0, 2400 + 1500) > Z_CHARS);
+  assert.equal(p.chunks.length, 3);
+  assert.deepEqual(p.chunks.slice(1).map((c) => c.owns_from), [captures[1600].start, captures[2400 + 1500].start]);
+
+  // Every anchor line is in exactly one chunk.
+  const seen = new Map();
+  for (const chunk of p.chunks) for (const id of anchorIds(chunk.lines)) seen.set(id, (seen.get(id) ?? 0) + 1);
+  assert.equal(seen.size, captures.length);
+  assert.ok([...seen.values()].every((n) => n === 1));
+
+  // Each cut, moved alone to any other capture between its neighbouring cuts where both parts still
+  // fit, would sit at a gap no longer than its own.
+  const firstOf = p.chunks.map((c) => (c.owns_from === null ? 0 : captures.findIndex((r) => r.start === c.owns_from)));
+  const overhead = p.chunks.map((c, j) => c.chars - sizeOfCaptures(firstOf[j], firstOf[j + 1] ?? captures.length));
+  for (let j = 1; j < p.chunks.length; j += 1) {
+    const lo = firstOf[j - 1];
+    const hi = firstOf[j + 1] ?? captures.length;
+    for (let i = lo + 1; i < hi; i += 1) {
+      const fits = overhead[j - 1] + sizeOfCaptures(lo, i) <= Z_CHARS && overhead[j] + sizeOfCaptures(i, hi) <= Z_CHARS;
+      if (fits) assert.ok(gapBefore(i) <= gapBefore(firstOf[j]), `cut ${j} at capture ${firstOf[j]} passes a longer gap at capture ${i}`);
+    }
+  }
+});
+
 test("blocks inside the owned interval fit and blocks across a bound do not, as ISO instants and as local clock times", () => {
   const p = plan(bigDayRecord(DAY));
   const chunk = p.chunks[1];
