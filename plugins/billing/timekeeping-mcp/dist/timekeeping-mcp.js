@@ -1,4 +1,4 @@
-// build-stamp: 3e870ede8985
+// build-stamp: d7daf0f0bf23
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -18522,8 +18522,9 @@ function describe2(date3, legend, rows, read2) {
     bigPre
   };
 }
+var startStrOf = (ctx, pos) => String(ctx.rows[ctx.anchors[pos].index].start);
 function boundsOf(ctx, cuts) {
-  const startStr = (pos) => String(ctx.rows[ctx.anchors[pos].index].start);
+  const startStr = (pos) => startStrOf(ctx, pos);
   return Array.from({ length: cuts.length + 1 }, (_, j) => {
     const from = j === 0 ? 0 : cuts[j - 1];
     const to = j === cuts.length ? ctx.anchors.length : cuts[j];
@@ -18541,22 +18542,23 @@ var chunkLine = (k, n, b) => `CHUNK ${k} of ${n} | owns ${b.owns_from ?? ""}..${
 function spanServed(row, b) {
   return row.startMs === row.endMs ? b.fromMs <= row.startMs && row.startMs < b.toMs : row.startMs < b.toMs && row.endMs > b.fromMs;
 }
+function sizeIn(ctx, b, line) {
+  let lines = ctx.legend.length + ctx.sharedLines + ctx.preLines[b.to] - ctx.preLines[b.from];
+  let chars = ctx.legendChars + ctx.sharedChars + ctx.preChars[b.to] - ctx.preChars[b.from];
+  if (line !== null) {
+    lines += 1;
+    chars += sizeOf(line);
+  }
+  for (const s of ctx.spans) {
+    if (!spanServed(s, b)) continue;
+    lines += s.lines;
+    chars += s.chars;
+  }
+  return { lines, chars };
+}
 function measure(ctx, bounds) {
   const n = bounds.length;
-  return bounds.map((b, j) => {
-    let lines = ctx.legend.length + ctx.sharedLines + ctx.preLines[b.to] - ctx.preLines[b.from];
-    let chars = ctx.legendChars + ctx.sharedChars + ctx.preChars[b.to] - ctx.preChars[b.from];
-    if (n > 1) {
-      lines += 1;
-      chars += sizeOf(chunkLine(j + 1, n, b));
-    }
-    for (const s of ctx.spans) {
-      if (!spanServed(s, b)) continue;
-      lines += s.lines;
-      chars += s.chars;
-    }
-    return { lines, chars };
-  });
+  return bounds.map((b, j) => sizeIn(ctx, b, n > 1 ? chunkLine(j + 1, n, b) : null));
 }
 var continuousIn = (ctx, b) => b.to - 1 <= b.from || ctx.bigPre[b.to - 1] - ctx.bigPre[b.from] === 0;
 function serve(ctx, bounds) {
@@ -18614,9 +18616,54 @@ function gapsAcceptable(ctx, bounds) {
   if (over.length === 0) return true;
   return over.length === 1 && sizes[over[0]].chars <= Y_CHARS && continuousIn(ctx, bounds[over[0]]);
 }
+function better(a, b) {
+  if (a.cuts.length !== b.cuts.length) return a.cuts.length < b.cuts.length;
+  for (let i = 0; i < a.gaps.length; i += 1) if (a.gaps[i] !== b.gaps[i]) return a.gaps[i] > b.gaps[i];
+  for (let i = 0; i < a.cuts.length; i += 1) if (a.cuts[i] !== b.cuts[i]) return a.cuts[i] < b.cuts[i];
+  return false;
+}
+function stretchCuts(ctx, stretch) {
+  const partOf = (p, q) => ({
+    from: p,
+    to: q,
+    fromMs: p === stretch.from ? stretch.fromMs : ctx.anchors[p].startMs,
+    toMs: q === stretch.to ? stretch.toMs : ctx.anchors[q].startMs,
+    owns_from: p === stretch.from ? stretch.owns_from : startStrOf(ctx, p),
+    owns_to: q === stretch.to ? stretch.owns_to : startStrOf(ctx, q)
+  });
+  const most = ctx.anchors.length + 1;
+  const fits = (p, q) => {
+    const b = partOf(p, q);
+    return sizeIn(ctx, b, chunkLine(most, most, b)).chars <= Z_CHARS;
+  };
+  const inside = /* @__PURE__ */ new Set();
+  for (let i = stretch.from + 1; i < stretch.to; i += 1) if (ctx.gapAt[i] > 0) inside.add(ctx.gapAt[i]);
+  const thresholds = [...inside].sort((x, y) => y - x);
+  let candidates = null;
+  for (const t of thresholds) {
+    const nodes2 = [stretch.from, ...cutsAtOrOver(ctx, t, stretch.from + 1, stretch.to), stretch.to];
+    if (nodes2.slice(1).every((q, k) => fits(nodes2[k], q))) {
+      candidates = nodes2.slice(1, -1);
+      break;
+    }
+  }
+  if (candidates === null) return thresholds.length ? cutsAtOrOver(ctx, thresholds[thresholds.length - 1], stretch.from + 1, stretch.to) : [];
+  const nodes = [stretch.from, ...candidates, stretch.to];
+  const best = nodes.map((_, k) => k === 0 ? { gaps: [], cuts: [] } : null);
+  for (let k = 1; k < nodes.length; k += 1) {
+    const q = nodes[k];
+    const last = k === nodes.length - 1;
+    for (let i = k - 1; i >= 0 && fits(nodes[i], q); i -= 1) {
+      const prev = best[i];
+      if (prev === null) continue;
+      const next = last ? prev : { gaps: [...prev.gaps, ctx.gapAt[q]].sort((x, y) => x - y), cuts: [...prev.cuts, q] };
+      if (best[k] === null || better(next, best[k])) best[k] = next;
+    }
+  }
+  return best[nodes.length - 1].cuts;
+}
 function forcedCutsFor(ctx, baseCuts) {
   const forced = /* @__PURE__ */ new Set();
-  const all = () => [...baseCuts, ...forced].sort((a, b) => a - b);
   const base = boundsOf(ctx, baseCuts);
   const sizes = measure(ctx, base);
   let exception = -1;
@@ -18625,22 +18672,7 @@ function forcedCutsFor(ctx, baseCuts) {
   });
   base.forEach((b, j) => {
     if (j === exception || sizes[j].chars <= Z_CHARS) return;
-    const inside = /* @__PURE__ */ new Set();
-    for (let i = b.from + 1; i < b.to; i += 1) if (ctx.gapAt[i] > 0) inside.add(ctx.gapAt[i]);
-    const thresholds = [...inside].sort((x, y) => y - x);
-    const added = (t) => cutsAtOrOver(ctx, t, b.from + 1, b.to);
-    const parts = (cuts) => {
-      const trial = [...all(), ...cuts].sort((x, y) => x - y);
-      const tb = boundsOf(ctx, trial);
-      const tsz = measure(ctx, tb);
-      return tb.every((t, k) => t.to <= b.from || t.from >= b.to || tsz[k].chars <= Z_CHARS);
-    };
-    let chosen = [];
-    for (const t of thresholds) {
-      chosen = added(t);
-      if (parts(chosen)) break;
-    }
-    for (const c of chosen) forced.add(c);
+    for (const c of stretchCuts(ctx, b)) forced.add(c);
   });
   return forced;
 }
@@ -18977,7 +19009,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "3e870ede8985";
+var BUILD_STAMP = false ? null : "d7daf0f0bf23";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
