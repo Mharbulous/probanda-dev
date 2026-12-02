@@ -551,13 +551,7 @@ const CLOSING_QUESTIONS = [
   "Is there any answer you have given today that you wish to correct or add to?",
   "I reserve the right to continue this examination, including on any documents produced and any answers given after today.",
 ];
-const GOAL_LABELS: ReadonlyMap<string, string> = new Map([
-  ["admit-document", "Admit the existence or non-existence of a document"],
-  ["admit-fact", "Admit a specific fact"],
-  ["information", "Provide specific information"],
-  ["exhaust-memory", "Exhaust memory"],
-  ["request-production", "Request production of a document"],
-]);
+const GOAL_KEYS: ReadonlySet<string> = new Set(["admit-document", "admit-fact", "information", "exhaust-memory", "request-production"]);
 
 /** A `terms_defined` line: `{party:N}* = <short name> | person|corporation`, `*` marking the examinee. */
 const TERM_LINE = /^\{party:(\d+)\}(\*?)\s*=\s*(.+?)\s*\|\s*(person|corporation)\s*$/;
@@ -685,7 +679,7 @@ const examinationPreliminaries: Projection = (ctx, _part, state) => {
   return lines;
 };
 
-/** The `topics` slot in text order: each `# heading` a part, its `goal:` lines a Goals checklist, each
+/** The `topics` slot in text order: each `# heading` a part, its `goal:` lines a checklist, each
  * `{exhibit:N}` paragraph an exhibit subsection, every other paragraph a question numbered on the
  * running paragraph count. Then the closing questions on the same count. */
 const examinationTopics: Projection = (ctx, _part, state) => {
@@ -697,13 +691,12 @@ const examinationTopics: Projection = (ctx, _part, state) => {
     let inGoals = false;
     for (const p of paragraphsOf(row.text)) {
       const goal = GOAL_LINE.exec(p);
-      if (goal !== null && !inGoals) lines.push("", "Goals:");
+      if (goal !== null && !inGoals) lines.push("");
       inGoals = goal !== null;
       const heading = TOPIC_HEADING.exec(p);
       const exhibit = EXHIBIT_ALONE.exec(p);
       if (goal !== null) {
-        const label = GOAL_LABELS.get(goal[1]);
-        lines.push(label === undefined ? gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row.id }) : `- [ ] ${label}: ${checkedLine(ctx, state, "topics", row.id, goal[2])}`);
+        lines.push(GOAL_KEYS.has(goal[1]) ? `- [ ] **Goal:** ${checkedLine(ctx, state, "topics", row.id, goal[2])}` : gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row.id }));
       } else if (heading !== null) lines.push("", `## ${heading[1]}`);
       else if (exhibit !== null) lines.push("", ...exhibitSubsection(ctx, state, Number(exhibit[1])));
       else {

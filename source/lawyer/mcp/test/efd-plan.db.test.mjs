@@ -111,10 +111,10 @@ test("an EFD plan prints its header, title block, checklist, preliminaries, topi
 
   assert.match(
     md,
-    /^## The supply agreement\n\nGoals:\n- \[ \] Admit a specific fact: The Company signed the agreement on 3 May 2021\n- \[ \] Request production of a document: Board minutes approving the agreement\n\n- \[ \] 1\. You signed the agreement on behalf of the Company\? \(NOCC para\. 33\)$/m
+    /^## The supply agreement\n\n- \[ \] \*\*Goal:\*\* The Company signed the agreement on 3 May 2021\n- \[ \] \*\*Goal:\*\* Board minutes approving the agreement\n\n- \[ \] 1\. You signed the agreement on behalf of the Company\? \(NOCC para\. 33\)$/m
   );
-  assert.match(md, /^Goals:\n- \[ \] Provide specific information: The dates of each delivery$/m);
-  assert.match(md, /^Goals:\n- \[ \] Exhaust memory: Every payment made$/m);
+  assert.match(md, /^## Delivery\n\n- \[ \] \*\*Goal:\*\* The dates of each delivery$/m);
+  assert.match(md, /^## Payment\n\n- \[ \] \*\*Goal:\*\* Every payment made$/m);
   assert.match(md, /^- \[ \] 8\. .*documents.*not yet produced/m);
   assert.match(md, /^- \[ \] 9\. .*correct or add to/m);
   assert.match(md, /^- \[ \] 10\. .*reserve.*continue/m);

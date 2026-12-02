@@ -43,6 +43,8 @@ Scope: edit the source files the fix needs (skill text, mcp/src, docs), and writ
 ## 9. Open questions
 Should the goal key still show somewhere, such as a small tag after the text, or nowhere at all?
 
+Decided: nowhere. The key stays stored and validated, and an unknown key still prints a gap.
+
 ## 10. Verify against HEAD before building
 Find the examination-topics projection (UNVERIFIED location, somewhere in the lawyer MCP's general renderer) and the efd-plan.md type file. Confirm the label strings quoted in §2.
 
