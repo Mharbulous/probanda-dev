@@ -701,5 +701,24 @@ class TestEfdPlan(Base):
                                       "•Invoice No. 7 dated 1 June 2021 | The Company's document | 1.3"])
 
 
+class TestBlanks(Base):
+    face = MEMO_FACE.replace("2. The second paragraph of the memo.",
+                             "- [ ] Is it the ________ Registry, File No. ________?\n\n"
+                             "### Ex. ___ **________ 1.3 - Invoice**\n\n"
+                             "Read the __first ____ part__ now.")
+
+    def test_blanks_print_whole_and_underline_markup_still_underlines(self):
+        proc, result = self.fill(format_read())
+        self.assertEqual(proc.returncode, 0, result)
+        paras = paragraphs(parts_of(self.deliverable)["word/document.xml"])
+        texts = [text(p) for p in paras]
+        self.assertIn("•[ ] Is it the ________ Registry, File No. ________?", texts)
+        self.assertIn("Ex. ___ ________ 1.3 - Invoice", texts)
+        self.assertIn("Read the first ____ part now.", texts)
+        underlined = ["".join(t.text for t in r.iter("{%s}t" % W)) for p in paras
+                      for r in p.iter("{%s}r" % W) if r.find("{%s}rPr/{%s}u" % (W, W)) is not None]
+        self.assertEqual(underlined, ["first ____ part"])
+
+
 if __name__ == "__main__":
     unittest.main()

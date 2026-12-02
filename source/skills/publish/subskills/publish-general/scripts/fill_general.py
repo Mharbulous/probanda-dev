@@ -211,7 +211,8 @@ SIGNING_SPACE_LINES = 3
 LONG_LAST_PARAGRAPH = 1800
 
 LIST_MARKER = re.compile(r"^\s*(-|\*|\d+\.)\s+")
-UNDERLINE = re.compile(r"__(.+?)__")
+# Exactly two underscores mark underlining; a longer run is a blank and prints as it is.
+UNDERLINE = re.compile(r"(?<!_)__(?!_)(.+?)(?<!_)__(?!_)")
 
 # The scanned signature, inline in the signing space. Namespaces are declared on the
 # elements that use them, so the drawing parses whatever the template's root declares.
@@ -750,9 +751,7 @@ def block_paragraphs(block):
         return [(para(line, '<w:ind w:left="720" w:right="720"/>'), line) for line in value]
     if len(value) == 1 and not SIGNING_RULE.match(value[0]):
         return [(body_paragraph(value[0], ""), value[0])]
-    # A signing rule prints as it is: read as markup, its underscores would turn into underlining.
-    inner = "<w:r><w:br/></w:r>".join(run(line) if SIGNING_RULE.match(line) else runs(line)
-                                        for line in value)
+    inner = "<w:r><w:br/></w:r>".join(runs(line) for line in value)
     return [("<w:p><w:pPr>" + rpr("") + "</w:pPr>" + inner + "</w:p>", "\n".join(value))]
 
 
