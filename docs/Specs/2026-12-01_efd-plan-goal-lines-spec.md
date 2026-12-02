@@ -45,3 +45,15 @@ Should the goal key still show somewhere, such as a small tag after the text, or
 
 ## 10. Verify against HEAD before building
 Find the examination-topics projection (UNVERIFIED location, somewhere in the lawyer MCP's general renderer) and the efd-plan.md type file. Confirm the label strings quoted in §2.
+
+Verified against HEAD `cb9bb5f47`, 2026-12-01:
+
+| Claim | Result | Where |
+|---|---|---|
+| The `examination-topics` projection's location | Found | `source/lawyer/mcp/src/submission/forms/projections.ts`, `examinationTopics` (lines 688-720), labels in `GOAL_LABELS` (554-560) |
+| "Goals:" heading, then `- [ ] <kind label>: <goal text>` (§2) | Confirmed | `projections.ts` 700 and 706 |
+| The three quoted label strings (§2) | Confirmed. The map also holds "Admit the existence or non-existence of a document" and "Exhaust memory" | `projections.ts` 554-560 |
+| `topics` slot rule and its five goal keys (§2) | Confirmed, with no word on a goal's length | `source/skills/draft/references/CAN/BC/_NoVenue/Documents/efd-plan.md` line 34 |
+| An unknown goal key prints a gap (§5) | Confirmed | `projections.ts` 706, tested in `source/lawyer/mcp/test/efd-plan.db.test.mjs` 192-197 |
+| The checker agent's comparison does not read goals (§5) | Confirmed: it compares exhibits, the appointment and defined names | `source/litigator/agents/efd-plan-checker.md` |
+| What reads the "Goals:" heading or the labels | Only `projections.ts` and `efd-plan.db.test.mjs` 112-117 in source. `declared-layout.md` and `declared-layout.ts` name the projection only | `source/` search, `dist/` and `build/` excluded |
