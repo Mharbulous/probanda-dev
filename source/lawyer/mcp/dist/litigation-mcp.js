@@ -1,4 +1,4 @@
-// build-stamp: eaabf4efb7a3
+// build-stamp: b32667305bac
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "eaabf4efb7a3";
+var BUILD_STAMP = false ? null : "b32667305bac";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -94275,13 +94275,7 @@ var CLOSING_QUESTIONS = [
   "Is there any answer you have given today that you wish to correct or add to?",
   "I reserve the right to continue this examination, including on any documents produced and any answers given after today."
 ];
-var GOAL_LABELS = /* @__PURE__ */ new Map([
-  ["admit-document", "Admit the existence or non-existence of a document"],
-  ["admit-fact", "Admit a specific fact"],
-  ["information", "Provide specific information"],
-  ["exhaust-memory", "Exhaust memory"],
-  ["request-production", "Request production of a document"]
-]);
+var GOAL_KEYS = /* @__PURE__ */ new Set(["admit-document", "admit-fact", "information", "exhaust-memory", "request-production"]);
 var TERM_LINE = /^\{party:(\d+)\}(\*?)\s*=\s*(.+?)\s*\|\s*(person|corporation)\s*$/;
 var SOURCE_LINE = new RegExp(`^${EXHIBIT_TOKEN.source}\\s*=\\s*([^|]+?)\\s*\\|\\s*([^|]+?)\\s*\\|\\s*(.+)$`);
 var PARTY_TOKEN = /\{party:(\d+)\}/g;
@@ -94343,16 +94337,15 @@ var examinationDetails = (ctx, _part, state) => {
   const prep = written(state, "preparation");
   const items2 = prep === void 0 ? [] : withReview(ctx, "preparation", prep.id, paragraphsOf(prep.text).map((p3) => `- [ ] ${checkedLine(ctx, state, "preparation", prep.id, p3)}`));
   return [
-    "<hr>**Examination for Discovery**",
+    `<hr> ${MOCKUP_ONLY_TAG}`,
+    "**Examination for Discovery**",
     ...of,
-    "<hr>",
+    `<hr> ${MOCKUP_ONLY_TAG}`,
     "",
     field("time", "Time", TIME_PLACEHOLDER),
     field("location", "Location", LOCATION_PLACEHOLDER),
     "",
-    "Preparation:",
-    `- [ ] ${PLEADINGS_ITEM}`,
-    ...items2
+    ...spaced(["Preparation:", `- [ ] ${PLEADINGS_ITEM}`, ...items2])
   ];
 };
 var examinationPreliminaries = (ctx, _part, state) => {
@@ -94362,7 +94355,6 @@ var examinationPreliminaries = (ctx, _part, state) => {
   const lines2 = [
     "Ground rules:",
     ...rules.map((r3) => `- ${r3}`),
-    "",
     `- [ ] You are a party to this proceeding, ${registry2 || BLANK_UNDERLINE} Registry, Court File No. ${file_number || BLANK_UNDERLINE}?`
   ];
   if (missing.length > 0) lines2.push(gap(ctx, state, `proceeding ${missing.join(" and ")} not recorded`, { table: "proceedings", id: ctx.proceeding.id }));
@@ -94376,7 +94368,7 @@ var examinationPreliminaries = (ctx, _part, state) => {
     else if (party === void 0) lines2.push(gap(ctx, state, `terms_defined line ${i3 + 1} names no party of this proceeding`, at));
     else lines2.push(`- [ ] For convenience, I'd like to refer to ${party.name} as '${m3[3]}'. Will you understand which ${m3[4]} I am talking about when I say '${m3[3]}'?`);
   });
-  return lines2;
+  return spaced(lines2);
 };
 var examinationTopics = (ctx, _part, state) => {
   const row2 = written(state, "topics");
@@ -94384,16 +94376,12 @@ var examinationTopics = (ctx, _part, state) => {
   let lines2 = [];
   if (row2 === void 0) lines2.push(notWritten(ctx, "topics", state));
   else {
-    let inGoals = false;
     for (const p3 of paragraphsOf(row2.text)) {
       const goal = GOAL_LINE.exec(p3);
-      if (goal !== null && !inGoals) lines2.push("", "Goals:");
-      inGoals = goal !== null;
       const heading2 = TOPIC_HEADING.exec(p3);
       const exhibit = EXHIBIT_ALONE.exec(p3);
       if (goal !== null) {
-        const label2 = GOAL_LABELS.get(goal[1]);
-        lines2.push(label2 === void 0 ? gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row2.id }) : `- [ ] ${label2}: ${checkedLine(ctx, state, "topics", row2.id, goal[2])}`);
+        lines2.push("", GOAL_KEYS.has(goal[1]) ? `- [ ] **Goal:** ${checkedLine(ctx, state, "topics", row2.id, goal[2])}` : gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row2.id }));
       } else if (heading2 !== null) lines2.push("", `## ${heading2[1]}`);
       else if (exhibit !== null) lines2.push("", ...exhibitSubsection(ctx, state, Number(exhibit[1])));
       else {
@@ -94411,7 +94399,7 @@ var examinationTopics = (ctx, _part, state) => {
 var exhibitsShown = (_ctx, _part, state) => {
   const shown = state.exhibits ?? [];
   if (shown.length === 0) return [];
-  return ["## Exhibits shown", "", "| Description | Source | Number |", "|---|---|---|", ...shown.map((e3) => `| ${e3.description} | ${e3.source} | ${e3.number} |`)];
+  return spaced(["## Exhibits shown", ...shown.map((e3) => `- ${e3.description} | ${e3.source} | ${e3.number}`)]);
 };
 var BUILT_PROJECTIONS = /* @__PURE__ */ new Map([
   ["addressee", ownLines("addressee")],
