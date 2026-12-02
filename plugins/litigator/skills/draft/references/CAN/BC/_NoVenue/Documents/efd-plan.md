@@ -31,7 +31,7 @@ Fixed wording, checkboxes, numbering and `Ex. ___` are printed by the runtime. W
 | `interpreter` | Any text when an interpreter will attend, else empty |
 | `preparation` | One item to bring per paragraph. The pleadings are always listed first |
 | `terms_defined` | One line per short name: `{party:N} = <short name> \| person` or `\| corporation`, with `*` after `}` on the examinee's line |
-| `topics` | Paragraphs in order: `# <part heading>`, then `goal: <key> \| <goal>` lines, then questions and `{exhibit:N}` paragraphs. A question may end with its pleading pinpoint in brackets, `[NOCC para. 33]`. Goal keys: `admit-document`, `admit-fact`, `information`, `exhaust-memory`, `request-production` |
+| `topics` | Paragraphs in order: `# <part heading>`, then `goal: <key> \| <goal>` lines, then questions and `{exhibit:N}` paragraphs. Each `goal:` line is one short outcome phrase, with pinpoints and pleading context left to the questions. A question may end with its pleading pinpoint in brackets, `[NOCC para. 33]`. Goal keys: `admit-document`, `admit-fact`, `information`, `exhaust-memory`, `request-production` |
 | `exhibit_sources` | One line per exhibit: `{exhibit:N} = <number> \| <description> \| {party:A},{party:B}`, N being the best copy's document id, the number and description as its List of Documents prints them, and the parties those that listed it |
 
 A `{exhibit:N}` paragraph shows the best copy of N's label group (`/drafting-data`'s `filing-checklists.md` §16).
