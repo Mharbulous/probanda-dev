@@ -45,3 +45,13 @@ None.
 
 ## 10. Verify against HEAD before building
 Locate fill_general.py and the exhibits-shown projection (UNVERIFIED locations). Confirm the out_of_grammar check quoted in §2.
+
+### Verification against HEAD (0b4ed5b7a, 2026-12-01)
+
+| Claim | Result | Where at HEAD |
+|---|---|---|
+| §2 `fill_general.py` refuses the table | Confirmed | `source/skills/publish/subskills/publish-general/scripts/fill_general.py` 685-687: a block line that starts with `\|` raises `out_of_grammar` |
+| §2 layout parts | Confirmed | `source/skills/draft/references/CAN/BC/_NoVenue/Documents/efd-plan.md`: `examination-details`, `examination-preliminaries`, `examination-topics`, `exhibits-shown` |
+| §2 mockup ends in the table | Confirmed | `exhibitsShown`, `source/lawyer/mcp/src/submission/forms/projections.ts` 715-720 |
+| §4 other markup to check | Confirmed, wider than listed | The same projections print `<hr>`, `- [ ]` lines, lists of several lines in one block, and `### Ex. ___ **...**` headings |
+| Other readers of the table | One | `source/litigator/agents/efd-plan-checker.md` expects the closing list as Description, Source, Number. No script or skill parses it; `source/lawyer/mcp/test/efd-plan.db.test.mjs` asserts it |
