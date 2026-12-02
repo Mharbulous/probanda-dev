@@ -1,7 +1,7 @@
 // The EFD plan (examination for discovery plan) kind: a general Writing on _NoVenue's shipped
 // `efd-plan.md` layout, read here into the fixture's firm overlay (helpers/general-writing-fixture.mjs).
 // Its four projections print the examination details, the preliminaries, the topics with their goals,
-// questions and exhibits, and the table of exhibits shown. It is internal: no gate row, no Deliver.
+// questions and exhibits, and the list of exhibits shown. It is internal: no gate row, no Deliver.
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -89,7 +89,7 @@ INSERT INTO documents (id, proceeding_id, label, is_best_copy) VALUES (60, 5, 'S
   return { g, id };
 }
 
-test("an EFD plan prints its header, title block, checklist, preliminaries, topics, closing questions and exhibit table, with no date, addressee, Re or H1", async (t) => {
+test("an EFD plan prints its header, title block, checklist, preliminaries, topics, closing questions and exhibit list, with no date, addressee, Re or H1", async (t) => {
   const { g, id } = await plan(t);
   const result = render(g, id);
   const md = markdownOf(result);
@@ -100,10 +100,10 @@ test("an EFD plan prints its header, title block, checklist, preliminaries, topi
   assert.doesNotMatch(md, /^# /m);
   assert.doesNotMatch(md, /^(To|Re|cc):/m);
 
-  assert.match(md, /^<hr>\*\*Examination for Discovery\*\*\nof Jane Doe( 🧐)?\n<hr>$/m);
+  assert.match(md, /^<hr> <!-- mockup-only -->\n\*\*Examination for Discovery\*\*\nof Jane Doe( 🧐)?\n<hr> <!-- mockup-only -->$/m);
   assert.match(md, /^Time: \[date and time the examination is scheduled to commence\]$/m);
   assert.match(md, /^Location: \[address where the examination will be conducted\]$/m);
-  assert.match(md, /^- \[ \] A copy of the pleadings\n- \[ \] Read the Company's List of Documents\.\n- \[ \] Order the transcript of the first examination\.( 🧐)?$/m);
+  assert.match(md, /^Preparation:\n\n- \[ \] A copy of the pleadings\n\n- \[ \] Read the Company's List of Documents\.\n\n- \[ \] Order the transcript of the first examination\.( 🧐)?$/m);
 
   assert.match(md, /^- \[ \] You are a party to this proceeding, Vancouver Registry, Court File No\. S-123456\?$/m);
   assert.match(md, /^- \[ \] For convenience, I'd like to refer to Northwind Trading Inc\. as 'the Company'\. Will you understand which corporation I am talking about when I say 'the Company'\?$/m);
@@ -111,14 +111,14 @@ test("an EFD plan prints its header, title block, checklist, preliminaries, topi
 
   assert.match(
     md,
-    /^## The supply agreement\n\n- \[ \] \*\*Goal:\*\* The Company signed the agreement on 3 May 2021\n- \[ \] \*\*Goal:\*\* Board minutes approving the agreement\n\n- \[ \] 1\. You signed the agreement on behalf of the Company\? \(NOCC para\. 33\)$/m
+    /^## The supply agreement\n\n- \[ \] \*\*Goal:\*\* The Company signed the agreement on 3 May 2021\n\n- \[ \] \*\*Goal:\*\* Board minutes approving the agreement\n\n- \[ \] 1\. You signed the agreement on behalf of the Company\? \(NOCC para\. 33\)$/m
   );
   assert.match(md, /^## Delivery\n\n- \[ \] \*\*Goal:\*\* The dates of each delivery$/m);
   assert.match(md, /^## Payment\n\n- \[ \] \*\*Goal:\*\* Every payment made$/m);
   assert.match(md, /^- \[ \] 8\. .*documents.*not yet produced/m);
   assert.match(md, /^- \[ \] 9\. .*correct or add to/m);
   assert.match(md, /^- \[ \] 10\. .*reserve.*continue/m);
-  assert.match(md, /^\| Description \| Source \| Number \|$/m);
+  assert.match(md, /^## Exhibits shown$/m);
 
   const open = openItemsOf(result);
   assert.deepEqual([open.state, open.items], ["met", []]);
@@ -159,17 +159,16 @@ test("questions in parts of 2, 3 and 2 number 1 to 7 across the parts, and the c
   assert.ok(lineIndex(md, /^- \[ \] 8\. /) > lineIndex(md, /^- \[ \] 7\. Is there any other payment you recall\?/));
 });
 
-test("an exhibit token between questions 4 and 5 prints its subsection there, and the exhibit table lists each exhibit once in the order shown, in three columns", async (t) => {
+test("an exhibit token between questions 4 and 5 prints its subsection there, and the exhibit list prints each exhibit once in the order shown, one line each", async (t) => {
   const { g, id } = await plan(t, { topics: `${TOPICS}\n\n{exhibit:61}\n\nAnything else?` });
   const md = markdownOf(render(g, id));
   const ex = lineIndex(md, /^### Ex\. ___ \*\*The Defendants' document 3\.12 - Supply Agreement dated 3 May 2021\*\*$/);
   assert.ok(ex > lineIndex(md, /^- \[ \] 4\. Who received it\?$/));
   assert.ok(ex < lineIndex(md, /^- \[ \] 5\. Is that your signature on page 4\?$/));
-  const table = md.slice(md.indexOf("## Exhibits shown")).split("\n## ")[0].split("\n").filter((l) => l.startsWith("|"));  assert.deepEqual(table, [
-    "| Description | Source | Number |",
-    "|---|---|---|",
-    "| Supply Agreement dated 3 May 2021 | The Defendants' document | 3.12 |",
-    "| Invoice No. 7 dated 1 June 2021 | The Company's document | 1.3 |",
+  const list = md.slice(md.indexOf("## Exhibits shown")).split("\n## ")[0].split("\n").filter((l) => l.includes(" | "));
+  assert.deepEqual(list, [
+    "- Supply Agreement dated 3 May 2021 | The Defendants' document | 3.12",
+    "- Invoice No. 7 dated 1 June 2021 | The Company's document | 1.3",
   ]);
 });
 

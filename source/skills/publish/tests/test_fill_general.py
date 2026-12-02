@@ -646,5 +646,60 @@ class TestApprovedAsToForm(Base):
         self.assertEqual(ppr_children(paras[-2])[:2], ["keepNext", "keepLines"])
 
 
+# An EFD plan's filed face, shortened, as its four projections print it (efd-plan.db.test.mjs).
+EFD_FACE = """
+**Examination for Discovery**
+of Jane Doe
+
+Time: [date and time the examination is scheduled to commence]
+Location: [address where the examination will be conducted]
+
+Preparation:
+
+- [ ] A copy of the pleadings
+
+Ground rules:
+
+- If you need a break, please tell me.
+
+- [ ] You are a party to this proceeding, Vancouver Registry, Court File No. S-123456?
+
+## Delivery
+
+- [ ] **Goal:** The dates of each delivery
+
+- [ ] **Goal:** Board minutes approving the agreement
+
+- [ ] 1. When was the first delivery made?
+
+### Ex. ___ **The Defendants' document 3.12 - Supply Agreement dated 3 May 2021**
+
+- [ ] 2. Is that your signature on page 4?
+
+## Exhibits shown
+
+- Supply Agreement dated 3 May 2021 | The Defendants' document | 3.12
+
+- Invoice No. 7 dated 1 June 2021 | The Company's document | 1.3
+"""
+
+
+class TestEfdPlan(Base):
+    face = EFD_FACE
+
+    def test_every_part_prints_with_no_refusal_and_no_raw_markup(self):
+        proc, result = self.fill(format_read())
+        self.assertEqual(proc.returncode, 0, result)
+        paras = paragraphs(parts_of(self.deliverable)["word/document.xml"])
+        texts = [text(p) for p in paras]
+        self.assertFalse([t for t in texts if "<" in t or "*" in t or t.startswith("-")], texts)
+        self.assertIn("Ex. ___ The Defendants' document 3.12 - Supply Agreement dated 3 May 2021", texts)
+        self.assertEqual([t for t in texts if "Goal:" in t],
+                         ["•[ ] Goal: The dates of each delivery", "•[ ] Goal: Board minutes approving the agreement"])
+        self.assertEqual(texts[-3:], ["Exhibits shown",
+                                      "•Supply Agreement dated 3 May 2021 | The Defendants' document | 3.12",
+                                      "•Invoice No. 7 dated 1 June 2021 | The Company's document | 1.3"])
+
+
 if __name__ == "__main__":
     unittest.main()

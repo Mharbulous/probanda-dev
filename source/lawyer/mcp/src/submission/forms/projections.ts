@@ -17,7 +17,7 @@ import { readFirmProfile } from "../../tools/practice/firm-profile.js";
 import { submissionDataQuery } from "../backend.js";
 import { CITATION_MISSING, lawStatementCitationLine, lawStatementMarkers, scrutinyFailedTag } from "./law-statement-line.js";
 import { statementBlock } from "./statement-lines.js";
-import { clauseMarkers, dedupeLineMarkers, gapMarker, printMarkerSets, unservedPetitumMarker, type ClauseRow } from "./markers.js";
+import { clauseMarkers, dedupeLineMarkers, gapMarker, MOCKUP_ONLY_TAG, printMarkerSets, unservedPetitumMarker, type ClauseRow } from "./markers.js";
 import { lawItem, recordCriterionGlyphs, recordGlyphs, recordJurisdictionLadder } from "./proposal-inventory.js";
 import { exhibitNumbersForFiling, fetchBestCopyId, fetchDocumentLabels, fetchFilingDocuments, fetchNotBestCopyMarkers } from "./exhibit-documents.js";
 import { EXHIBIT_TOKEN } from "./render-bcsc-affidavit.js";
@@ -628,8 +628,9 @@ function exhibitSubsection(ctx: RenderContext, state: ProjectionState, token: nu
   return source === null ? [heading, gap(ctx, state, "examinee short name not defined in terms_defined", at)] : [heading];
 }
 
-/** The title block, the examination's time and place, and the preparation checklist. An unwritten
- * time or place prints its fixed placeholder, which is no open item. */
+/** The title block between two rules the filed face drops, the examination's time and place, and the
+ * preparation checklist, each item its own paragraph as the Word copy needs. An unwritten time or
+ * place prints its fixed placeholder, which is no open item. */
 const examinationDetails: Projection = (ctx, _part, state) => {
   const witness = written(state, "witness");
   const of = witness === undefined ? [notWritten(ctx, "witness", state)] : withReview(ctx, "witness", witness.id, [`of ${checkedLine(ctx, state, "witness", witness.id, paragraphsOf(witness.text).join(" "))}`]);
@@ -640,16 +641,15 @@ const examinationDetails: Projection = (ctx, _part, state) => {
   const prep = written(state, "preparation");
   const items = prep === undefined ? [] : withReview(ctx, "preparation", prep.id, paragraphsOf(prep.text).map((p) => `- [ ] ${checkedLine(ctx, state, "preparation", prep.id, p)}`));
   return [
-    "<hr>**Examination for Discovery**",
+    `<hr> ${MOCKUP_ONLY_TAG}`,
+    "**Examination for Discovery**",
     ...of,
-    "<hr>",
+    `<hr> ${MOCKUP_ONLY_TAG}`,
     "",
     field("time", "Time", TIME_PLACEHOLDER),
     field("location", "Location", LOCATION_PLACEHOLDER),
     "",
-    "Preparation:",
-    `- [ ] ${PLEADINGS_ITEM}`,
-    ...items,
+    ...spaced(["Preparation:", `- [ ] ${PLEADINGS_ITEM}`, ...items]),
   ];
 };
 
@@ -662,7 +662,6 @@ const examinationPreliminaries: Projection = (ctx, _part, state) => {
   const lines = [
     "Ground rules:",
     ...rules.map((r) => `- ${r}`),
-    "",
     `- [ ] You are a party to this proceeding, ${registry || BLANK_UNDERLINE} Registry, Court File No. ${file_number || BLANK_UNDERLINE}?`,
   ];
   if (missing.length > 0) lines.push(gap(ctx, state, `proceeding ${missing.join(" and ")} not recorded`, { table: "proceedings", id: ctx.proceeding.id }));
@@ -676,7 +675,7 @@ const examinationPreliminaries: Projection = (ctx, _part, state) => {
     else if (party === undefined) lines.push(gap(ctx, state, `terms_defined line ${i + 1} names no party of this proceeding`, at));
     else lines.push(`- [ ] For convenience, I'd like to refer to ${party.name} as '${m[3]}'. Will you understand which ${m[4]} I am talking about when I say '${m[3]}'?`);
   });
-  return lines;
+  return spaced(lines);
 };
 
 /** The `topics` slot in text order: each `# heading` a part, its `goal:` lines a checklist, each
@@ -688,15 +687,12 @@ const examinationTopics: Projection = (ctx, _part, state) => {
   let lines: string[] = [];
   if (row === undefined) lines.push(notWritten(ctx, "topics", state));
   else {
-    let inGoals = false;
     for (const p of paragraphsOf(row.text)) {
       const goal = GOAL_LINE.exec(p);
-      if (goal !== null && !inGoals) lines.push("");
-      inGoals = goal !== null;
       const heading = TOPIC_HEADING.exec(p);
       const exhibit = EXHIBIT_ALONE.exec(p);
       if (goal !== null) {
-        lines.push(GOAL_KEYS.has(goal[1]) ? `- [ ] **Goal:** ${checkedLine(ctx, state, "topics", row.id, goal[2])}` : gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row.id }));
+        lines.push("", GOAL_KEYS.has(goal[1]) ? `- [ ] **Goal:** ${checkedLine(ctx, state, "topics", row.id, goal[2])}` : gap(ctx, state, `topics goal key "${goal[1]}" unknown`, { table: "filing_prose", id: row.id }));
       } else if (heading !== null) lines.push("", `## ${heading[1]}`);
       else if (exhibit !== null) lines.push("", ...exhibitSubsection(ctx, state, Number(exhibit[1])));
       else {
@@ -716,7 +712,7 @@ const examinationTopics: Projection = (ctx, _part, state) => {
 const exhibitsShown: Projection = (_ctx, _part, state) => {
   const shown = state.exhibits ?? [];
   if (shown.length === 0) return [];
-  return ["## Exhibits shown", "", "| Description | Source | Number |", "|---|---|---|", ...shown.map((e) => `| ${e.description} | ${e.source} | ${e.number} |`)];
+  return spaced(["## Exhibits shown", ...shown.map((e) => `- ${e.description} | ${e.source} | ${e.number}`)]);
 };
 
 /** Every projection this runtime prints. */
