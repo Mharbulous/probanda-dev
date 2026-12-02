@@ -15,7 +15,7 @@ Any §N not in this file: find it in SKILL.md, "Job and scrutiny operations".
 | §3l research question jobs | The practitioner approves an issue for a question with no job (`/legal-research`), or one outlined as a question about what the law is | Practitioner's request | The issue the session proposed in the form, quoting their question |
 | §3m research board premise job | The practitioner says yes to a premise or threshold question the research triage proposes | Practitioner's request | The title and intent the triage return gives, in the form |
 | §3n case brief job | The practitioner asks to have a case, or a board's relied-on cases, briefed | Practitioner's request | Fixed text and title prefix |
-| §3b stock jobs | `/prepare` offers them, or a letter, memo or Unstructured Writing is saved | Practitioner's pattern: the document type | Fixed text |
+| §3b stock jobs | `/prepare` offers them, or a letter, memo or free-form writing is saved | Practitioner's pattern: the document type | Fixed text |
 | §3b opposing-argument jobs | A document setting out an opposing party's arguments is named, or its review job reaches Step 4 | Practitioner's pattern: the document type | Fixed text and title prefix |
 | §3c counsel's review pair | The completion criteria above counsel's review hold | Practitioner's pattern: the completion criteria | Fixed text and title prefix |
 | §3d scrutiny review job | A scrutiny return is recorded `'failed'` | Practitioner's pattern: the scrutiny rule | Fixed text and title prefix |

@@ -1,4 +1,4 @@
-// Unstructured Writings (plan 2026-10-07, structured and unstructured Writings, steps 6 to 8): a
+// Free-form writings (plan 2026-10-07, structured and free-form writings, steps 6 to 8): a
 // venue's stock `unstructured` type, created for a document type with no type file of its own,
 // renders through the general renderer with the Q3 header naming its type and title, the caption,
 // no title heading, and the `form-source` projection, a gap until the saved form copy is linked. It
@@ -38,7 +38,7 @@ const docOf = (result) => result.documents.find((d) => d.document_type === "Gene
 const headerOf = (md) => md.slice("---\n".length, md.indexOf("\n---\n")).split("\n");
 const criterion = (g, id, name) => boardDataOf(g.dbPath, id, CLIENT, NOW).criteria.find((c) => c.id === name);
 
-/** The BCSC Unstructured Writing, created as the lookup's miss route creates it: the stock kind, the
+/** The BCSC free-form writing, created as the lookup's miss route creates it: the stock kind, the
  * phrase as given as its title. Proceeding 2 is in the BC Supreme Court. */
 async function unstructured(g) {
   await g.execute("UPDATE proceedings SET registry = 'Vancouver' WHERE id = 2;");
@@ -142,7 +142,7 @@ test("a linked form copy prints only its comment, and the filed face carries the
   const filed = render(g, id, "filed");
   const face = docOf(filed)?.markdown;
   assert.ok(face, JSON.stringify(filed));
-  assertFiledFaceClean(face, "the Unstructured Writing's filed face");
+  assertFiledFaceClean(face, "the free-form writing's filed face");
   assert.match(face, /IN THE SUPREME COURT OF BRITISH COLUMBIA/);
   assert.ok(face.includes("NOTICE OF DISCONTINUANCE\n\nThe plaintiff discontinues this action against the defendant.\n"), face);
   assert.match(face, /Counsel for the Plaintiff/);
@@ -297,11 +297,11 @@ test("a practitioner layout's create writes the form's source record, a learned 
   assert.ok(md.split("\n").includes(`NOTICE OF DISCONTINUANCE [unverified: ${REF}, transcribed from PDF p. 1]`), md);
 });
 
-// Step 8: the Sent write on an Unstructured Writing, then the conversion job written by the SQL
+// Step 8: the Sent write on a free-form writing, then the conversion job written by the SQL
 // /drafting-data's jobs-stock.md §3h gives, as an accepted offer writes it.
 const JOBS_STOCK = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "source", "skills", "drafting-data", "references", "jobs-stock.md");
 
-test("the Sent write records a written Unstructured Writing from a pasted copy, closes Deliver and offers no retirement at a venue; the accepted conversion job sits on its Work Board", async (t) => {
+test("the Sent write records a written free-form writing from a pasted copy, closes Deliver and offers no retirement at a venue; the accepted conversion job sits on its Work Board", async (t) => {
   const g = await generalWritingFixture(t);
   const id = await unstructured(g);
   await g.prose(id, "body", BODY);

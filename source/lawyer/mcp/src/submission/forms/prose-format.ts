@@ -1,4 +1,4 @@
-// The prose format check (plan 2026-10-07, structured and unstructured Writings, step 5). A general
+// The prose format check (plan 2026-10-07, structured and free-form writings, step 5). A general
 // Writing's filing_prose text holds only wording that will be printed, so each line of it is
 // scanned at render for what is not: a template placeholder in brackets, a bare TBD, a note to the
 // reader, an emoji the symbol table does not hold, and a blank underline. Each hit is flagged on the

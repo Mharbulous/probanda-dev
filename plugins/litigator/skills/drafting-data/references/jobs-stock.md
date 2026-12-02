@@ -1,7 +1,7 @@
 Read when: writing a fixed-text job: `/prepare` offers a Writing kind's stock jobs, a document setting out an opposing party's arguments is named or its review job reaches Step 4, or a letter, an `internal-memo` or an `unstructured` or `unstructured-<recipient>` Writing is saved (§3b), the pre-review passes leave nothing open (§3c), a scrutiny return is recorded `'failed'` (§3d), a pre-review pass leaves a finding undecided (§3g), the practitioner accepts `/draft`'s conversion offer on an `unstructured` or `unstructured-<recipient>` Writing (§3h), or the practitioner names a relayed `/legal-research` Step 5 offer to add (§3i), or chooses to research a new question as an additional issue (§3l), or `/legal-research`'s board mode writes blockers, a premise job, a rewording or a closing (§3m).
 Any §N not in this file: find it in SKILL.md, "Job and scrutiny operations".
 
-## 3b. Stock bundle jobs (`/prepare` outlining, and `/draft`'s letter, memo and Unstructured Writing save)
+## 3b. Stock bundle jobs (`/prepare` outlining, and `/draft`'s letter, memo and free-form writing save)
 
 Fixed-text jobs `/prepare` may offer per Writing kind (the 2026-09-21 design §6.5 and §6.6). The practitioner picks or declines each at the closing read-back, and the pick is the approval, as on the fast path. The text below is the whole record of each job's title, intent and steps: it lives here and nowhere else, and a session never rewords it. Each job is identified by its fixed title, exactly as §14's gate job is, so a title here is fixed once shipped.
 
@@ -123,7 +123,7 @@ Both take `guard: "title_and_step_any_status"` in place of `"none"`, so a docume
 - Step 1: `Draft the letter`
 - Scope: `('filing_prose', NULL)` and `('filing_recipients', NULL)`
 
-**`Deliver`.** Blocked by nothing at a letter's or a memo's own save; by the `Availability letter` job when saved under it; on an `unstructured` or `unstructured-<recipient>` Writing by `Draft the Writing`; and on a letter or memo saved before 2026-10-23 by `Draft the letter`. Its last step, `Record the letter as sent` (on a memo, `Record the memo as sent`; on an Unstructured Writing, `Record the Writing as sent`), is the Sent write, `drafting_data__record_sent` (`filing-checklists.md` §13 "Sent write"), which is lawyer-only and carries the pre-send hold (§14a). The Sent write itself closes `Deliver`: in its transaction both steps are stamped done and the job is completed, whichever session made the call, so a bare "record it as sent" leaves nothing queued. This is the one place a write other than the job's own session clears a `wip` lock (§9). A job session that already completed `Deliver`, and a shelved or superseded one, are tolerated: the Sent write leaves that job as it stands.
+**`Deliver`.** Blocked by nothing at a letter's or a memo's own save; by the `Availability letter` job when saved under it; on an `unstructured` or `unstructured-<recipient>` Writing by `Draft the Writing`; and on a letter or memo saved before 2026-10-23 by `Draft the letter`. Its last step, `Record the letter as sent` (on a memo, `Record the memo as sent`; on a free-form writing, `Record the Writing as sent`), is the Sent write, `drafting_data__record_sent` (`filing-checklists.md` §13 "Sent write"), which is lawyer-only and carries the pre-send hold (§14a). The Sent write itself closes `Deliver`: in its transaction both steps are stamped done and the job is completed, whichever session made the call, so a bare "record it as sent" leaves nothing queued. This is the one place a write other than the job's own session clears a `wip` lock (§9). A job session that already completed `Deliver`, and a shelved or superseded one, are tolerated: the Sent write leaves that job as it stands.
 
 - Intent: `Send this letter to its recipients and record it as sent.`
 - Step 1: `Send the letter to its recipients`
@@ -153,7 +153,7 @@ The memo's save follows the letter save idiom below with this text in place of t
 - Step 1: `Draft the Writing`
 - Scope: `('filing_prose', NULL)`, `('filing_recipients', NULL)`, `('filing_documents', NULL)` and `('documents', NULL)`, so the saved form copy's `documents` row and its link (filing-checklists.md §13, "Form copy") are in scope.
 
-**On an Unstructured Writing, `Deliver`** keeps the letter's title and scope, blocked by `Draft the Writing`, so the Sent write still closes it by its title and every exclusion keyed by title holds unchanged. Only the intent and step text differ, as on a memo, and they are as fixed as the letter's:
+**On a free-form writing, `Deliver`** keeps the letter's title and scope, blocked by `Draft the Writing`, so the Sent write still closes it by its title and every exclusion keyed by title holds unchanged. Only the intent and step text differ, as on a memo, and they are as fixed as the letter's:
 
 - Intent: `Send this Writing to its recipients and record it as sent.`
 - Step 1: `Send the Writing to its recipients`
@@ -167,7 +167,7 @@ An `unstructured-internal` or `efd-plan` Writing's save writes `Draft the Writin
 
 ### Letter save idiom
 
-The letter's `Deliver` job is written by one `drafting_data__create_job` call, `guard: "none"`, `kind = 'work'`, `billing_anchor` by §3's rule, and `filing_id` the letter's own id. The statements below are that call's contract. Its `title` and `intent` here are this section's fixed text. The example's ids are literals: proceeding `1`, the letter Writing `8`, an `Availability letter` job `19`, and the new job `20`, which in practice the tool returns. A new letter has nothing queued on it, so the job takes §3's starting priority, `0`. A memo's save runs the same statements with the memo's intents and step text (above) in place of the letter's, and an Unstructured Writing's `Deliver` with its own (above), never the letter's.
+The letter's `Deliver` job is written by one `drafting_data__create_job` call, `guard: "none"`, `kind = 'work'`, `billing_anchor` by §3's rule, and `filing_id` the letter's own id. The statements below are that call's contract. Its `title` and `intent` here are this section's fixed text. The example's ids are literals: proceeding `1`, the letter Writing `8`, an `Availability letter` job `19`, and the new job `20`, which in practice the tool returns. A new letter has nothing queued on it, so the job takes §3's starting priority, `0`. A memo's save runs the same statements with the memo's intents and step text (above) in place of the letter's, and a free-form writing's `Deliver` with its own (above), never the letter's.
 
 The plain save writes `Deliver` alone, blocked by nothing. Its first statement is call 1; by hand, run call 2 for its id, `20` here, then the rest as call 3:
 
@@ -377,7 +377,7 @@ INSERT INTO ticket_scope (ticket_id, entity, entity_id) VALUES (23, 'filing_pros
 
 ## 3h. The conversion job
 
-One fixed-text job, written when the practitioner accepts `/draft`'s conversion offer after the Sent write succeeds on an `unstructured` or `unstructured-<recipient>` Writing (`draft/references/unstructured.md` section 5). It turns that Writing into a general type file, so the next Writing of its type is a Structured Writing. It is unbilled firm infrastructure (`shared/live-issue-test.md` §1). The text below is the whole record of its title, intent and steps; it lives here and nowhere else, and a session never rewords it.
+One fixed-text job, written when the practitioner accepts `/draft`'s conversion offer after the Sent write succeeds on an `unstructured` or `unstructured-<recipient>` Writing (`draft/references/unstructured.md` section 5). It turns that Writing into a general type file, so the next Writing of its type is a structured writing. It is unbilled firm infrastructure (`shared/live-issue-test.md` §1). The text below is the whole record of its title, intent and steps; it lives here and nowhere else, and a session never rewords it.
 
 - Title: `Keep the layout of <filings.title> for next time`, the Writing's own title copied character for character. A reader matches the job by the prefix `Keep the layout of ` and the suffix ` for next time`, or, on a job written before 2026-10-22, by the old prefix `Make ` and suffix ` a Structured Writing`.
 - Intent: `Record this document's layout so the next <filings.title> is drafted from it. Unbilled: firm infrastructure.`

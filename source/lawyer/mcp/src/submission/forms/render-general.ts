@@ -170,7 +170,7 @@ const firmOpen = (s: CitedState): boolean => s.item?.status !== "confirmed" && s
 
 /** A venue's stock `unstructured` type file, or a `_NoVenue` recipient's `unstructured-<recipient>`
  * (plan 2026-10-07, "Stock types"). Its title names the
- * type, not the document, so an Unstructured Writing prints no title heading: the document's own
+ * type, not the document, so a free-form writing prints no title heading: the document's own
  * title, where it has one, is printed wording in its slots. */
 const STOCK_UNSTRUCTURED = /\/Documents\/unstructured(-[a-z-]+)?\.md$/;
 /** `_NoVenue`'s EFD plan: its title block is printed by its `examination-details` part, so it prints

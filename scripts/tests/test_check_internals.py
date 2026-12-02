@@ -109,7 +109,7 @@ class CheckInternalsTest(unittest.TestCase):
                 self.assertIn("source/lawyer/hooks/gate.py:5: hook message holds " + label, found[0])
 
     def test_a_seeded_term_in_a_page_template_is_flagged(self):
-        found = self.found(text="Open the Unstructured Writing by its filing id.")
+        found = self.found(text="Open the Unstructured document by its filing id.")
         self.assertEqual(sorted(f.split(" holds ")[1] for f in found),
                          ["filing id `filing id`", "stock type name `Unstructured`"])
         self.assertTrue(all("milestone.html:3: page text" in f for f in found), found)

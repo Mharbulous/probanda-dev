@@ -102,7 +102,7 @@ export function lawStatementCitationLine(row: LawStatementLine): string | null {
   return `> ${authorityCitation(row.authority_title, row)}${tags}`;
 }
 
-/** An authority's name as every rendered writing prints it (shared/authority-italics.md): a primary
+/** An authority's name as every Writing prints it (shared/authority-italics.md): a primary
  * authority's title in `*…*`, a secondary source's (kind 'doctrine') roman. The one place this is decided. */
 export function authorityName(title: string, kind: string | null): string {
   return kind === "doctrine" ? title : `*${title}*`;

@@ -1,6 +1,6 @@
 # Authority names in italics
 
-Read when: writing any text that names a legal authority. This covers rendered writings (factums, court forms, research memos, case briefs, letters drafted through /draft) and unrendered writings (emails, replies, notes and answers given in chat).
+Read when: writing any text that names a legal authority. This covers Writings (factums, court forms, research memos, case briefs, letters drafted through /draft) and text written outside one (emails, replies, notes and answers given in chat).
 
 Italicize the name of every primary authority: a case, statute, regulation or rule. Mark it `*Name*`, short forms included: "the *Act*", "the *Rules*", "the *Alpha* case".
 

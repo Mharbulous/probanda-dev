@@ -124,7 +124,7 @@ test("the mockup prints each part in order with its numbering, the To line, and 
   assert.ok(docOf(render(g, id), "General_writing").markdown.includes("________________________________\nPat Example\n"));
 });
 
-// Plan 2026-10-07 (structured and unstructured Writings), Q3: the header's fields in Brahm's order,
+// Plan 2026-10-07 (structured and free-form writings), Q3: the header's fields in Brahm's order,
 // "Document Type" the type file's title, "Document Name" the Writing's title, "Document Date" the
 // `date` slot's text or a blank underline, "Matter Description" from the caller's resolved client.
 const Q3_HEADER = [

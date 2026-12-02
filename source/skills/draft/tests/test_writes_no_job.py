@@ -13,8 +13,8 @@ def paragraph(text, opening):
 
 
 class WritesWithNoJobTest(unittest.TestCase):
-    """A session holding no job hands job-only work on a structured filing to /work (#1433), and drafts
-    a letter, email, memo or Unstructured Writing with no job."""
+    """A session holding no job hands job-only work on a Filing that is a structured writing and not a letter to /work (#1433), and drafts
+    a letter, email, memo or free-form writing with no job."""
 
     @classmethod
     def setUpClass(cls):
@@ -24,7 +24,7 @@ class WritesWithNoJobTest(unittest.TestCase):
     def test_publish_hand_off_is_job_only(self):
         self.assertIn(
             "Sections 4, 9, 10, 12, 13 and 8's `/publish` hand-off "
-            "run inside an assigned job's approved plan for a structured filing. "
+            "run inside an assigned job's approved plan for a Filing that is a structured writing and not a letter. "
             "For a Writing drafted under `references/letters.md` or `references/unstructured.md` they run with no job",
             self.procedure,
         )
@@ -32,7 +32,7 @@ class WritesWithNoJobTest(unittest.TestCase):
     def test_requested_job_only_work_is_outlined_with_no_job(self):
         scope = paragraph(self.text, "**Scope.**")
         self.assertIn(
-            "No job: job-only work on a structured filing invokes `/work` for that Writing.",
+            "No job: job-only work on a Filing that is a structured writing and not a letter invokes `/work` for that Writing.",
             scope,
         )
 

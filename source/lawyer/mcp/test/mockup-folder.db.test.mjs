@@ -36,7 +36,7 @@ function tree(dir) {
   return readdirSync(dir, { recursive: true }).map((p) => String(p));
 }
 
-/** A BC Supreme Court Unstructured Writing, created as the stock kind's miss route creates it. */
+/** A BC Supreme Court free-form writing, created as the stock kind's miss route creates it. */
 async function unstructured(g, title = HEARING) {
   await g.execute("UPDATE proceedings SET registry = 'Vancouver' WHERE id = 2;");
   const { filing_id } = await g.create({ proceeding_id: 2, tree: BCSC_TREE, kind: "unstructured", title });
@@ -47,7 +47,7 @@ async function unstructured(g, title = HEARING) {
 // Cites nothing: a Writing whose layout cites an item has live tags and never reads fresh.
 const UNCITED_LETTER = { ...LETTER_BLOCK, title: "Letter to opposing counsel", parts: LETTER_BLOCK.parts.map(({ rule_ref, ...rest }) => rest) };
 
-test("an Unstructured Writing renders into a folder named after the document, one file named after it, nothing internal in any path", async (t) => {
+test("a free-form writing renders into a folder named after the document, one file named after it, nothing internal in any path", async (t) => {
   const g = await generalWritingFixture(t);
   const id = await unstructured(g);
 
@@ -64,7 +64,7 @@ test("an Unstructured Writing renders into a folder named after the document, on
   assert.equal(renderState(g, id), "fresh");
 });
 
-test("two Unstructured Writings in one proceeding get the names of their own documents, a shared title disambiguated without an id", async (t) => {
+test("two free-form writings in one proceeding get the names of their own documents, a shared title disambiguated without an id", async (t) => {
   const g = await generalWritingFixture(t);
   const first = await unstructured(g);
   const second = await unstructured(g, "Notice of Withdrawal of Lawyer");
@@ -148,7 +148,7 @@ test("a matter with no 0. DRAFT folder lists its Writings as never rendered and 
 /** The stored layout an older build snapshotted, which still carried the type's folder code. */
 const olderSnapshot = (g, id) => g.execute(`UPDATE filings SET layout_snapshot = json_set(layout_snapshot, '$.layout.folder_code', 'UNS') WHERE id = ${id};`);
 
-/** Puts a rendered Writing back in the layout an older build left: its mockup in
+/** Puts a Writing back in the layout an older build left: its mockup in
  * `<case data>\mockups\Filing <id>\` under the stock type's name with the old manifest and archive,
  * a presentation copy in `0. DRAFT\UNS <title>\`, and no new manifest. */
 function asOlderBuild(g, id) {

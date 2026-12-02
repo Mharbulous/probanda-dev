@@ -1,4 +1,4 @@
-// A letter to the client is a structured Writing (ADR 0019): drafting_data__create_writing with
+// A letter to the client is a structured writing (ADR 0019): drafting_data__create_writing with
 // recipient `client` resolves /draft's shipped letter-to-client type, and its stored layout carries
 // the letterhead and the type's privilege marker, which publish-general passes to the renderer. A
 // matter with no drafting records yet gets them at session entry, so the first client letter on a new

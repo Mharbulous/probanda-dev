@@ -1,4 +1,4 @@
-"""Pins the case brief: a structured Writing of eight parts with one source for its shape, written
+"""Pins the case brief: a structured writing of eight parts with one source for its shape, written
 by research-agent, checked by brief-reviewer, never of the working matter's own litigation, requested
 only when the practitioner asks, and kept apart from research jobs and from the decision's own text.
 

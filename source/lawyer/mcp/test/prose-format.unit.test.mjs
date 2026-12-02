@@ -1,4 +1,4 @@
-// The prose format check (plan 2026-10-07, structured and unstructured Writings, step 5;
+// The prose format check (plan 2026-10-07, structured and free-form writings, step 5;
 // forms/prose-format.ts): each rule's hit, and a near-miss that must not fire.
 
 import assert from "node:assert/strict";
