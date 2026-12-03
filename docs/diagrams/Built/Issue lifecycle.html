@@ -71,7 +71,7 @@ pre.mermaid foreignObject div { max-width: none !important; white-space: nowrap 
 <pre class="mermaid">
 flowchart TD
     A1["The developer or a session opens an issue"]
-    A2["A scheduled test run fails<br/>data-mcp-tests: one issue per failing file<br/>skills-python-tests: one per failing folder<br/>already open: a comment instead"]
+    A2["A nightly test run on the PC fails<br/>data-mcp-tests: one issue per failing file<br/>skills-python-tests: one per failing folder<br/>already open: a comment instead"]
     A3["A suggestion is saved<br/>/intake-suggestions files it<br/>labels: suggestion, needs-triage, lane"]
     IN1(["from 5. needs-triage"])
     T0["Triage starts<br/>event: issue opened<br/>backstop: nightly sweep"]
@@ -288,7 +288,7 @@ flowchart TD
         <li>Locks: triage #61, intake #190. Claims: 5 hours per issue, 1 hour for <code>/hitl-triage</code>.</li>
         <li>Local work that writes under <code>.claude/</code> goes to <code>ready-for-human</code>, for an attended session.</li>
       </ul>
-      <p>Sources: <code>docs/agents/issue-tracker.md</code>, <code>.claude/commands/triage-issue.md</code>, <code>.claude/commands/implement-queue.md</code>, <code>.claude/commands/intake-suggestions.md</code>, <code>.claude/skills/hitl-triage/</code>, <code>scripts/choose_issue.py</code>, <code>.github/workflows/data-mcp-tests.yml</code>, <code>.github/workflows/skills-python-tests.yml</code>.</p>
+      <p>Sources: <code>docs/agents/issue-tracker.md</code>, <code>.claude/commands/triage-issue.md</code>, <code>.claude/commands/implement-queue.md</code>, <code>.claude/commands/intake-suggestions.md</code>, <code>.claude/skills/hitl-triage/</code>, <code>scripts/choose_issue.py</code>, <code>scripts/nightly-tests/run-nightly-tests.sh</code>.</p>
     </div>
   </figure>
 
