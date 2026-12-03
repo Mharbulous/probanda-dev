@@ -1,6 +1,6 @@
 # Tests
 
-The whole suite and each tier run nightly in the `data-mcp-tests` workflow, with `node scripts/test.mjs` after a build (`npm test` builds first), or one tier with `node scripts/test.mjs unit`. The runner prints the five slowest files on every run. A session never runs them: it runs only a test file changed in the last 24 hours, after a build, with `node --test <file>`.
+The whole suite and each tier run nightly on Brahm's PC (`scripts/nightly-tests/`; the `data-mcp-tests` workflow runs the same by hand), with `node scripts/test.mjs` after a build (`npm test` builds first), or one tier with `node scripts/test.mjs unit`. The runner prints the five slowest files on every run. A session never runs them: it runs only a test file changed in the last 24 hours, after a build, with `node --test <file>`.
 
 Three rules:
 

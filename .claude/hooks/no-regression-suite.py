@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Claude Code PreToolUse hook (matcher: Bash|PowerShell).
 
-Refuses any regression test run. Full suites run only in each repo's nightly CI workflow
-(in probanda-dev, data-mcp-tests and skills-python-tests; in probanda-web, nightly-tests),
+Refuses any regression test run. Full suites run only in each repo's nightly run
+(in probanda-dev, scripts/nightly-tests on Brahm's PC; in probanda-web, the nightly-tests workflow),
 because a local run blocks the session for hours. A test runner may run only test files named by path that are
 untracked, uncommitted or changed in a commit of the last 24 hours: the tests of recent
 work (TDD). Refused: a folder, a runner with no file, a test file unchanged for 24 hours, unittest, npm test,
