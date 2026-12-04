@@ -101,7 +101,19 @@ export async function imports_scan(args: Record<string, unknown>, env: NodeJS.Pr
     paths = args.paths as string[];
   } else {
     paths = existsSync(folder)
-      ? readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isFile() && !entry.name.startsWith(".") && !entry.name.startsWith("~$"))
+      ? readdirSync(folder, { withFileTypes: true })
+        .filter((entry) => !entry.name.startsWith(".") && !entry.name.startsWith("~$"))
+        // Follow a link (or, on Windows, a sync placeholder or other reparse point) to what it names:
+        // only a folder is left out. A link whose target is gone is listed, as no file at this path.
+        .filter((entry) => {
+          if (entry.isFile()) return true;
+          if (entry.isDirectory()) return false;
+          try {
+            return !statSync(join(folder, entry.name)).isDirectory();
+          } catch {
+            return true;
+          }
+        })
         .map((entry) => join(folder, entry.name))
       : [];
   }
