@@ -1,4 +1,4 @@
-// build-stamp: b32667305bac
+// build-stamp: 3ef35d26dbc4
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -11309,7 +11309,7 @@ async function incrementalUpdate({ originalData: e3, xrefInfo: t3, changes: r3, 
   for (const e4 of f3) w3 = writeString(e4, w3, y3);
   return y3;
 }
-var e, t, __webpack_exports__, r, a, n, i, s, o, c, l, h, u, d, f, g, p, m, b, y, w, x, S, k, C, v2, O, T, D, M, R, E, N, _, L, j, U, q, X, H, W2, z, $, G, V, K, J, Y, Z, Q, ee, te, re, ae, ne, ie, se, oe, ce, le, he, ue, de, fe, ge, pe, me, be, ye, we, xe, Se, Ae, ke, Ce, ve, Fe, Ie, Oe, Te, De, Me, Be, Re, Ee, Ne, Pe, _e, Le, je, Ue, qe, Xe, He, We, ze, $e, Ge, Ve, Ke, Je, Ye, Ze, Qe, et, tt, rt, nt, it, st, ot, ct, lt, ht, ut, dt, ft, gt, pt, mt, bt, yt, wt, xt, St, At, kt, Ct, vt, Ft, It, Ot, Tt, Dt, Mt, Bt, Rt, Et, Nt, Pt, _t, Lt, jt, Ut, qt, Xt, Ht, Wt, zt, $t, Gt, Vt, Kt, Jt, Yt, Zt, Qt, er, tr, rr, ar, nr, ir, sr, or, cr, lr, hr, ur, dr, fr, gr, pr, mr, br, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, yr, Util, wr, xr, Sr, Ar, kr, Cr, vr, Fr, Name, Cmd, Ir, Dict, Ref, RefSet, RefSetCache, BaseStream, Or, Tr, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, Dr, Mr, QCMS, Rr, Er, Nr, Pr, _r, Lr, ColorSpace, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, CalRGBCS, LabCS, IccColorSpace, CmykICCBasedCS, Stream, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, ImageResizer, jr, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Ur, qr, Xr, Hr, Wr, zr, $r, Gr, Vr, JpegImage, JpegStream, Kr, Jr, Yr, JpxError, JpxImage, Zr, BinaryCMapStream, BinaryCMapReader, Ascii85Stream, AsciiHexStream, Qr, ea, ta, ra, aa, na, ia, CCITTFaxDecoder, CCITTFaxStream, sa, oa, ca, la, ha, FlateStream, ua, ArithmeticDecoder, Jbig2Error, ContextCache, DecodingContext, da, fa, ga, pa, ma, ba, SimpleSegmentVisitor, HuffmanLine, HuffmanTreeNode, HuffmanTable, ya, Reader, Jbig2Image, Jbig2Stream, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser, wa, Lexer, Linearization, xa, Sa, CMap, IdentityCMap, CMapFactory, Aa, ka, Ca, va, Fa, Ia, Oa, Ta, Da, Ma, Ba, Ra, Ea, Na, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Pa, CFFTopDict, _a3, CFFPrivateDict, La, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, CFFCompiler, ja, Ua, qa, Xa, Ha, Wa, za, $a, Ga, Va, Ka, Ja, Ya, Za, Qa, en, tn, rn, an, nn, sn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, Commands, CompiledFont, TrueTypeCompiled, Type2Compiled, FontRendererFactory, on, cn, GlyfTable, Glyph, GlyphHeader, Contour, SimpleGlyph, CompositeGlyph, OpenTypeFileBuilder, ln, hn, un, dn, fn, gn, pn, mn, bn, yn, wn, Type1CharString, Type1Parser, Type1Font, xn, Sn, An, kn, fonts_Glyph, Font, ErrorFont, Cn, vn, Fn, In, On, Tn, Pattern, BaseShading, RadialAxialShading, MeshStreamReader, Dn, MeshShading, DummyShading, Mn, Bn, Rn, En, Nn, Pn, _n, Ln, jn, Un, qn, Xn, Hn, Wn, zn, $n, Gn, Vn, Kn, Jn, Yn, Zn, Qn, ei, ti, ri, ai, ni, ii, si, oi, ci, li, hi, ui, di, fi, gi, pi, mi, bi, PostScriptParser, yi, PostScriptToken, PostScriptLexer, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, GlobalImageCache, PDFFunctionFactory, PDFFunction, PostScriptStack, PostScriptEvaluator, AstNode, AstArgument, AstLiteral, AstBinaryOperation, AstMin, AstVariable, AstVariableDefinition, ExpressionBuilderVisitor, PostScriptCompiler, wi, xi, Si, Ai, ki, Ci, vi, Fi, Ii, Oi, Ti, Di, Mi, MurmurHash3_64, Bi, NullOptimizer, QueueOptimizer, OperatorList, PDFImage, Ri, Ei, Ni, Pi, TimeSlotManager, PartialEvaluator, TranslatedFont, StateManager, TextState, EvalState, EvaluatorPreprocessor, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, FakeUnicodeFont, NameOrNumberTree, NameTree, NumberTree, FileSpec, _i, ji, qi, Xi, Hi, Wi, zi, XMLParserBase, SimpleDOMNode, SimpleXMLParser, MetadataParser, $i, Gi, Vi, Ki, Ji, StructTreeRoot, StructElementNode, StructElement, StructTreePage, Yi, Catalog, ObjectLoader, Zi, Qi, es, ts, rs, as, ns, is, ss, os, cs, ls, hs, us, ds, fs, gs, ps, ms, bs, ys, ws, xs, Ss, As, ks, Cs, vs, Fs, Is, Os, Ts, Ds, Ms, Bs, Rs, Es, Ns, _s, Ls, js, Us, qs, Xs, Hs, Ws, zs, $s, Gs, Vs, Ks, Js, Ys, Zs, Qs, eo, to, ro, ao, no, io, so, oo, co, lo, ho, uo, fo, go, po, mo, bo, HTMLResult, FontFinder, FontInfo, FontSelector, TextMeasure, yo, wo, xo, So, Ao, ko, Co, vo, Fo, Io, Oo, Do, Mo, Bo, Ro, Eo, No, Po, _o, Lo, jo, Uo, qo, Xo, Ho, Wo, zo, $o, XFAObject, XFAObjectArray, XFAAttribute, XmlObject, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Go, Vo, Ko, Jo, Yo, Zo, AppearanceFilter, Arc, Area, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt, EncryptData, Encryption, EncryptionMethod, EncryptionMethods, Event2, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, template_Font, Format, Handler, Hyphenation, Image2, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, PageSet, Para, PasswordEdit, template_Pattern, Picture, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script, SetProperty, SignData, Signature, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate, Value, Variables, TemplateNamespace, Qo, Binder, DataHandler, ec, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, config_Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, config_Encrypt, config_Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, config_FontInfo, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale, LocaleSet, Log, MapElement, MediumInfo, config_Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, config_Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range2, Record, Relevant, Rename, RenderPolicy, RunScripts, config_Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, config_Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri, config_Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp, Xsl, Zpl, ConfigNamespace, tc, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, connection_set_Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, ConnectionSetNamespace, rc, datasets_Data, Datasets, DatasetsNamespace, ac, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, locale_set_Locale, locale_set_LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, LocaleSetNamespace, nc, signature_Signature, SignatureNamespace, ic, Stylesheet, StylesheetNamespace, sc, xdp_Xdp, XdpNamespace, oc, cc, lc, hc, uc, dc, fc, gc, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, XhtmlNamespace, pc, UnknownNamespace, Root, Empty, Builder, XFAParser, XFAFactory, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, WidgetAnnotation, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, mc, DatasetXMLParser, DatasetReader, Word64, bc, yc, DecryptStream, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, CipherTransformFactory, XRef, wc, Page, xc, Sc, Ac, PDFDocument, BasePdfManager, LocalPdfManager, NetworkPdfManager, kc, Cc, vc, Fc, Ic, Oc, Tc, Dc, Mc, Bc, MessageHandler, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, Rc;
+var e, t, __webpack_exports__, r, a, n, i, s, o, c, l, h, u, d, f, g, p, m, b, y, w, x, S, k, C, v2, O, T, D, M, R, E, N, _, L, j, U, q, X, H, W2, z, $, G, V, K, J, Y, Z, Q, ee, te, re, ae, ne, ie, se, oe, ce, le, he, ue, de, fe, ge, pe, me, be, ye, we, xe, Se, Ae, ke, Ce, ve, Fe, Ie, Oe, Te, De, Me, Be, Re, Ee, Ne, Pe, _e, Le, je, Ue, qe, Xe, He, We, ze, $e, Ge, Ve, Ke, Je, Ye, Ze, Qe, et, tt, rt, nt, it, st, ot, ct, lt, ht, ut, dt, ft, gt, pt, mt, bt, yt, wt, xt, St, At, kt, Ct, vt, Ft, It, Ot, Tt, Dt, Mt, Bt, Rt, Et, Nt, Pt, _t, Lt, jt, Ut, qt, Xt, Ht, Wt, zt, $t, Gt, Vt, Kt, Jt, Yt, Zt, Qt, er, tr, rr, ar, nr, ir, sr, or, cr, lr, hr, ur, dr, fr, gr, pr, mr, br, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, yr, Util, wr, xr, Sr, Ar, kr, Cr, vr, Fr, Name, Cmd, Ir, Dict, Ref, RefSet, RefSetCache, BaseStream, Or, Tr, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, Dr, Mr, QCMS, Rr, Er, Nr, Pr, _r, Lr, ColorSpace, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, CalRGBCS, LabCS, IccColorSpace, CmykICCBasedCS, Stream, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, ImageResizer, jr, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Ur, qr, Xr, Hr, Wr, zr, $r, Gr, Vr, JpegImage, JpegStream, Kr, Jr, Yr, JpxError, JpxImage, Zr, BinaryCMapStream, BinaryCMapReader, Ascii85Stream, AsciiHexStream, Qr, ea, ta, ra, aa, na, ia, CCITTFaxDecoder, CCITTFaxStream, sa, oa, ca, la, ha, FlateStream, ua, ArithmeticDecoder, Jbig2Error, ContextCache, DecodingContext, da, fa, ga, pa, ma, ba, SimpleSegmentVisitor, HuffmanLine, HuffmanTreeNode, HuffmanTable, ya, Reader, Jbig2Image, Jbig2Stream, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser, wa, Lexer, Linearization, xa, Sa, CMap, IdentityCMap, CMapFactory, Aa, ka, Ca, va, Fa, Ia, Oa, Ta, Da, Ma, Ba, Ra, Ea, Na, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Pa, CFFTopDict, _a3, CFFPrivateDict, La, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, CFFCompiler, ja, Ua, qa, Xa, Ha, Wa, za, $a, Ga, Va, Ka, Ja, Ya, Za, Qa, en, tn, rn, an, nn, sn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, Commands, CompiledFont, TrueTypeCompiled, Type2Compiled, FontRendererFactory, on, cn, GlyfTable, Glyph, GlyphHeader, Contour, SimpleGlyph, CompositeGlyph, OpenTypeFileBuilder, ln, hn, un, dn, fn, gn, pn, mn, bn, yn, wn, Type1CharString, Type1Parser, Type1Font, xn, Sn, An, kn, fonts_Glyph, Font, ErrorFont, Cn, vn, Fn, In, On, Tn, Pattern, BaseShading, RadialAxialShading, MeshStreamReader, Dn, MeshShading, DummyShading, Mn, Bn, Rn, En, Nn, Pn, _n, Ln, jn, Un, qn, Xn, Hn, Wn, zn, $n, Gn, Vn, Kn, Jn, Yn, Zn, Qn, ei, ti, ri, ai, ni, ii, si, oi, ci, li, hi, ui, di, fi, gi, pi, mi, bi, PostScriptParser, yi, PostScriptToken, PostScriptLexer, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, GlobalImageCache, PDFFunctionFactory, PDFFunction, PostScriptStack, PostScriptEvaluator, AstNode, AstArgument, AstLiteral, AstBinaryOperation, AstMin, AstVariable, AstVariableDefinition, ExpressionBuilderVisitor, PostScriptCompiler, wi, xi, Si, Ai, ki, Ci, vi, Fi, Ii, Oi, Ti, Di, Mi, MurmurHash3_64, Bi, NullOptimizer, QueueOptimizer, OperatorList, PDFImage, Ri, Ei, Ni, Pi, TimeSlotManager, PartialEvaluator, TranslatedFont, StateManager, TextState, EvalState, EvaluatorPreprocessor, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, FakeUnicodeFont, NameOrNumberTree, NameTree, NumberTree, FileSpec, _i, ji, qi, Xi, Hi, Wi, zi, XMLParserBase, SimpleDOMNode, SimpleXMLParser, MetadataParser, $i, Gi, Vi, Ki, Ji, StructTreeRoot, StructElementNode, StructElement, StructTreePage, Yi, Catalog, ObjectLoader, Zi, Qi, es, ts, rs, as, ns, is, ss, os, cs, ls, hs, us, ds, fs, gs, ps, ms, bs, ys, ws, xs, Ss, As, ks, Cs, vs, Fs, Is, Os, Ts, Ds, Ms, Bs, Rs, Es, Ns, _s, Ls, js, Us, qs, Xs, Hs, Ws, zs, $s, Gs, Vs, Ks, Js, Ys, Zs, Qs, eo, to, ro, ao, no, io, so, oo, co, lo, ho, uo, fo, go, po, mo, bo, HTMLResult, FontFinder, FontInfo, FontSelector, TextMeasure, yo, wo, xo, So, Ao, ko, Co, vo, Fo, Io, Oo, Do, Mo, Bo, Ro, Eo, No, Po, _o, Lo, jo, Uo, qo, Xo, Ho, Wo, zo, $o, XFAObject, XFAObjectArray, XFAAttribute, XmlObject, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Go, Vo, Ko, Jo, Yo, Zo, AppearanceFilter, Arc, Area, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt, EncryptData, Encryption, EncryptionMethod, EncryptionMethods, Event2, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, template_Font, Format, Handler, Hyphenation, Image2, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, PageSet, Para, PasswordEdit, template_Pattern, Picture, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script, SetProperty, SignData, Signature, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate, Value, Variables, TemplateNamespace, Qo, Binder, DataHandler, ec, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, config_Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, config_Encrypt, config_Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, config_FontInfo, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale, LocaleSet, Log, MapElement, MediumInfo, config_Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, config_Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range2, Record, Relevant, Rename, RenderPolicy, RunScripts, config_Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, config_Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri, config_Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp, Xsl, Zpl, ConfigNamespace, tc, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, connection_set_Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, ConnectionSetNamespace, rc, datasets_Data, Datasets, DatasetsNamespace, ac, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, locale_set_Locale, locale_set_LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, LocaleSetNamespace, nc, signature_Signature, SignatureNamespace, ic, Stylesheet, StylesheetNamespace, sc, xdp_Xdp, XdpNamespace, oc, cc, lc, hc, uc, dc, fc, gc, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P2, Span, Sub, Sup, Ul, XhtmlNamespace, pc, UnknownNamespace, Root, Empty, Builder, XFAParser, XFAFactory, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, WidgetAnnotation, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, mc, DatasetXMLParser, DatasetReader, Word64, bc, yc, DecryptStream, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, CipherTransformFactory, XRef, wc, Page, xc, Sc, Ac, PDFDocument, BasePdfManager, LocalPdfManager, NetworkPdfManager, kc, Cc, vc, Fc, Ic, Oc, Tc, Dc, Mc, Bc, MessageHandler, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, Rc;
 var init_pdf_worker_min = __esm({
   "node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"() {
     "use strict";
@@ -44650,7 +44650,7 @@ var init_pdf_worker_min = __esm({
         super(e3, "ol");
       }
     };
-    P = class extends XhtmlObject {
+    P2 = class extends XhtmlObject {
       constructor(e3) {
         super(e3, "p");
       }
@@ -44713,7 +44713,7 @@ var init_pdf_worker_min = __esm({
         return new Ol(e3);
       }
       static p(e3) {
-        return new P(e3);
+        return new P2(e3);
       }
       static span(e3) {
         return new Span(e3);
@@ -50080,18 +50080,18 @@ function drawTriangle(t3, e3, i3, s3, n3, r3, a3, o3) {
   const p3 = (l3[i3] + e3.offsetX) * e3.scaleX, g3 = (l3[i3 + 1] + e3.offsetY) * e3.scaleY, f3 = (l3[s3] + e3.offsetX) * e3.scaleX, m3 = (l3[s3 + 1] + e3.offsetY) * e3.scaleY, b3 = (l3[n3] + e3.offsetX) * e3.scaleX, v4 = (l3[n3 + 1] + e3.offsetY) * e3.scaleY;
   if (g3 >= v4) return;
   const w3 = h3[r3], y3 = h3[r3 + 1], A3 = h3[r3 + 2], _3 = h3[a3], x3 = h3[a3 + 1], E3 = h3[a3 + 2], S4 = h3[o3], C3 = h3[o3 + 1], T3 = h3[o3 + 2], M3 = Math.round(g3), D3 = Math.round(v4);
-  let P4, k3, I3, R3, L3, O3, N3, B3;
+  let P5, k3, I3, R3, L3, O3, N3, B3;
   for (let t4 = M3; t4 <= D3; t4++) {
     if (t4 < m3) {
       const e5 = t4 < g3 ? 0 : (g3 - t4) / (g3 - m3);
-      P4 = p3 - (p3 - f3) * e5;
+      P5 = p3 - (p3 - f3) * e5;
       k3 = w3 - (w3 - _3) * e5;
       I3 = y3 - (y3 - x3) * e5;
       R3 = A3 - (A3 - E3) * e5;
     } else {
       let e5;
       e5 = t4 > v4 ? 1 : m3 === v4 ? 0 : (m3 - t4) / (m3 - v4);
-      P4 = f3 - (f3 - b3) * e5;
+      P5 = f3 - (f3 - b3) * e5;
       k3 = _3 - (_3 - S4) * e5;
       I3 = x3 - (x3 - C3) * e5;
       R3 = E3 - (E3 - T3) * e5;
@@ -50102,10 +50102,10 @@ function drawTriangle(t3, e3, i3, s3, n3, r3, a3, o3) {
     O3 = w3 - (w3 - S4) * e4;
     N3 = y3 - (y3 - C3) * e4;
     B3 = A3 - (A3 - T3) * e4;
-    const i4 = Math.round(Math.min(P4, L3)), s4 = Math.round(Math.max(P4, L3));
+    const i4 = Math.round(Math.min(P5, L3)), s4 = Math.round(Math.max(P5, L3));
     let n4 = d3 * t4 + 4 * i4;
     for (let t5 = i4; t5 <= s4; t5++) {
-      e4 = (P4 - t5) / (P4 - L3);
+      e4 = (P5 - t5) / (P5 - L3);
       e4 < 0 ? e4 = 0 : e4 > 1 && (e4 = 1);
       c3[n4++] = k3 - (k3 - O3) * e4 | 0;
       c3[n4++] = I3 - (I3 - N3) * e4 | 0;
@@ -50464,7 +50464,7 @@ function getDocument(t3 = {}) {
     throw new Error("Invalid PDF binary data: either TypedArray, string, or array-like object is expected in the data property.");
   })(t3.data) : null, a3 = t3.httpHeaders || null, o3 = true === t3.withCredentials, l3 = t3.password ?? null, h3 = t3.range instanceof PDFDataRangeTransport ? t3.range : null, c3 = Number.isInteger(t3.rangeChunkSize) && t3.rangeChunkSize > 0 ? t3.rangeChunkSize : At2;
   let d3 = t3.worker instanceof PDFWorker ? t3.worker : null;
-  const u3 = t3.verbosity, p3 = "string" != typeof t3.docBaseUrl || isDataScheme(t3.docBaseUrl) ? null : t3.docBaseUrl, g3 = getFactoryUrlProp(t3.cMapUrl), f3 = false !== t3.cMapPacked, m3 = t3.CMapReaderFactory || (i2 ? NodeCMapReaderFactory : DOMCMapReaderFactory), b3 = getFactoryUrlProp(t3.iccUrl), v4 = getFactoryUrlProp(t3.standardFontDataUrl), w3 = t3.StandardFontDataFactory || (i2 ? NodeStandardFontDataFactory : DOMStandardFontDataFactory), y3 = getFactoryUrlProp(t3.wasmUrl), A3 = t3.WasmFactory || (i2 ? NodeWasmFactory : DOMWasmFactory), _3 = true !== t3.stopAtErrors, x3 = Number.isInteger(t3.maxImageSize) && t3.maxImageSize > -1 ? t3.maxImageSize : -1, E3 = false !== t3.isEvalSupported, S4 = "boolean" == typeof t3.isOffscreenCanvasSupported ? t3.isOffscreenCanvasSupported : !i2, C3 = "boolean" == typeof t3.isImageDecoderSupported ? t3.isImageDecoderSupported : !i2 && (util_FeatureTest.platform.isFirefox || !globalThis.chrome), T3 = Number.isInteger(t3.canvasMaxAreaInBytes) ? t3.canvasMaxAreaInBytes : -1, M3 = "boolean" == typeof t3.disableFontFace ? t3.disableFontFace : i2, D3 = true === t3.fontExtraProperties, P4 = true === t3.enableXfa, k3 = t3.ownerDocument || globalThis.document, I3 = true === t3.disableRange, R3 = true === t3.disableStream, L3 = true === t3.disableAutoFetch, O3 = true === t3.pdfBug, N3 = t3.CanvasFactory || (i2 ? NodeCanvasFactory : DOMCanvasFactory), B3 = t3.FilterFactory || (i2 ? NodeFilterFactory : DOMFilterFactory), U3 = true === t3.enableHWA, H3 = false !== t3.useWasm, z3 = h3 ? h3.length : t3.length ?? NaN, j3 = "boolean" == typeof t3.useSystemFonts ? t3.useSystemFonts : !i2 && !M3, G3 = "boolean" == typeof t3.useWorkerFetch ? t3.useWorkerFetch : !!(m3 === DOMCMapReaderFactory && w3 === DOMStandardFontDataFactory && A3 === DOMWasmFactory && g3 && v4 && y3 && isValidFetchUrl(g3, document.baseURI) && isValidFetchUrl(v4, document.baseURI) && isValidFetchUrl(y3, document.baseURI));
+  const u3 = t3.verbosity, p3 = "string" != typeof t3.docBaseUrl || isDataScheme(t3.docBaseUrl) ? null : t3.docBaseUrl, g3 = getFactoryUrlProp(t3.cMapUrl), f3 = false !== t3.cMapPacked, m3 = t3.CMapReaderFactory || (i2 ? NodeCMapReaderFactory : DOMCMapReaderFactory), b3 = getFactoryUrlProp(t3.iccUrl), v4 = getFactoryUrlProp(t3.standardFontDataUrl), w3 = t3.StandardFontDataFactory || (i2 ? NodeStandardFontDataFactory : DOMStandardFontDataFactory), y3 = getFactoryUrlProp(t3.wasmUrl), A3 = t3.WasmFactory || (i2 ? NodeWasmFactory : DOMWasmFactory), _3 = true !== t3.stopAtErrors, x3 = Number.isInteger(t3.maxImageSize) && t3.maxImageSize > -1 ? t3.maxImageSize : -1, E3 = false !== t3.isEvalSupported, S4 = "boolean" == typeof t3.isOffscreenCanvasSupported ? t3.isOffscreenCanvasSupported : !i2, C3 = "boolean" == typeof t3.isImageDecoderSupported ? t3.isImageDecoderSupported : !i2 && (util_FeatureTest.platform.isFirefox || !globalThis.chrome), T3 = Number.isInteger(t3.canvasMaxAreaInBytes) ? t3.canvasMaxAreaInBytes : -1, M3 = "boolean" == typeof t3.disableFontFace ? t3.disableFontFace : i2, D3 = true === t3.fontExtraProperties, P5 = true === t3.enableXfa, k3 = t3.ownerDocument || globalThis.document, I3 = true === t3.disableRange, R3 = true === t3.disableStream, L3 = true === t3.disableAutoFetch, O3 = true === t3.pdfBug, N3 = t3.CanvasFactory || (i2 ? NodeCanvasFactory : DOMCanvasFactory), B3 = t3.FilterFactory || (i2 ? NodeFilterFactory : DOMFilterFactory), U3 = true === t3.enableHWA, H3 = false !== t3.useWasm, z3 = h3 ? h3.length : t3.length ?? NaN, j3 = "boolean" == typeof t3.useSystemFonts ? t3.useSystemFonts : !i2 && !M3, G3 = "boolean" == typeof t3.useWorkerFetch ? t3.useWorkerFetch : !!(m3 === DOMCMapReaderFactory && w3 === DOMStandardFontDataFactory && A3 === DOMWasmFactory && g3 && v4 && y3 && isValidFetchUrl(g3, document.baseURI) && isValidFetchUrl(v4, document.baseURI) && isValidFetchUrl(y3, document.baseURI));
   setVerbosityLevel(u3);
   const V3 = { canvasFactory: new N3({ ownerDocument: k3, enableHWA: U3 }), filterFactory: new B3({ docId: s3, ownerDocument: k3 }), cMapReaderFactory: G3 ? null : new m3({ baseUrl: g3, isCompressed: f3 }), standardFontDataFactory: G3 ? null : new w3({ baseUrl: v4 }), wasmFactory: G3 ? null : new A3({ baseUrl: y3 }) };
   if (!d3) {
@@ -50472,7 +50472,7 @@ function getDocument(t3 = {}) {
     d3 = t4.port ? PDFWorker.fromPort(t4) : new PDFWorker(t4);
     e3._worker = d3;
   }
-  const W4 = { docId: s3, apiVersion: "5.1.91", data: r3, password: l3, disableAutoFetch: L3, rangeChunkSize: c3, length: z3, docBaseUrl: p3, enableXfa: P4, evaluatorOptions: { maxImageSize: x3, disableFontFace: M3, ignoreErrors: _3, isEvalSupported: E3, isOffscreenCanvasSupported: S4, isImageDecoderSupported: C3, canvasMaxAreaInBytes: T3, fontExtraProperties: D3, useSystemFonts: j3, useWasm: H3, useWorkerFetch: G3, cMapUrl: g3, iccUrl: b3, standardFontDataUrl: v4, wasmUrl: y3 } }, $3 = { ownerDocument: k3, pdfBug: O3, styleElement: null, loadingParams: { disableAutoFetch: L3, enableXfa: P4 } };
+  const W4 = { docId: s3, apiVersion: "5.1.91", data: r3, password: l3, disableAutoFetch: L3, rangeChunkSize: c3, length: z3, docBaseUrl: p3, enableXfa: P5, evaluatorOptions: { maxImageSize: x3, disableFontFace: M3, ignoreErrors: _3, isEvalSupported: E3, isOffscreenCanvasSupported: S4, isImageDecoderSupported: C3, canvasMaxAreaInBytes: T3, fontExtraProperties: D3, useSystemFonts: j3, useWasm: H3, useWorkerFetch: G3, cMapUrl: g3, iccUrl: b3, standardFontDataUrl: v4, wasmUrl: y3 } }, $3 = { ownerDocument: k3, pdfBug: O3, styleElement: null, loadingParams: { disableAutoFetch: L3, enableXfa: P5 } };
   d3.promise.then((function() {
     if (e3.destroyed) throw new Error("Loading aborted");
     if (d3.destroyed) throw new Error("Worker was destroyed");
@@ -50510,7 +50510,7 @@ function makeColorComp(t3) {
 function scaleAndClamp(t3) {
   return Math.max(0, Math.min(255, 255 * t3));
 }
-var t2, e2, __webpack_exports__2, i2, s2, n2, r2, a2, o2, l2, h2, c2, d2, u2, p2, g2, f2, m2, b2, v3, w2, y2, A2, _2, x2, E2, S2, C2, T2, M2, D2, P2, k2, I2, R2, L2, O2, N2, B2, U2, H2, PasswordException2, UnknownErrorException2, InvalidPDFException2, ResponseException2, FormatError2, AbortException2, util_FeatureTest, z2, Util2, j2, G2, V2, W3, PixelsPerInch, PageViewport, RenderingCancelledException, StatTimer, PDFDateString, OutputScale, $2, EditorToolbar, HighlightToolbar, IdManager, ImageManager, CommandManager, KeyboardManager, ColorManager, AnnotationEditorUIManager, AltText, TouchManager, AnnotationEditor, FakeEditor, q2, X2, K2, MurmurHash3_642, Y2, AnnotationStorage, PrintAnnotationStorage, FontLoader, FontFaceObject, Q2, J2, Z2, tt2, et2, it2, st2, nt2, rt2, ot2, MessageHandler2, BaseCanvasFactory, DOMCanvasFactory, BaseCMapReaderFactory, DOMCMapReaderFactory, BaseFilterFactory, DOMFilterFactory, BaseStandardFontDataFactory, DOMStandardFontDataFactory, BaseWasmFactory, DOMWasmFactory, NodeFilterFactory, NodeCanvasFactory, NodeCMapReaderFactory, NodeStandardFontDataFactory, NodeWasmFactory, lt2, ht2, ct2, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, dt2, ut2, TilingPattern, pt2, gt2, CachedCanvases, CanvasExtraState, ft2, mt2, bt2, vt2, CanvasGraphics, GlobalWorkerOptions, Metadata, wt2, OptionalContentGroup, OptionalContentConfig, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, NetworkManager, PDFNetworkStream, PDFNetworkStreamFullRequestReader, PDFNetworkStreamRangeRequestReader, yt2, PDFNodeStream, PDFNodeStreamFsFullReader, PDFNodeStreamFsRangeReader, TextLayer, XfaText, At2, isRefProxy, _t2, PDFDocumentLoadingTask, PDFDataRangeTransport, PDFDocumentProxy, PDFPageProxy, LoopbackPort, PDFWorker, WorkerTransport, xt2, PDFObjects, RenderTask, InternalRenderTask, Et2, St2, ColorConverters, BaseSVGFactory, DOMSVGFactory, XfaLayer, Ct2, Tt2, AnnotationElementFactory, AnnotationElement, LinkAnnotationElement, TextAnnotationElement, WidgetAnnotationElement, TextWidgetAnnotationElement, SignatureWidgetAnnotationElement, CheckboxWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, PushButtonWidgetAnnotationElement, ChoiceWidgetAnnotationElement, PopupAnnotationElement, PopupElement, FreeTextAnnotationElement, LineAnnotationElement, SquareAnnotationElement, CircleAnnotationElement, PolylineAnnotationElement, PolygonAnnotationElement, CaretAnnotationElement, InkAnnotationElement, HighlightAnnotationElement, UnderlineAnnotationElement, SquigglyAnnotationElement, StrikeOutAnnotationElement, StampAnnotationElement, FileAttachmentAnnotationElement, AnnotationLayer, Mt2, FreeTextEditor, Outline, FreeDrawOutliner, FreeDrawOutline, HighlightOutliner, HighlightOutline, FreeHighlightOutliner, FreeHighlightOutline, ColorPicker, HighlightEditor, DrawingOptions, DrawingEditor, InkDrawOutliner, InkDrawOutline, InkDrawingOptions, InkEditor, ContourDrawOutline, SignatureExtractor, SignatureOptions, DrawnSignatureOptions, SignatureEditor, StampEditor, AnnotationEditorLayer, DrawLayer, Dt2, Pt2, kt2, It2, Rt2, Ft2, Lt2, Ot2, Nt2, Bt2, Ut2, Ht2, zt2, jt2, Gt2, Vt2, Wt2, $t2, qt2, Xt2, Kt2, Yt2, Qt2, Jt2, Zt2, te2, ee2, ie2, se2, ne2, re2, ae2, oe2, le2, he2, ce2, de2, ue2, pe2, ge2, fe2, me2, be2, ve2, we2, ye2, Ae2, _e2, xe2, Ee2;
+var t2, e2, __webpack_exports__2, i2, s2, n2, r2, a2, o2, l2, h2, c2, d2, u2, p2, g2, f2, m2, b2, v3, w2, y2, A2, _2, x2, E2, S2, C2, T2, M2, D2, P3, k2, I2, R2, L2, O2, N2, B2, U2, H2, PasswordException2, UnknownErrorException2, InvalidPDFException2, ResponseException2, FormatError2, AbortException2, util_FeatureTest, z2, Util2, j2, G2, V2, W3, PixelsPerInch, PageViewport, RenderingCancelledException, StatTimer, PDFDateString, OutputScale, $2, EditorToolbar, HighlightToolbar, IdManager, ImageManager, CommandManager, KeyboardManager, ColorManager, AnnotationEditorUIManager, AltText, TouchManager, AnnotationEditor, FakeEditor, q2, X2, K2, MurmurHash3_642, Y2, AnnotationStorage, PrintAnnotationStorage, FontLoader, FontFaceObject, Q2, J2, Z2, tt2, et2, it2, st2, nt2, rt2, ot2, MessageHandler2, BaseCanvasFactory, DOMCanvasFactory, BaseCMapReaderFactory, DOMCMapReaderFactory, BaseFilterFactory, DOMFilterFactory, BaseStandardFontDataFactory, DOMStandardFontDataFactory, BaseWasmFactory, DOMWasmFactory, NodeFilterFactory, NodeCanvasFactory, NodeCMapReaderFactory, NodeStandardFontDataFactory, NodeWasmFactory, lt2, ht2, ct2, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, dt2, ut2, TilingPattern, pt2, gt2, CachedCanvases, CanvasExtraState, ft2, mt2, bt2, vt2, CanvasGraphics, GlobalWorkerOptions, Metadata, wt2, OptionalContentGroup, OptionalContentConfig, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, NetworkManager, PDFNetworkStream, PDFNetworkStreamFullRequestReader, PDFNetworkStreamRangeRequestReader, yt2, PDFNodeStream, PDFNodeStreamFsFullReader, PDFNodeStreamFsRangeReader, TextLayer, XfaText, At2, isRefProxy, _t2, PDFDocumentLoadingTask, PDFDataRangeTransport, PDFDocumentProxy, PDFPageProxy, LoopbackPort, PDFWorker, WorkerTransport, xt2, PDFObjects, RenderTask, InternalRenderTask, Et2, St2, ColorConverters, BaseSVGFactory, DOMSVGFactory, XfaLayer, Ct2, Tt2, AnnotationElementFactory, AnnotationElement, LinkAnnotationElement, TextAnnotationElement, WidgetAnnotationElement, TextWidgetAnnotationElement, SignatureWidgetAnnotationElement, CheckboxWidgetAnnotationElement, RadioButtonWidgetAnnotationElement, PushButtonWidgetAnnotationElement, ChoiceWidgetAnnotationElement, PopupAnnotationElement, PopupElement, FreeTextAnnotationElement, LineAnnotationElement, SquareAnnotationElement, CircleAnnotationElement, PolylineAnnotationElement, PolygonAnnotationElement, CaretAnnotationElement, InkAnnotationElement, HighlightAnnotationElement, UnderlineAnnotationElement, SquigglyAnnotationElement, StrikeOutAnnotationElement, StampAnnotationElement, FileAttachmentAnnotationElement, AnnotationLayer, Mt2, FreeTextEditor, Outline, FreeDrawOutliner, FreeDrawOutline, HighlightOutliner, HighlightOutline, FreeHighlightOutliner, FreeHighlightOutline, ColorPicker, HighlightEditor, DrawingOptions, DrawingEditor, InkDrawOutliner, InkDrawOutline, InkDrawingOptions, InkEditor, ContourDrawOutline, SignatureExtractor, SignatureOptions, DrawnSignatureOptions, SignatureEditor, StampEditor, AnnotationEditorLayer, DrawLayer, Dt2, Pt2, kt2, It2, Rt2, Ft2, Lt2, Ot2, Nt2, Bt2, Ut2, Ht2, zt2, jt2, Gt2, Vt2, Wt2, $t2, qt2, Xt2, Kt2, Yt2, Qt2, Jt2, Zt2, te2, ee2, ie2, se2, ne2, re2, ae2, oe2, le2, he2, ce2, de2, ue2, pe2, ge2, fe2, me2, be2, ve2, we2, ye2, Ae2, _e2, xe2, Ee2;
 var init_pdf_min = __esm({
   "node_modules/pdfjs-dist/legacy/build/pdf.min.mjs"() {
     "use strict";
@@ -51258,7 +51258,7 @@ var init_pdf_min = __esm({
         return { promise: t4.promise, resolve: t4.resolve, reject: t4.reject };
       } });
     }, 4644: (t3, e3, i3) => {
-      var s3, n3, r3, a3 = i3(7811), o3 = i3(3724), l3 = i3(4576), h3 = i3(4901), c3 = i3(34), d3 = i3(9297), u3 = i3(6955), p3 = i3(6823), g3 = i3(6699), f3 = i3(6840), m3 = i3(2106), b3 = i3(1625), v4 = i3(2787), w3 = i3(2967), y3 = i3(8227), A3 = i3(3392), _3 = i3(1181), x3 = _3.enforce, E3 = _3.get, S4 = l3.Int8Array, C3 = S4 && S4.prototype, T3 = l3.Uint8ClampedArray, M3 = T3 && T3.prototype, D3 = S4 && v4(S4), P4 = C3 && v4(C3), k3 = Object.prototype, I3 = l3.TypeError, R3 = y3("toStringTag"), L3 = A3("TYPED_ARRAY_TAG"), O3 = "TypedArrayConstructor", N3 = a3 && !!w3 && "Opera" !== u3(l3.opera), B3 = false, U3 = { Int8Array: 1, Uint8Array: 1, Uint8ClampedArray: 1, Int16Array: 2, Uint16Array: 2, Int32Array: 4, Uint32Array: 4, Float32Array: 4, Float64Array: 8 }, H3 = { BigInt64Array: 8, BigUint64Array: 8 }, getTypedArrayConstructor = function(t4) {
+      var s3, n3, r3, a3 = i3(7811), o3 = i3(3724), l3 = i3(4576), h3 = i3(4901), c3 = i3(34), d3 = i3(9297), u3 = i3(6955), p3 = i3(6823), g3 = i3(6699), f3 = i3(6840), m3 = i3(2106), b3 = i3(1625), v4 = i3(2787), w3 = i3(2967), y3 = i3(8227), A3 = i3(3392), _3 = i3(1181), x3 = _3.enforce, E3 = _3.get, S4 = l3.Int8Array, C3 = S4 && S4.prototype, T3 = l3.Uint8ClampedArray, M3 = T3 && T3.prototype, D3 = S4 && v4(S4), P5 = C3 && v4(C3), k3 = Object.prototype, I3 = l3.TypeError, R3 = y3("toStringTag"), L3 = A3("TYPED_ARRAY_TAG"), O3 = "TypedArrayConstructor", N3 = a3 && !!w3 && "Opera" !== u3(l3.opera), B3 = false, U3 = { Int8Array: 1, Uint8Array: 1, Uint8ClampedArray: 1, Int16Array: 2, Uint16Array: 2, Int32Array: 4, Uint32Array: 4, Float32Array: 4, Float64Array: 8 }, H3 = { BigInt64Array: 8, BigUint64Array: 8 }, getTypedArrayConstructor = function(t4) {
         var e4 = v4(t4);
         if (c3(e4)) {
           var i4 = E3(e4);
@@ -51277,14 +51277,14 @@ var init_pdf_min = __esm({
         };
         if (N3) for (s3 in U3) l3[s3] && w3(l3[s3], D3);
       }
-      if (!N3 || !P4 || P4 === k3) {
-        P4 = D3.prototype;
-        if (N3) for (s3 in U3) l3[s3] && w3(l3[s3].prototype, P4);
+      if (!N3 || !P5 || P5 === k3) {
+        P5 = D3.prototype;
+        if (N3) for (s3 in U3) l3[s3] && w3(l3[s3].prototype, P5);
       }
-      N3 && v4(M3) !== P4 && w3(M3, P4);
-      if (o3 && !d3(P4, R3)) {
+      N3 && v4(M3) !== P5 && w3(M3, P5);
+      if (o3 && !d3(P5, R3)) {
         B3 = true;
-        m3(P4, R3, { configurable: true, get: function() {
+        m3(P5, R3, { configurable: true, get: function() {
           return c3(this) ? this[L3] : void 0;
         } });
         for (s3 in U3) l3[s3] && g3(l3[s3], L3, s3);
@@ -51308,7 +51308,7 @@ var init_pdf_min = __esm({
               }
             }
           }
-          P4[t4] && !i4 || f3(P4, t4, i4 ? e4 : N3 && C3[t4] || e4, s4);
+          P5[t4] && !i4 || f3(P5, t4, i4 ? e4 : N3 && C3[t4] || e4, s4);
         }
       }, exportTypedArrayStaticMethod: function(t4, e4, i4) {
         var s4, n4;
@@ -51332,7 +51332,7 @@ var init_pdf_min = __esm({
         if (!c3(t4)) return false;
         var e4 = u3(t4);
         return "DataView" === e4 || d3(U3, e4) || d3(H3, e4);
-      }, isTypedArray, TypedArray: D3, TypedArrayPrototype: P4 };
+      }, isTypedArray, TypedArray: D3, TypedArrayPrototype: P5 };
     }, 4659: (t3, e3, i3) => {
       var s3 = i3(3724), n3 = i3(4913), r3 = i3(6980);
       t3.exports = function(t4, e4, i4) {
@@ -51431,8 +51431,8 @@ var init_pdf_min = __esm({
       if (T3.constructor !== C3) {
         f3 || o3(T3, "constructor", a3(1, C3));
         for (var M3 in u3) if (l3(u3, M3)) {
-          var D3 = u3[M3], P4 = D3.s;
-          l3(C3, P4) || o3(C3, P4, a3(6, D3.c));
+          var D3 = u3[M3], P5 = D3.s;
+          l3(C3, P5) || o3(C3, P5, a3(6, D3.c));
         }
       }
     }, 5002: (t3) => {
@@ -51914,7 +51914,7 @@ var init_pdf_min = __esm({
         return s4;
       } });
     }, 8335: (t3, e3, i3) => {
-      var s3 = i3(6518), n3 = i3(3724), r3 = i3(4576), a3 = i3(7751), o3 = i3(9504), l3 = i3(9565), h3 = i3(4901), c3 = i3(34), d3 = i3(4376), u3 = i3(9297), p3 = i3(655), g3 = i3(6198), f3 = i3(4659), m3 = i3(9039), b3 = i3(8235), v4 = i3(4495), w3 = r3.JSON, y3 = r3.Number, A3 = r3.SyntaxError, _3 = w3 && w3.parse, x3 = a3("Object", "keys"), E3 = Object.getOwnPropertyDescriptor, S4 = o3("".charAt), C3 = o3("".slice), T3 = o3(/./.exec), M3 = o3([].push), D3 = /^\d$/, P4 = /^[1-9]$/, k3 = /^[\d-]$/, I3 = /^[\t\n\r ]$/, internalize = function(t4, e4, i4, s4) {
+      var s3 = i3(6518), n3 = i3(3724), r3 = i3(4576), a3 = i3(7751), o3 = i3(9504), l3 = i3(9565), h3 = i3(4901), c3 = i3(34), d3 = i3(4376), u3 = i3(9297), p3 = i3(655), g3 = i3(6198), f3 = i3(4659), m3 = i3(9039), b3 = i3(8235), v4 = i3(4495), w3 = r3.JSON, y3 = r3.Number, A3 = r3.SyntaxError, _3 = w3 && w3.parse, x3 = a3("Object", "keys"), E3 = Object.getOwnPropertyDescriptor, S4 = o3("".charAt), C3 = o3("".slice), T3 = o3(/./.exec), M3 = o3([].push), D3 = /^\d$/, P5 = /^[1-9]$/, k3 = /^[\d-]$/, I3 = /^[\t\n\r ]$/, internalize = function(t4, e4, i4, s4) {
         var n4, r4, a4, o4, h4, p4 = t4[e4], f4 = s4 && p4 === s4.value, m4 = f4 && "string" == typeof s4.source ? { source: s4.source } : {};
         if (c3(p4)) {
           var b4 = d3(p4), v5 = f4 ? s4.nodes : b4 ? [] : {};
@@ -52022,7 +52022,7 @@ var init_pdf_min = __esm({
         "-" === S4(t4, i4) && i4++;
         if ("0" === S4(t4, i4)) i4++;
         else {
-          if (!T3(P4, S4(t4, i4))) throw new A3("Failed to parse number at: " + i4);
+          if (!T3(P5, S4(t4, i4))) throw new A3("Failed to parse number at: " + i4);
           i4 = this.skip(D3, i4 + 1);
         }
         "." === S4(t4, i4) && (i4 = this.skip(D3, i4 + 1));
@@ -52487,7 +52487,7 @@ var init_pdf_min = __esm({
     T2 = 2;
     M2 = 3;
     D2 = 4;
-    P2 = 5;
+    P3 = 5;
     k2 = { ERRORS: 0, WARNINGS: 1, INFOS: 5 };
     I2 = { dependency: 1, setLineWidth: 2, setLineCap: 3, setLineJoin: 4, setMiterLimit: 5, setDash: 6, setRenderingIntent: 7, setFlatness: 8, setGState: 9, save: 10, restore: 11, transform: 12, moveTo: 13, lineTo: 14, curveTo: 15, curveTo2: 16, curveTo3: 17, closePath: 18, rectangle: 19, stroke: 20, closeStroke: 21, fill: 22, eoFill: 23, fillStroke: 24, eoFillStroke: 25, closeFillStroke: 26, closeEOFillStroke: 27, endPath: 28, clip: 29, eoClip: 30, beginText: 31, endText: 32, setCharSpacing: 33, setWordSpacing: 34, setHScale: 35, setLeading: 36, setFont: 37, setTextRenderingMode: 38, setTextRise: 39, moveText: 40, setLeadingMoveText: 41, setTextMatrix: 42, nextLine: 43, showText: 44, showSpacedText: 45, nextLineShowText: 46, nextLineSetSpacingShowText: 47, setCharWidth: 48, setCharWidthAndBounds: 49, setStrokeColorSpace: 50, setFillColorSpace: 51, setStrokeColor: 52, setStrokeColorN: 53, setFillColor: 54, setFillColorN: 55, setStrokeGray: 56, setFillGray: 57, setStrokeRGBColor: 58, setFillRGBColor: 59, setStrokeCMYKColor: 60, setFillCMYKColor: 61, shadingFill: 62, beginInlineImage: 63, beginImageData: 64, endInlineImage: 65, paintXObject: 66, markPoint: 67, markPointProps: 68, beginMarkedContent: 69, beginMarkedContentProps: 70, endMarkedContent: 71, beginCompat: 72, endCompat: 73, paintFormXObjectBegin: 74, paintFormXObjectEnd: 75, beginGroup: 76, endGroup: 77, beginAnnotation: 80, endAnnotation: 81, paintImageMaskXObject: 83, paintImageMaskXObjectGroup: 84, paintImageXObject: 85, paintInlineImageXObject: 86, paintInlineImageXObjectGroup: 87, paintImageXObjectRepeat: 88, paintImageMaskXObjectRepeat: 89, paintSolidColorImageMask: 90, constructPath: 91, setStrokeTransparent: 92, setFillTransparent: 93 };
     R2 = 0;
@@ -54916,12 +54916,12 @@ var init_pdf_min = __esm({
         } else f3 ? x3 = MathClamp2(Math.abs(b3[0] - m3[0] - A3), l3, 1) / a3 : E3 = MathClamp2(Math.abs(b3[1] - m3[1] - _3), h3, 1) / o3;
         const T3 = _AnnotationEditor._round(a3 * x3), M3 = _AnnotationEditor._round(o3 * E3);
         v4 = transf(...p3(T3, M3));
-        const D3 = w3 - v4[0], P4 = y3 - v4[1];
+        const D3 = w3 - v4[0], P5 = y3 - v4[1];
         this.#Se ||= [this.x, this.y, this.width, this.height];
         this.width = T3;
         this.height = M3;
         this.x = D3;
-        this.y = P4;
+        this.y = P5;
         this.setDims(i3 * T3, s3 * M3);
         this.fixAndSetPosition();
         this._onResizing();
@@ -60838,7 +60838,7 @@ var init_pdf_min = __esm({
             case D2:
               warn2("Unimplemented border style: inset");
               break;
-            case P2:
+            case P3:
               r3.borderBottomStyle = "solid";
           }
           const s4 = e3.borderColor || null;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "b32667305bac";
+var BUILD_STAMP = false ? null : "3ef35d26dbc4";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -108429,6 +108429,7 @@ function decodeCsv(bytes) {
 }
 
 // src/practice/spreadsheet.ts
+var P = "(?:[\\w.-]+:)?";
 var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 function unescapeXml(text12) {
   return text12.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_3, entity2) => {
@@ -108438,16 +108439,20 @@ function unescapeXml(text12) {
   });
 }
 function textOf(fragment) {
-  const plain2 = fragment.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "");
-  return [...plain2.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>|<t\b[^>]*\/>/g)].map((match) => unescapeXml(match[1] ?? "")).join("");
+  const plain2 = fragment.replace(new RegExp(`<${P}rPh\\b[\\s\\S]*?<\\/${P}rPh>`, "g"), "");
+  return [...plain2.matchAll(new RegExp(`<${P}t\\b[^>]*>([\\s\\S]*?)<\\/${P}t>|<${P}t\\b[^>]*\\/>`, "g"))].map((match) => unescapeXml(match[1] ?? "")).join("");
 }
 function attribute(tag, name) {
   const match = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
   return match ? unescapeXml(match[1]) : void 0;
 }
+function relationshipId(tag) {
+  const match = /\s[\w.-]+:id="([^"]*)"/.exec(tag);
+  return match ? unescapeXml(match[1]) : void 0;
+}
 function tryEntry(zip, name) {
   try {
-    return zipEntry(zip, name).toString("utf-8");
+    return zipEntry(zip, name).toString("utf-8").replace(/^\uFEFF/, "");
   } catch {
     return null;
   }
@@ -108456,13 +108461,13 @@ var DATE_FORMAT_IDS = /* @__PURE__ */ new Set([14, 15, 16, 17, 18, 19, 20, 21, 2
 function dateStyles(stylesXml) {
   if (!stylesXml) return [];
   const custom2 = /* @__PURE__ */ new Map();
-  for (const match of stylesXml.matchAll(/<numFmt\b[^>]*>/g)) {
+  for (const match of stylesXml.matchAll(new RegExp(`<${P}numFmt\\b[^>]*>`, "g"))) {
     const id = Number(attribute(match[0], "numFmtId"));
     const code2 = (attribute(match[0], "formatCode") ?? "").replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
     custom2.set(id, /[dmy]/i.test(code2) && !/^[#0.,%\s]*$/.test(code2));
   }
-  const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? "";
-  return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((match) => {
+  const xfs = new RegExp(`<${P}cellXfs\\b[^>]*>([\\s\\S]*?)<\\/${P}cellXfs>`).exec(stylesXml)?.[1] ?? "";
+  return [...xfs.matchAll(new RegExp(`<${P}xf\\b[^>]*>`, "g"))].map((match) => {
     const id = Number(attribute(match[0], "numFmtId") ?? 0);
     return custom2.get(id) ?? DATE_FORMAT_IDS.has(id);
   });
@@ -108481,10 +108486,10 @@ function readXlsx(bytes, wanted2) {
   const workbook = tryEntry(bytes, "xl/workbook.xml");
   if (!workbook) throw new ValidationError("This file is not an Excel workbook (.xlsx) that can be read.");
   const rels = tryEntry(bytes, "xl/_rels/workbook.xml.rels") ?? "";
-  const targets = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((match) => [attribute(match[0], "Id"), attribute(match[0], "Target")]));
-  const sheets = [...workbook.matchAll(/<sheet\b[^>]*>/g)].map((match) => ({
+  const targets = new Map([...rels.matchAll(new RegExp(`<${P}Relationship\\b[^>]*>`, "g"))].map((match) => [attribute(match[0], "Id"), attribute(match[0], "Target")]));
+  const sheets = [...workbook.matchAll(new RegExp(`<${P}sheet\\b[^>]*>`, "g"))].map((match) => ({
     name: attribute(match[0], "name") ?? "",
-    target: targets.get(attribute(match[0], "r:id")) ?? ""
+    target: targets.get(relationshipId(match[0])) ?? ""
   }));
   if (sheets.length === 0) throw new ValidationError("This workbook has no sheet.");
   const chosen = wanted2 === void 0 ? sheets[0] : sheets.find((entry4) => entry4.name === wanted2);
@@ -108493,24 +108498,24 @@ function readXlsx(bytes, wanted2) {
   const sheetXml = tryEntry(bytes, path);
   if (sheetXml === null) throw new ValidationError(`The sheet "${chosen.name}" could not be read from this workbook.`);
   const sharedXml = tryEntry(bytes, "xl/sharedStrings.xml") ?? "";
-  const shared = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>|<si\b[^>]*\/>/g)].map((match) => textOf(match[1] ?? ""));
+  const shared = [...sharedXml.matchAll(new RegExp(`<${P}si\\b[^>]*>([\\s\\S]*?)<\\/${P}si>|<${P}si\\b[^>]*\\/>`, "g"))].map((match) => textOf(match[1] ?? ""));
   const dates = dateStyles(tryEntry(bytes, "xl/styles.xml"));
   const table3 = [];
-  for (const rowMatch of sheetXml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  for (const rowMatch of sheetXml.matchAll(new RegExp(`<${P}row\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${P}row>)`, "g"))) {
     const rowNumber = Number(attribute(`<row${rowMatch[1]}>`, "r") ?? table3.length + 1);
     const cells = [];
     let next2 = 0;
-    for (const cellMatch of (rowMatch[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const cellMatch of (rowMatch[2] ?? "").matchAll(new RegExp(`<${P}c\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${P}c>)`, "g"))) {
       const tag = `<c${cellMatch[1]}>`;
       const ref = attribute(tag, "r");
       const index = ref ? columnIndex(ref) : next2;
       next2 = index + 1;
       const body2 = cellMatch[2] ?? "";
       const type = attribute(tag, "t");
-      const raw = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body2)?.[1];
+      const raw = new RegExp(`<${P}v\\b[^>]*>([\\s\\S]*?)<\\/${P}v>`).exec(body2)?.[1];
       let value2 = "";
       if (type === "s") value2 = shared[Number(raw)] ?? "";
-      else if (type === "inlineStr") value2 = textOf(/<is\b[^>]*>([\s\S]*?)<\/is>/.exec(body2)?.[1] ?? "");
+      else if (type === "inlineStr") value2 = textOf(new RegExp(`<${P}is\\b[^>]*>([\\s\\S]*?)<\\/${P}is>`).exec(body2)?.[1] ?? "");
       else if (type === "b") value2 = raw === "1" ? "TRUE" : raw === void 0 ? "" : "FALSE";
       else if (raw !== void 0) {
         value2 = unescapeXml(raw);
@@ -109397,7 +109402,15 @@ async function imports_scan(args, env) {
     }
     paths = args.paths;
   } else {
-    paths = existsSync47(folder) ? readdirSync25(folder, { withFileTypes: true }).filter((entry4) => entry4.isFile() && !entry4.name.startsWith(".") && !entry4.name.startsWith("~$")).map((entry4) => join49(folder, entry4.name)) : [];
+    paths = existsSync47(folder) ? readdirSync25(folder, { withFileTypes: true }).filter((entry4) => !entry4.name.startsWith(".") && !entry4.name.startsWith("~$")).filter((entry4) => {
+      if (entry4.isFile()) return true;
+      if (entry4.isDirectory()) return false;
+      try {
+        return !statSync18(join49(folder, entry4.name)).isDirectory();
+      } catch {
+        return true;
+      }
+    }).map((entry4) => join49(folder, entry4.name)) : [];
   }
   const loaded2 = readLog(env);
   const saved = accounting(env);
@@ -133136,14 +133149,14 @@ __export(build_exports, {
   Any: () => Any,
   Cc: () => Cc2,
   Cf: () => Cf,
-  P: () => P3,
+  P: () => P4,
   S: () => S3,
   Z: () => Z3
 });
 var Any = /[\0-\uD7FF\uE000-\uFFFF]|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF]/;
 var Cc2 = /[\0-\x1F\x7F-\x9F]/;
 var Cf = /[\xAD\u0600-\u0605\u061C\u06DD\u070F\u0890\u0891\u08E2\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB]|\uD804[\uDCBD\uDCCD]|\uD80D[\uDC30-\uDC3F]|\uD82F[\uDCA0-\uDCA3]|\uD834[\uDD73-\uDD7A]|\uDB40[\uDC01\uDC20-\uDC7F]/;
-var P3 = /[!-#%-\*,-\/:;\?@\[-\]_\{\}\xA1\xA7\xAB\xB6\xB7\xBB\xBF\u037E\u0387\u055A-\u055F\u0589\u058A\u05BE\u05C0\u05C3\u05C6\u05F3\u05F4\u0609\u060A\u060C\u060D\u061B\u061D-\u061F\u066A-\u066D\u06D4\u0700-\u070D\u07F7-\u07F9\u0830-\u083E\u085E\u0964\u0965\u0970\u09FD\u0A76\u0AF0\u0C77\u0C84\u0DF4\u0E4F\u0E5A\u0E5B\u0F04-\u0F12\u0F14\u0F3A-\u0F3D\u0F85\u0FD0-\u0FD4\u0FD9\u0FDA\u104A-\u104F\u10FB\u1360-\u1368\u1400\u166E\u169B\u169C\u16EB-\u16ED\u1735\u1736\u17D4-\u17D6\u17D8-\u17DA\u1800-\u180A\u1944\u1945\u1A1E\u1A1F\u1AA0-\u1AA6\u1AA8-\u1AAD\u1B4E\u1B4F\u1B5A-\u1B60\u1B7D-\u1B7F\u1BFC-\u1BFF\u1C3B-\u1C3F\u1C7E\u1C7F\u1CC0-\u1CC7\u1CD3\u2010-\u2027\u2030-\u2043\u2045-\u2051\u2053-\u205E\u207D\u207E\u208D\u208E\u2308-\u230B\u2329\u232A\u2768-\u2775\u27C5\u27C6\u27E6-\u27EF\u2983-\u2998\u29D8-\u29DB\u29FC\u29FD\u2CF9-\u2CFC\u2CFE\u2CFF\u2D70\u2E00-\u2E2E\u2E30-\u2E4F\u2E52-\u2E5D\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u303D\u30A0\u30FB\uA4FE\uA4FF\uA60D-\uA60F\uA673\uA67E\uA6F2-\uA6F7\uA874-\uA877\uA8CE\uA8CF\uA8F8-\uA8FA\uA8FC\uA92E\uA92F\uA95F\uA9C1-\uA9CD\uA9DE\uA9DF\uAA5C-\uAA5F\uAADE\uAADF\uAAF0\uAAF1\uABEB\uFD3E\uFD3F\uFE10-\uFE19\uFE30-\uFE52\uFE54-\uFE61\uFE63\uFE68\uFE6A\uFE6B\uFF01-\uFF03\uFF05-\uFF0A\uFF0C-\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3B-\uFF3D\uFF3F\uFF5B\uFF5D\uFF5F-\uFF65]|\uD800[\uDD00-\uDD02\uDF9F\uDFD0]|\uD801\uDD6F|\uD802[\uDC57\uDD1F\uDD3F\uDE50-\uDE58\uDE7F\uDEF0-\uDEF6\uDF39-\uDF3F\uDF99-\uDF9C]|\uD803[\uDD6E\uDEAD\uDED0\uDF55-\uDF59\uDF86-\uDF89]|\uD804[\uDC47-\uDC4D\uDCBB\uDCBC\uDCBE-\uDCC1\uDD40-\uDD43\uDD74\uDD75\uDDC5-\uDDC8\uDDCD\uDDDB\uDDDD-\uDDDF\uDE38-\uDE3D\uDEA9\uDFD4\uDFD5\uDFD7\uDFD8]|\uD805[\uDC4B-\uDC4F\uDC5A\uDC5B\uDC5D\uDCC6\uDDC1-\uDDD7\uDE41-\uDE43\uDE60-\uDE6C\uDEB9\uDF3C-\uDF3E]|\uD806[\uDC3B\uDD44-\uDD46\uDDE2\uDE3F-\uDE46\uDE9A-\uDE9C\uDE9E-\uDEA2\uDF00-\uDF09\uDFE1]|\uD807[\uDC41-\uDC45\uDC70\uDC71\uDEF7\uDEF8\uDF43-\uDF4F\uDFFF]|\uD809[\uDC70-\uDC74]|\uD80B[\uDFF1\uDFF2]|\uD81A[\uDE6E\uDE6F\uDEF5\uDF37-\uDF3B\uDF44]|\uD81B[\uDD6D-\uDD6F\uDE97-\uDE9A\uDFE2]|\uD82F\uDC9F|\uD836[\uDE87-\uDE8B]|\uD839\uDDFF|\uD83A[\uDD5E\uDD5F]/;
+var P4 = /[!-#%-\*,-\/:;\?@\[-\]_\{\}\xA1\xA7\xAB\xB6\xB7\xBB\xBF\u037E\u0387\u055A-\u055F\u0589\u058A\u05BE\u05C0\u05C3\u05C6\u05F3\u05F4\u0609\u060A\u060C\u060D\u061B\u061D-\u061F\u066A-\u066D\u06D4\u0700-\u070D\u07F7-\u07F9\u0830-\u083E\u085E\u0964\u0965\u0970\u09FD\u0A76\u0AF0\u0C77\u0C84\u0DF4\u0E4F\u0E5A\u0E5B\u0F04-\u0F12\u0F14\u0F3A-\u0F3D\u0F85\u0FD0-\u0FD4\u0FD9\u0FDA\u104A-\u104F\u10FB\u1360-\u1368\u1400\u166E\u169B\u169C\u16EB-\u16ED\u1735\u1736\u17D4-\u17D6\u17D8-\u17DA\u1800-\u180A\u1944\u1945\u1A1E\u1A1F\u1AA0-\u1AA6\u1AA8-\u1AAD\u1B4E\u1B4F\u1B5A-\u1B60\u1B7D-\u1B7F\u1BFC-\u1BFF\u1C3B-\u1C3F\u1C7E\u1C7F\u1CC0-\u1CC7\u1CD3\u2010-\u2027\u2030-\u2043\u2045-\u2051\u2053-\u205E\u207D\u207E\u208D\u208E\u2308-\u230B\u2329\u232A\u2768-\u2775\u27C5\u27C6\u27E6-\u27EF\u2983-\u2998\u29D8-\u29DB\u29FC\u29FD\u2CF9-\u2CFC\u2CFE\u2CFF\u2D70\u2E00-\u2E2E\u2E30-\u2E4F\u2E52-\u2E5D\u3001-\u3003\u3008-\u3011\u3014-\u301F\u3030\u303D\u30A0\u30FB\uA4FE\uA4FF\uA60D-\uA60F\uA673\uA67E\uA6F2-\uA6F7\uA874-\uA877\uA8CE\uA8CF\uA8F8-\uA8FA\uA8FC\uA92E\uA92F\uA95F\uA9C1-\uA9CD\uA9DE\uA9DF\uAA5C-\uAA5F\uAADE\uAADF\uAAF0\uAAF1\uABEB\uFD3E\uFD3F\uFE10-\uFE19\uFE30-\uFE52\uFE54-\uFE61\uFE63\uFE68\uFE6A\uFE6B\uFF01-\uFF03\uFF05-\uFF0A\uFF0C-\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3B-\uFF3D\uFF3F\uFF5B\uFF5D\uFF5F-\uFF65]|\uD800[\uDD00-\uDD02\uDF9F\uDFD0]|\uD801\uDD6F|\uD802[\uDC57\uDD1F\uDD3F\uDE50-\uDE58\uDE7F\uDEF0-\uDEF6\uDF39-\uDF3F\uDF99-\uDF9C]|\uD803[\uDD6E\uDEAD\uDED0\uDF55-\uDF59\uDF86-\uDF89]|\uD804[\uDC47-\uDC4D\uDCBB\uDCBC\uDCBE-\uDCC1\uDD40-\uDD43\uDD74\uDD75\uDDC5-\uDDC8\uDDCD\uDDDB\uDDDD-\uDDDF\uDE38-\uDE3D\uDEA9\uDFD4\uDFD5\uDFD7\uDFD8]|\uD805[\uDC4B-\uDC4F\uDC5A\uDC5B\uDC5D\uDCC6\uDDC1-\uDDD7\uDE41-\uDE43\uDE60-\uDE6C\uDEB9\uDF3C-\uDF3E]|\uD806[\uDC3B\uDD44-\uDD46\uDDE2\uDE3F-\uDE46\uDE9A-\uDE9C\uDE9E-\uDEA2\uDF00-\uDF09\uDFE1]|\uD807[\uDC41-\uDC45\uDC70\uDC71\uDEF7\uDEF8\uDF43-\uDF4F\uDFFF]|\uD809[\uDC70-\uDC74]|\uD80B[\uDFF1\uDFF2]|\uD81A[\uDE6E\uDE6F\uDEF5\uDF37-\uDF3B\uDF44]|\uD81B[\uDD6D-\uDD6F\uDE97-\uDE9A\uDFE2]|\uD82F\uDC9F|\uD836[\uDE87-\uDE8B]|\uD839\uDDFF|\uD83A[\uDD5E\uDD5F]/;
 var S3 = /[\$\+<->\^`\|~\xA2-\xA6\xA8\xA9\xAC\xAE-\xB1\xB4\xB8\xD7\xF7\u02C2-\u02C5\u02D2-\u02DF\u02E5-\u02EB\u02ED\u02EF-\u02FF\u0375\u0384\u0385\u03F6\u0482\u058D-\u058F\u0606-\u0608\u060B\u060E\u060F\u06DE\u06E9\u06FD\u06FE\u07F6\u07FE\u07FF\u0888\u09F2\u09F3\u09FA\u09FB\u0AF1\u0B70\u0BF3-\u0BFA\u0C7F\u0D4F\u0D79\u0E3F\u0F01-\u0F03\u0F13\u0F15-\u0F17\u0F1A-\u0F1F\u0F34\u0F36\u0F38\u0FBE-\u0FC5\u0FC7-\u0FCC\u0FCE\u0FCF\u0FD5-\u0FD8\u109E\u109F\u1390-\u1399\u166D\u17DB\u1940\u19DE-\u19FF\u1B61-\u1B6A\u1B74-\u1B7C\u1FBD\u1FBF-\u1FC1\u1FCD-\u1FCF\u1FDD-\u1FDF\u1FED-\u1FEF\u1FFD\u1FFE\u2044\u2052\u207A-\u207C\u208A-\u208C\u20A0-\u20C1\u2100\u2101\u2103-\u2106\u2108\u2109\u2114\u2116-\u2118\u211E-\u2123\u2125\u2127\u2129\u212E\u213A\u213B\u2140-\u2144\u214A-\u214D\u214F\u218A\u218B\u2190-\u2307\u230C-\u2328\u232B-\u2429\u2440-\u244A\u249C-\u24E9\u2500-\u2767\u2794-\u27C4\u27C7-\u27E5\u27F0-\u2982\u2999-\u29D7\u29DC-\u29FB\u29FE-\u2B73\u2B76-\u2BFF\u2CE5-\u2CEA\u2E50\u2E51\u2E80-\u2E99\u2E9B-\u2EF3\u2F00-\u2FD5\u2FF0-\u2FFF\u3004\u3012\u3013\u3020\u3036\u3037\u303E\u303F\u309B\u309C\u3190\u3191\u3196-\u319F\u31C0-\u31E5\u31EF\u3200-\u321E\u322A-\u3247\u3250\u3260-\u327F\u328A-\u32B0\u32C0-\u33FF\u4DC0-\u4DFF\uA490-\uA4C6\uA700-\uA716\uA720\uA721\uA789\uA78A\uA828-\uA82B\uA836-\uA839\uAA77-\uAA79\uAB5B\uAB6A\uAB6B\uFB29\uFBB2-\uFBD2\uFD40-\uFD4F\uFD90\uFD91\uFDC8-\uFDCF\uFDFC-\uFDFF\uFE62\uFE64-\uFE66\uFE69\uFF04\uFF0B\uFF1C-\uFF1E\uFF3E\uFF40\uFF5C\uFF5E\uFFE0-\uFFE6\uFFE8-\uFFEE\uFFFC\uFFFD]|\uD800[\uDD37-\uDD3F\uDD79-\uDD89\uDD8C-\uDD8E\uDD90-\uDD9C\uDDA0\uDDD0-\uDDFC]|\uD802[\uDC77\uDC78\uDEC8]|\uD803[\uDD8E\uDD8F\uDED1-\uDED8]|\uD805\uDF3F|\uD807[\uDFD5-\uDFF1]|\uD81A[\uDF3C-\uDF3F\uDF45]|\uD82F\uDC9C|\uD833[\uDC00-\uDCEF\uDCFA-\uDCFC\uDD00-\uDEB3\uDEBA-\uDED0\uDEE0-\uDEF0\uDF50-\uDFC3]|\uD834[\uDC00-\uDCF5\uDD00-\uDD26\uDD29-\uDD64\uDD6A-\uDD6C\uDD83\uDD84\uDD8C-\uDDA9\uDDAE-\uDDEA\uDE00-\uDE41\uDE45\uDF00-\uDF56]|\uD835[\uDEC1\uDEDB\uDEFB\uDF15\uDF35\uDF4F\uDF6F\uDF89\uDFA9\uDFC3]|\uD836[\uDC00-\uDDFF\uDE37-\uDE3A\uDE6D-\uDE74\uDE76-\uDE83\uDE85\uDE86]|\uD838[\uDD4F\uDEFF]|\uD83B[\uDCAC\uDCB0\uDD2E\uDEF0\uDEF1]|\uD83C[\uDC00-\uDC2B\uDC30-\uDC93\uDCA0-\uDCAE\uDCB1-\uDCBF\uDCC1-\uDCCF\uDCD1-\uDCF5\uDD0D-\uDDAD\uDDE6-\uDE02\uDE10-\uDE3B\uDE40-\uDE48\uDE50\uDE51\uDE60-\uDE65\uDF00-\uDFFF]|\uD83D[\uDC00-\uDED8\uDEDC-\uDEEC\uDEF0-\uDEFC\uDF00-\uDFD9\uDFE0-\uDFEB\uDFF0]|\uD83E[\uDC00-\uDC0B\uDC10-\uDC47\uDC50-\uDC59\uDC60-\uDC87\uDC90-\uDCAD\uDCB0-\uDCBB\uDCC0\uDCC1\uDCD0-\uDCD8\uDD00-\uDE57\uDE60-\uDE6D\uDE70-\uDE7C\uDE80-\uDE8A\uDE8E-\uDEC6\uDEC8\uDECD-\uDEDC\uDEDF-\uDEEA\uDEEF-\uDEF8\uDF00-\uDF92\uDF94-\uDFEF\uDFFA]/;
 var Z3 = /[ \xA0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/;
 
@@ -133610,7 +133623,7 @@ var REBuilder = class {
   src_Any = Any.source;
   src_Cc = Cc2.source;
   src_Z = Z3.source;
-  src_P = P3.source;
+  src_P = P4.source;
   src_ZPCc = [
     this.src_Z,
     this.src_P,
@@ -134259,7 +134272,7 @@ function isWhiteSpace2(code2) {
   return false;
 }
 function isPunctChar(ch2) {
-  return P3.test(ch2) || S3.test(ch2);
+  return P4.test(ch2) || S3.test(ch2);
 }
 function isPunctCharCode(code2) {
   return isPunctChar(fromCodePoint(code2));

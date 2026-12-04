@@ -1,4 +1,4 @@
-// build-stamp: d7daf0f0bf23
+// build-stamp: 1f50abc352c8
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -19009,7 +19009,7 @@ import { existsSync as existsSync10, realpathSync, statSync as statSync4 } from 
 import { win32 as pathWin32 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "d7daf0f0bf23";
+var BUILD_STAMP = false ? null : "1f50abc352c8";
 
 // src/local-page/links.ts
 import { mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync8, renameSync as renameSync2, statSync as statSync3, unlinkSync as unlinkSync3, writeFileSync as writeFileSync6 } from "node:fs";
@@ -19359,6 +19359,7 @@ var KIND = "time-review";
 var CLICK_PREFIX = "page_click:";
 var SCREENS_FOLDER = "syncopaid-screens";
 var IMAGE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+var HOST_IMAGES = /\bHostImages\/1\b/;
 var ACT = /^[a-z_]{1,40}$/;
 var BLOCK = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
 var MAX_BODY = 8 * 1024;
@@ -19377,7 +19378,7 @@ function startReviewPages(env = process.env, options = {}) {
         routes: [
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => page(t, m[1], env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/img\/([^/]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => image(t, decodeId(m[2]), res)) },
-          { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/day\/(\d{4}-\d{2}-\d{2})\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => day(t, m[1], m[2], env, res)) },
+          { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/day\/(\d{4}-\d{2}-\d{2})\/?$/, handle: (req, res, m) => withTarget(m[1], env, res, (t) => day(t, m[1], m[2], HOST_IMAGES.test(req.headers["user-agent"] ?? ""), env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/state\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, () => state(res, env)) },
           { method: "POST", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/click\/?$/, handle: (req, res, m) => withTarget(m[1], env, res, (t) => click(m[1], t, req, res, env)) }
         ],
@@ -19496,13 +19497,13 @@ async function liveCallsOf(snap, date3, evidence, env) {
 async function page(_target, _id, env, res) {
   html(res, 200, renderReviewPage(await current(env).shell), REPLY);
 }
-async function day(target, id, date3, env, res) {
+async function day(target, id, date3, hostImages, env, res) {
   const snap = current(env);
   const { blocks } = await snap.shell;
   if (!blocks.some((b) => b.date === date3)) return json(res, 200, { date: date3, cards: [] }, REPLY);
   const [evidence, readings] = await Promise.all([evidenceOf(snap, date3, env), readingsOf(snap, env)]);
   const liveCalls = await liveCallsOf(snap, date3, evidence, env);
-  const cards = renderDayCards(date3, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`, liveCalls);
+  const cards = renderDayCards(date3, blocks, evidence, readings, target.screens_dir === null && !hostImages ? null : `/t/${id}/img/`, liveCalls);
   json(res, 200, { date: date3, cards }, REPLY);
 }
 function image(target, captureId2, res) {
