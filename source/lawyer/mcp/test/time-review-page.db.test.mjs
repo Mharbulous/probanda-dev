@@ -292,6 +292,9 @@ test("the listener serves the page, a screenshot on request and a click, and ref
   assert.equal((await waitClick({ ...f.env, COCLERK_TIME_REVIEW_WAIT_MS: "50" })).status, "pending");
   assert.ok(!(await (await fetch(`${second.url}day/${DAY1}`)).text()).includes("<img"));
   assert.equal((await fetch(`${second.url}img/${CAPTURE}`)).status, 404);
+  // A host that answers the images itself (SyncoPaid) says so in its user agent, and gets the image addresses.
+  const hosted = await fetch(`${second.url}day/${DAY1}`, { headers: { "user-agent": "Mozilla/5.0 HostImages/1" } });
+  assert.ok((await hosted.text()).includes(`img/${CAPTURE}`));
 });
 
 test("served with no write-back, an approved card shows no write line; served as before, it waits for the write (issue 288)", async (t) => {

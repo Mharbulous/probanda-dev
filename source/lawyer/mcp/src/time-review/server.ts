@@ -50,6 +50,8 @@ const KIND = "time-review";
 const CLICK_PREFIX = "page_click:";
 const SCREENS_FOLDER = "syncopaid-screens";
 const IMAGE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
+/** In a user agent: the host showing the page (SyncoPaid) answers the image requests itself. */
+const HOST_IMAGES = /\bHostImages\/1\b/;
 const ACT = /^[a-z_]{1,40}$/;
 const BLOCK = /^\d{4}-\d{2}-\d{2}:\d{3}$/;
 const MAX_BODY = 8 * 1024;
@@ -93,7 +95,7 @@ export function startReviewPages(env: NodeJS.ProcessEnv = process.env, options: 
         routes: [
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => page(t, m[1], env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/img\/([^/]+)\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => image(t, decodeId(m[2]), res)) },
-          { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/day\/(\d{4}-\d{2}-\d{2})\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, (t) => day(t, m[1], m[2], env, res)) },
+          { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/day\/(\d{4}-\d{2}-\d{2})\/?$/, handle: (req, res, m) => withTarget(m[1], env, res, (t) => day(t, m[1], m[2], HOST_IMAGES.test(req.headers["user-agent"] ?? ""), env, res)) },
           { method: "GET", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/state\/?$/, handle: (_req, res, m) => withTarget(m[1], env, res, () => state(res, env)) },
           { method: "POST", kind: KIND, path: /^\/t\/([A-Za-z0-9_-]+)\/click\/?$/, handle: (req, res, m) => withTarget(m[1], env, res, (t) => click(m[1], t, req, res, env)) },
         ],
@@ -262,13 +264,13 @@ async function page(_target: Target, _id: string, env: NodeJS.ProcessEnv, res: S
 
 /** One day's cards, with the evidence rows and screenshot readings they show. A date with no
  * staged block has no card, and reads nothing more. */
-async function day(target: Target, id: string, date: string, env: NodeJS.ProcessEnv, res: ServerResponse): Promise<void> {
+async function day(target: Target, id: string, date: string, hostImages: boolean, env: NodeJS.ProcessEnv, res: ServerResponse): Promise<void> {
   const snap = current(env);
   const { blocks } = await snap.shell;
   if (!blocks.some((b) => b.date === date)) return json(res, 200, { date, cards: [] }, REPLY);
   const [evidence, readings] = await Promise.all([evidenceOf(snap, date, env), readingsOf(snap, env)]);
   const liveCalls = await liveCallsOf(snap, date, evidence, env);
-  const cards = renderDayCards(date, blocks, evidence, readings, target.screens_dir === null ? null : `/t/${id}/img/`, liveCalls);
+  const cards = renderDayCards(date, blocks, evidence, readings, target.screens_dir === null && !hostImages ? null : `/t/${id}/img/`, liveCalls);
   json(res, 200, { date, cards }, REPLY);
 }
 

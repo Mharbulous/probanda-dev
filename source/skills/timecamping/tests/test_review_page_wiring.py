@@ -1,4 +1,4 @@
-"""The review page's skill text (build plan slices 7 and 8): the tools, the PC-only stop, and the wait loop's TimeCamp write."""
+"""The review page's skill text (build plan slices 7 and 8): the tools, the Cowork route, and the wait loop's TimeCamp write."""
 import re
 import unittest
 from pathlib import Path
@@ -24,19 +24,22 @@ class ReviewPage(unittest.TestCase):
         self.assertIn("time_review__serve_page", page)
         self.assertIn("time_review__wait_click", page)
 
-    def test_timecamping_says_pc_only_and_to_stop_in_cowork(self):
+    def test_cowork_serves_the_page_without_screenshots_for_syncopaid(self):
         page = section(TIMECAMPING, "The review page")
-        self.assertRegex(page, r"PC only")
-        self.assertRegex(page, r"In Cowork, stop")
+        self.assertNotIn("PC only", page)
+        self.assertNotIn("In Cowork, stop", page)
+        self.assertIn("In Cowork, which cannot unlock screenshots, skip this and leave `screens_dir` out", page)
+        self.assertIn("paste into SyncoPaid's Time review", page)
 
     def test_the_page_is_never_read_by_the_session(self):
         page = section(TIMECAMPING, "The review page")
         self.assertRegex(page, r"Never open, read or describe the page")
 
-    def test_bill_stops_in_cowork_and_says_the_page_is_pc_only(self):
+    def test_bill_in_cowork_stops_only_on_an_unjudged_date(self):
         step = next(line for line in BILL.splitlines() if "Judge the days" in line)
-        self.assertIn("In Cowork, stop here", step)
-        self.assertRegex(step, r"review page .* served on the PC only")
+        self.assertNotIn("In Cowork, stop here", step)
+        self.assertIn("In Cowork, judge nothing", step)
+        self.assertRegex(step, r"candidate date unjudged, stop, name those dates.*otherwise go to item 3")
 
     def test_the_data_skill_lists_both_tools(self):
         for tool in ("time_review__serve_page", "time_review__wait_click"):

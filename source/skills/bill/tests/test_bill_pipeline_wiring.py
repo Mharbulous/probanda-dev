@@ -35,10 +35,10 @@ class BillStepSix(unittest.TestCase):
         self.assertNotIn("Uncovered time.", step)
         self.assertNotIn("Vet the lines.", step)
 
-    def test_cowork_stops_before_the_review_and_says_why(self):
+    def test_cowork_judges_nothing_and_says_why(self):
         line = next(l for l in step_six(BILL).splitlines() if "Judge the days" in l)
-        self.assertIn("In Cowork, stop here", line)
-        self.assertRegex(line, r"review page .* served on the PC only")
+        self.assertIn("Judging a day needs SyncoPaid's command line", line)
+        self.assertNotIn("served on the PC only", line)
 
     def test_a_date_judged_in_chat_is_judged_once_more(self):
         self.assertIn("judged in chat before the page existed", step_six(BILL))
