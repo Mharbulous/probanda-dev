@@ -15,7 +15,7 @@ function layout(t) {
   const library = mkdtempSync(join(tmpdir(), "move-to-imports-"));
   t.after(() => rmSync(library, { recursive: true, force: true }));
   const root = join(library, "0. CASE DATA");
-  mkdirSync(join(root, "_practice"), { recursive: true });
+  mkdirSync(join(root, "_practice", "firm"), { recursive: true });
   const matter = join(library, "L100 Sample v Example");
   mkdirSync(join(matter, "3. CORRESPONDENCE"), { recursive: true });
   const env = { ...process.env, COCLERK_CASE_DATA_ROOT: root };
@@ -45,7 +45,7 @@ test("a file is moved into _imports under its dated name, the folder created onc
 
 test("protected sources and bad names are refused before anything changes", (t) => {
   const { root, matter, env } = layout(t);
-  const inPractice = join(root, "_practice", "x.csv");
+  const inPractice = join(root, "_practice", "firm", "x.csv");
   writeFileSync(inPractice, "x");
   refused(() => fileOpsMoveToImports(inPractice, undefined, env), "protected");
   mkdirSync(join(matter, "privileged"));

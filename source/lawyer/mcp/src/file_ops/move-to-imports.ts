@@ -23,6 +23,13 @@ export interface MoveToImportsResult {
 
 const PROTECTED_SEGMENT = /^(privileged|disclosed|trash)$/i;
 
+// A practice export the practitioner left directly in `_practice` (not in a subfolder) may be
+// filed into `_imports`. An allowlist of the export kinds, never a denylist of Probanda's own
+// names: Probanda writes no such file at the top of `_practice`, so a renamed database or a
+// future Probanda file there stays protected.
+const PRACTICE_FOLDER = "_practice";
+const STRAY_EXPORT = /\.(xlsx|xls|csv|vcf)$/i;
+
 export function fileOpsMoveToImports(source: string, fileName: string | undefined, env: NodeJS.ProcessEnv = process.env): MoveToImportsResult {
   if (typeof source !== "string" || !isAbsolute(source)) throw new DataServerError(`source must be an absolute host path: ${source}`, "invalid_path");
   let root: string;
@@ -49,9 +56,11 @@ export function fileOpsMoveToImports(source: string, fileName: string | undefine
     throw new DataServerError(`source is in a matter's case data folder: ${src}`, "protected");
   }
   if (underRoot) {
-    const first = inRoot.split(sep)[0].toLowerCase();
+    const parts = inRoot.split(sep);
+    const first = parts[0].toLowerCase();
     if (first === IMPORTS_FOLDER) throw new DataServerError(`source is already in ${IMPORTS_FOLDER}: ${src}`, "invalid_argument");
-    if (first !== "" && first.startsWith("_")) throw new DataServerError(`source is in one of Probanda's own folders: ${src}`, "protected");
+    const strayExport = first === PRACTICE_FOLDER && parts.length === 2 && STRAY_EXPORT.test(parts[1]);
+    if (first !== "" && first.startsWith("_") && !strayExport) throw new DataServerError(`source is in one of Probanda's own folders: ${src}`, "protected");
   }
 
   const name = fileName ?? basename(src);

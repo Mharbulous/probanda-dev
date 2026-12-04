@@ -1,4 +1,4 @@
-// build-stamp: b769e82ac136
+// build-stamp: 2b018f551b37
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15528,7 +15528,7 @@ function fileOpsToolDefinitions() {
     },
     {
       name: "file_ops__move_to_imports",
-      description: "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
+      description: "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice, except that a spreadsheet, CSV or contact file (.xlsx, .xls, .csv, .vcf) the practitioner left directly in _practice may be moved), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
       inputSchema: {
         type: "object",
         properties: {
@@ -18004,6 +18004,8 @@ import { closeSync as closeSync4, lstatSync as lstatSync4, mkdirSync as mkdirSyn
 import { basename as basename3, dirname as dirname3, isAbsolute as isAbsolute2, join as join6, relative, sep } from "node:path";
 var IMPORTS_FOLDER = "_imports";
 var PROTECTED_SEGMENT = /^(privileged|disclosed|trash)$/i;
+var PRACTICE_FOLDER = "_practice";
+var STRAY_EXPORT = /\.(xlsx|xls|csv|vcf)$/i;
 function fileOpsMoveToImports(source, fileName, env = process.env) {
   if (typeof source !== "string" || !isAbsolute2(source)) throw new DataServerError(`source must be an absolute host path: ${source}`, "invalid_path");
   let root;
@@ -18030,9 +18032,11 @@ function fileOpsMoveToImports(source, fileName, env = process.env) {
     throw new DataServerError(`source is in a matter's case data folder: ${src}`, "protected");
   }
   if (underRoot) {
-    const first = inRoot.split(sep)[0].toLowerCase();
+    const parts = inRoot.split(sep);
+    const first = parts[0].toLowerCase();
     if (first === IMPORTS_FOLDER) throw new DataServerError(`source is already in ${IMPORTS_FOLDER}: ${src}`, "invalid_argument");
-    if (first !== "" && first.startsWith("_")) throw new DataServerError(`source is in one of Probanda's own folders: ${src}`, "protected");
+    const strayExport = first === PRACTICE_FOLDER && parts.length === 2 && STRAY_EXPORT.test(parts[1]);
+    if (first !== "" && first.startsWith("_") && !strayExport) throw new DataServerError(`source is in one of Probanda's own folders: ${src}`, "protected");
   }
   const name = fileName ?? basename3(src);
   if (typeof name !== "string" || name !== basename3(name) || /[\\/]/.test(name)) {
@@ -24824,7 +24828,7 @@ import { existsSync as existsSync15, realpathSync as realpathSync11, statSync as
 import { win32 as pathWin3216 } from "node:path";
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "b769e82ac136";
+var BUILD_STAMP = false ? null : "2b018f551b37";
 
 // src/local-page/durable.ts
 import { closeSync as closeSync5, fsyncSync as fsyncSync2, openSync as openSync5, writeSync as writeSync2 } from "node:fs";

@@ -1,4 +1,4 @@
-// build-stamp: b32667305bac
+// build-stamp: d7b1fd478b26
 import { createRequire as __bundleCreateRequire } from "node:module";
 const require = __bundleCreateRequire(import.meta.url);
 var __create = Object.create;
@@ -75506,7 +75506,7 @@ function missingMessage(subject, env, tried) {
 }
 
 // src/build-stamp.ts
-var BUILD_STAMP = false ? null : "b32667305bac";
+var BUILD_STAMP = false ? null : "d7b1fd478b26";
 var STAMP_LINE = /^\/\/ build-stamp: ([0-9a-f]{12})\r?\n/;
 function noComparison(build_note) {
   return { build_stamp: BUILD_STAMP, current_build_stamp: null, server_outdated: false, build_note };
@@ -80816,7 +80816,7 @@ function fileOpsToolDefinitions() {
     },
     {
       name: "file_ops__move_to_imports",
-      description: "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
+      description: "Move one practice document the practitioner handed Probanda (a client details export, a trust listing, an invoice export, a contact list for the phone) into the firm's `<case data root>\\_imports\\` folder, only on the practitioner's yes to the file and that destination (/ingest). `source` is the file's absolute host path; `file_name` is the name it takes there (default its own name), a bare file name, normally with the export's date. The `_imports` folder is created when missing, and nothing else is. A move, not a copy: one rename on the same drive. Never overwrites, even under a race. Refuses with an error `code`, touching nothing: `invalid_path`, `no_case_data_root`, `not_found`, `not_a_file`, `protected` (TRASH, a privileged or disclosed tree, probanda.json, a matter's case data folder, or one of Probanda's own folders such as _practice, except that a spreadsheet, CSV or contact file (.xlsx, .xls, .csv, .vcf) the practitioner left directly in _practice may be moved), `invalid_argument` (already in _imports), `invalid_filename`, `dest_exists`, `cross_device`; `placeholder_left` when a failed move could not remove its own empty placeholder. Returns {moved_from, moved_to, created_folder}.",
       inputSchema: {
         type: "object",
         properties: {
