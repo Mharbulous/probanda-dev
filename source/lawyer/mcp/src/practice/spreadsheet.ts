@@ -24,6 +24,10 @@ export interface Sheet {
   rows: SheetRow[];
 }
 
+// An element name with any namespace prefix: some exporters write every element as `x:row`, `x:c`
+// and so on, with the SpreadsheetML namespace bound to that prefix instead of the default.
+const P = "(?:[\\w.-]+:)?";
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 function unescapeXml(text: string): string {
@@ -36,8 +40,8 @@ function unescapeXml(text: string): string {
 
 /** The text of every <t> in a fragment, joined: a rich-text string is several runs. Phonetic runs (<rPh>) are left out. */
 function textOf(fragment: string): string {
-  const plain = fragment.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "");
-  return [...plain.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>|<t\b[^>]*\/>/g)].map((match) => unescapeXml(match[1] ?? "")).join("");
+  const plain = fragment.replace(new RegExp(`<${P}rPh\\b[\\s\\S]*?<\\/${P}rPh>`, "g"), "");
+  return [...plain.matchAll(new RegExp(`<${P}t\\b[^>]*>([\\s\\S]*?)<\\/${P}t>|<${P}t\\b[^>]*\\/>`, "g"))].map((match) => unescapeXml(match[1] ?? "")).join("");
 }
 
 function attribute(tag: string, name: string): string | undefined {
@@ -45,9 +49,15 @@ function attribute(tag: string, name: string): string | undefined {
   return match ? unescapeXml(match[1]) : undefined;
 }
 
+/** A sheet element's relationship id: its `id` attribute in the relationships namespace, under whatever prefix the file binds. */
+function relationshipId(tag: string): string | undefined {
+  const match = /\s[\w.-]+:id="([^"]*)"/.exec(tag);
+  return match ? unescapeXml(match[1]) : undefined;
+}
+
 function tryEntry(zip: Buffer, name: string): string | null {
   try {
-    return zipEntry(zip, name).toString("utf-8");
+    return zipEntry(zip, name).toString("utf-8").replace(/^\uFEFF/, "");
   } catch {
     return null;
   }
@@ -60,14 +70,14 @@ const DATE_FORMAT_IDS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 30, 36,
 function dateStyles(stylesXml: string | null): boolean[] {
   if (!stylesXml) return [];
   const custom = new Map<number, boolean>();
-  for (const match of stylesXml.matchAll(/<numFmt\b[^>]*>/g)) {
+  for (const match of stylesXml.matchAll(new RegExp(`<${P}numFmt\\b[^>]*>`, "g"))) {
     const id = Number(attribute(match[0], "numFmtId"));
     // A date code has a day, month or year letter outside quotes and brackets.
     const code = (attribute(match[0], "formatCode") ?? "").replace(/"[^"]*"|\[[^\]]*\]|\\./g, "");
     custom.set(id, /[dmy]/i.test(code) && !/^[#0.,%\s]*$/.test(code));
   }
-  const xfs = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml)?.[1] ?? "";
-  return [...xfs.matchAll(/<xf\b[^>]*>/g)].map((match) => {
+  const xfs = new RegExp(`<${P}cellXfs\\b[^>]*>([\\s\\S]*?)<\\/${P}cellXfs>`).exec(stylesXml)?.[1] ?? "";
+  return [...xfs.matchAll(new RegExp(`<${P}xf\\b[^>]*>`, "g"))].map((match) => {
     const id = Number(attribute(match[0], "numFmtId") ?? 0);
     return custom.get(id) ?? DATE_FORMAT_IDS.has(id);
   });
@@ -90,10 +100,10 @@ function readXlsx(bytes: Buffer, wanted: string | undefined): { sheets: string[]
   const workbook = tryEntry(bytes, "xl/workbook.xml");
   if (!workbook) throw new ValidationError("This file is not an Excel workbook (.xlsx) that can be read.");
   const rels = tryEntry(bytes, "xl/_rels/workbook.xml.rels") ?? "";
-  const targets = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((match) => [attribute(match[0], "Id"), attribute(match[0], "Target")]));
-  const sheets = [...workbook.matchAll(/<sheet\b[^>]*>/g)].map((match) => ({
+  const targets = new Map([...rels.matchAll(new RegExp(`<${P}Relationship\\b[^>]*>`, "g"))].map((match) => [attribute(match[0], "Id"), attribute(match[0], "Target")]));
+  const sheets = [...workbook.matchAll(new RegExp(`<${P}sheet\\b[^>]*>`, "g"))].map((match) => ({
     name: attribute(match[0], "name") ?? "",
-    target: targets.get(attribute(match[0], "r:id")) ?? "",
+    target: targets.get(relationshipId(match[0])) ?? "",
   }));
   if (sheets.length === 0) throw new ValidationError("This workbook has no sheet.");
   const chosen = wanted === undefined ? sheets[0] : sheets.find((entry) => entry.name === wanted);
@@ -103,25 +113,25 @@ function readXlsx(bytes: Buffer, wanted: string | undefined): { sheets: string[]
   if (sheetXml === null) throw new ValidationError(`The sheet "${chosen.name}" could not be read from this workbook.`);
 
   const sharedXml = tryEntry(bytes, "xl/sharedStrings.xml") ?? "";
-  const shared = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>|<si\b[^>]*\/>/g)].map((match) => textOf(match[1] ?? ""));
+  const shared = [...sharedXml.matchAll(new RegExp(`<${P}si\\b[^>]*>([\\s\\S]*?)<\\/${P}si>|<${P}si\\b[^>]*\\/>`, "g"))].map((match) => textOf(match[1] ?? ""));
   const dates = dateStyles(tryEntry(bytes, "xl/styles.xml"));
 
   const table: SheetRow[] = [];
-  for (const rowMatch of sheetXml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
+  for (const rowMatch of sheetXml.matchAll(new RegExp(`<${P}row\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${P}row>)`, "g"))) {
     const rowNumber = Number(attribute(`<row${rowMatch[1]}>`, "r") ?? table.length + 1);
     const cells: string[] = [];
     let next = 0;
-    for (const cellMatch of (rowMatch[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const cellMatch of (rowMatch[2] ?? "").matchAll(new RegExp(`<${P}c\\b([^>]*?)(?:\\/>|>([\\s\\S]*?)<\\/${P}c>)`, "g"))) {
       const tag = `<c${cellMatch[1]}>`;
       const ref = attribute(tag, "r");
       const index = ref ? columnIndex(ref) : next;
       next = index + 1;
       const body = cellMatch[2] ?? "";
       const type = attribute(tag, "t");
-      const raw = /<v\b[^>]*>([\s\S]*?)<\/v>/.exec(body)?.[1];
+      const raw = new RegExp(`<${P}v\\b[^>]*>([\\s\\S]*?)<\\/${P}v>`).exec(body)?.[1];
       let value = "";
       if (type === "s") value = shared[Number(raw)] ?? "";
-      else if (type === "inlineStr") value = textOf(/<is\b[^>]*>([\s\S]*?)<\/is>/.exec(body)?.[1] ?? "");
+      else if (type === "inlineStr") value = textOf(new RegExp(`<${P}is\\b[^>]*>([\\s\\S]*?)<\\/${P}is>`).exec(body)?.[1] ?? "");
       else if (type === "b") value = raw === "1" ? "TRUE" : raw === undefined ? "" : "FALSE";
       else if (raw !== undefined) {
         value = unescapeXml(raw);
